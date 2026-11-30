@@ -4,12 +4,9 @@ import type { DesignAsset } from "@/lib/design-file/types";
 
 const PX_PER_IN = 200;
 
-const BASE_COLORS: Record<MaterialId, string | null> = {
-  "coated-matte": "#fbfaf6",
-  "coated-gloss": "#fbfaf6",
+const BASE_COLORS: Record<MaterialId, string> = {
+  "satin-gloss": "#fbfaf6",
   "bopp-white": "#ffffff",
-  "bopp-clear": null,
-  "bopp-metallic": "#e6e9ec",
 };
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement> {
@@ -35,11 +32,8 @@ export async function renderLabelTexture(
   ctx.scale(PX_PER_IN, PX_PER_IN);
   ctx.clip(new Path2D(shapePath(config.shape, w, h)));
 
-  const base = BASE_COLORS[config.material];
-  if (base) {
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, w, h);
-  }
+  ctx.fillStyle = BASE_COLORS[config.material];
+  ctx.fillRect(0, 0, w, h);
 
   if (asset?.kind === "image") {
     const img = await loadHtmlImage(asset.src);

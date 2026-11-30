@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,37 +11,38 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  FINISHES,
+  LAMINATES,
   MATERIALS,
   SHAPES,
   findChoice,
 } from "@/lib/configurator/options";
-import {
-  IS_PLACEHOLDER_PRICING,
-  IVA_RATE,
-  type PriceBreakdown,
-} from "@/lib/configurator/pricing";
+import type { Quote } from "@/lib/configurator/pricing";
+import { IVA_RATE } from "@/lib/configurator/pricing-config";
 import type { LabelConfig } from "@/lib/configurator/types";
 import { formatLength } from "@/lib/configurator/units";
 import type { DesignAsset } from "@/lib/design-file/types";
+import type { ExchangeRate } from "@/lib/fx/banxico";
 import { cn } from "@/lib/utils";
 
 const mxn = new Intl.NumberFormat("es-MX", {
   style: "currency",
   currency: "MXN",
 });
+const count = (n: number) => n.toLocaleString("es-MX");
 
 interface PriceSummaryProps {
   config: LabelConfig;
   asset: DesignAsset | null;
-  price: PriceBreakdown;
+  quote: Quote;
+  fx: ExchangeRate;
   className?: string;
 }
 
 export function PriceSummary({
   config,
   asset,
-  price,
+  quote,
+  fx,
   className,
 }: PriceSummaryProps) {
   const [open, setOpen] = useState(false);
@@ -50,19 +50,23 @@ export function PriceSummary({
   const rows: [string, string][] = [
     ["Archivo", asset?.fileName ?? "Diseño de ejemplo"],
     ["Material", findChoice(MATERIALS, config.material).label],
-    ["Acabado", findChoice(FINISHES, config.finish).label],
+    ["Laminado", findChoice(LAMINATES, config.laminate).label],
     ["Forma", findChoice(SHAPES, config.shape).label],
     [
       "Tamaño",
       `${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`,
     ],
-    ["Cantidad", config.quantity.toLocaleString("es-MX")],
+    ["Etiquetas", count(quote.labelsDelivered)],
+    ["Planillas", `${count(quote.sheets)} (${quote.perSheet} por planilla)`],
   ];
   const breakdown: [string, number][] = [
-    ["Subtotal", price.subtotal],
-    ["Preparación", price.setupFee],
-    [`IVA (${Math.round(IVA_RATE * 100)}%)`, price.iva],
+    ["Subtotal", quote.subtotal],
+    [`IVA (${Math.round(IVA_RATE * 100)}%)`, quote.iva],
   ];
+  const fxNote =
+    fx.source === "banxico"
+      ? `Tipo de cambio: ${mxn.format(fx.mxnPerUsd)} MXN/USD (Banxico FIX${fx.date ? `, ${fx.date}` : ""}).`
+      : `Tipo de cambio de referencia: ${mxn.format(fx.mxnPerUsd)} MXN/USD.`;
 
   return (
     <div
@@ -73,20 +77,19 @@ export function PriceSummary({
     >
       <div className="flex items-end justify-between gap-4">
         <div className="space-y-1">
-          {IS_PLACEHOLDER_PRICING ? (
-            <Badge variant="outline">Precios de demostración</Badge>
-          ) : null}
           <p
             className="text-2xl font-semibold tabular-nums"
             data-testid="price-total"
           >
-            {mxn.format(price.total)}
+            {quote.fits ? mxn.format(quote.total) : "—"}
           </p>
           <p className="text-muted-foreground text-xs">
-            {mxn.format(price.unitPrice)} por etiqueta · IVA incluido
+            {quote.fits
+              ? `${mxn.format(quote.unitPrice)} por etiqueta · IVA incluido`
+              : "Tamaño fuera de la planilla"}
           </p>
         </div>
-        <Button size="lg" onClick={() => setOpen(true)}>
+        <Button size="lg" disabled={!quote.fits} onClick={() => setOpen(true)}>
           Pagar
         </Button>
       </div>
@@ -116,9 +119,10 @@ export function PriceSummary({
             ))}
             <dt className="font-semibold">Total</dt>
             <dd className="text-right font-semibold tabular-nums">
-              {mxn.format(price.total)}
+              {mxn.format(quote.total)}
             </dd>
           </dl>
+          <p className="text-muted-foreground text-xs">{fxNote}</p>
           <DialogFooter>
             <Button onClick={() => setOpen(false)}>Entendido</Button>
           </DialogFooter>

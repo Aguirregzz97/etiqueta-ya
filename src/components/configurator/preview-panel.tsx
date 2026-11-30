@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { BACKDROPS } from "@/lib/configurator/options";
 import type {
   ConfiguratorAction,
   ConfiguratorState,
@@ -82,27 +81,6 @@ export function PreviewPanel({
           </Button>
         ) : null}
       </div>
-      {config.material === "bopp-clear" ? (
-        <div className="bg-background/90 absolute bottom-3 left-3 flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
-          <span>Fondo:</span>
-          {BACKDROPS.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              aria-label={`Fondo ${b.label}`}
-              aria-pressed={config.backdrop === b.id}
-              onClick={() => dispatch({ type: "setBackdrop", backdrop: b.id })}
-              className={cn(
-                "size-5 rounded-full border-2",
-                config.backdrop === b.id
-                  ? "border-foreground"
-                  : "border-transparent",
-              )}
-              style={{ backgroundColor: b.color }}
-            />
-          ))}
-        </div>
-      ) : null}
       <Dialog open={open3d} onOpenChange={setOpen3d}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>

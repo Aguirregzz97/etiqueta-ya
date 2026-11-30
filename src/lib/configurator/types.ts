@@ -1,28 +1,18 @@
-export type MaterialId =
-  | "coated-matte"
-  | "coated-gloss"
-  | "bopp-white"
-  | "bopp-clear"
-  | "bopp-metallic";
+export type MaterialId = "satin-gloss" | "bopp-white";
 
-export type FinishId = "laminated" | "unlaminated";
+export type LaminateId = "none" | "gloss" | "matte";
 
-export type ShapeId =
-  "rectangle" | "rounded" | "circle" | "oval" | "file-contour";
+export type ShapeId = "rectangle" | "rounded" | "circle" | "oval";
 
 export type Unit = "in" | "cm";
 
-export type BackdropId = "glass" | "amber" | "dark";
-
-export type Quantity = 100 | 250 | 500 | 1000 | 2500 | 5000;
-
 export interface LabelConfig {
   material: MaterialId;
-  finish: FinishId;
+  laminate: LaminateId;
   shape: ShapeId;
   widthIn: number;
   heightIn: number;
   unit: Unit;
-  quantity: Quantity;
-  backdrop: BackdropId;
+  /** Labels the customer asked for; the order rounds up to whole sheets. */
+  labels: number;
 }

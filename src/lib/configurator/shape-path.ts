@@ -10,7 +10,6 @@ export function shapePath(
 ): string {
   switch (shape) {
     case "rectangle":
-    case "file-contour":
       return `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
     case "rounded": {
       const r = Math.min(ROUNDED_CORNER_RADIUS_IN, w / 2, h / 2);

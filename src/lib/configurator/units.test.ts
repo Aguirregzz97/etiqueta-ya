@@ -15,11 +15,37 @@ describe("units", () => {
     expect(fromUnit(toUnit(2.37, "cm"), "cm")).toBeCloseTo(2.37, 10);
   });
 
-  it("clamps sizes to 0.5–12 in", () => {
-    expect(clampSizeIn(0.2)).toEqual({ value: 0.5, clamped: true });
-    expect(clampSizeIn(15)).toEqual({ value: 12, clamped: true });
-    expect(clampSizeIn(3)).toEqual({ value: 3, clamped: false });
-    expect(clampSizeIn(Number.NaN)).toEqual({ value: 0.5, clamped: true });
+  it("clamps sizes to the printable area in either orientation", () => {
+    expect(clampSizeIn(0.2, 3)).toEqual({
+      widthIn: 0.5,
+      heightIn: 3,
+      clamped: true,
+    });
+    expect(clampSizeIn(20, 2)).toEqual({
+      widthIn: 15.8937,
+      heightIn: 2,
+      clamped: true,
+    });
+    expect(clampSizeIn(2, 20)).toEqual({
+      widthIn: 2,
+      heightIn: 15.8937,
+      clamped: true,
+    });
+    expect(clampSizeIn(12, 11)).toEqual({
+      widthIn: 12,
+      heightIn: 9.89763,
+      clamped: true,
+    });
+    expect(clampSizeIn(3, 2)).toEqual({
+      widthIn: 3,
+      heightIn: 2,
+      clamped: false,
+    });
+    expect(clampSizeIn(Number.NaN, 2)).toEqual({
+      widthIn: 0.5,
+      heightIn: 2,
+      clamped: true,
+    });
   });
 
   it("formats lengths in the active unit", () => {

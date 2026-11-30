@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { shapePath } from "./shape-path";
 
 describe("shapePath", () => {
-  it("draws rectangles and file contours as plain boxes", () => {
+  it("draws rectangles as plain boxes", () => {
     expect(shapePath("rectangle", 3, 2)).toBe("M0 0H3V2H0Z");
-    expect(shapePath("file-contour", 3, 2, 1, 1)).toBe("M1 1H4V3H1Z");
+    expect(shapePath("rectangle", 3, 2, 1, 1)).toBe("M1 1H4V3H1Z");
   });
 
   it("rounds corners with the fixed radius", () => {

@@ -9,12 +9,6 @@ import { BASE_FILLS, MATERIAL_LOOKS } from "./material-looks";
 import { PLACEHOLDER_SHORT } from "./messages";
 import { useAnimatedNumber } from "./use-animated-number";
 
-const BACKDROP_GRADIENTS = {
-  glass: ["#dfe9ec", "#f7fbfc"],
-  amber: ["#6b3e1f", "#a8683a"],
-  dark: ["#1f2326", "#3a4046"],
-} as const;
-
 interface PreviewStageProps {
   config: LabelConfig;
   asset: DesignAsset | null;
@@ -35,9 +29,9 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
   const y = margin;
 
   const look = MATERIAL_LOOKS[config.material];
-  const laminated = config.finish === "laminated";
-  const hasShine = laminated || look.shine;
-  const isClear = config.material === "bopp-clear";
+  const laminated = config.laminate !== "none";
+  const hasShine =
+    config.laminate === "gloss" || (config.laminate === "none" && look.shine);
   const labelPath = shapePath(config.shape, w, h, x, y);
   const cut = 0.04;
   const cutPath = shapePath(
@@ -48,7 +42,6 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
     y - cut,
   );
   const id = (name: string) => `${uid}-${name}`;
-  const [backdropFrom, backdropTo] = BACKDROP_GRADIENTS[config.backdrop];
 
   return (
     <svg
@@ -77,18 +70,6 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
           <rect width="0.2" height="0.2" fill="#e9e7e1" />
           <rect x="0.2" y="0.2" width="0.2" height="0.2" fill="#e9e7e1" />
         </pattern>
-        <linearGradient id={id("backdrop")} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={backdropFrom} />
-          <stop offset="0.5" stopColor={backdropTo} />
-          <stop offset="1" stopColor={backdropFrom} />
-        </linearGradient>
-        <linearGradient id={id("metal")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8d939a" />
-          <stop offset="0.3" stopColor="#e6e9ec" />
-          <stop offset="0.55" stopColor="#9aa0a6" />
-          <stop offset="0.8" stopColor="#f3f4f5" />
-          <stop offset="1" stopColor="#8a9096" />
-        </linearGradient>
         <linearGradient id={id("shine")} x1="0" y1="0" x2="1" y2="0.35">
           <stop offset="0.42" stopColor="#fff" stopOpacity="0" />
           <stop offset="0.5" stopColor="#fff" stopOpacity="0.55" />
@@ -115,39 +96,19 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
         </filter>
       </defs>
 
-      <rect
-        width={viewW}
-        height={viewH}
-        fill={isClear ? `url(#${id("backdrop")})` : `url(#${id("checker")})`}
+      <rect width={viewW} height={viewH} fill={`url(#${id("checker")})`} />
+
+      <path
+        d={labelPath}
+        fill="#000"
+        opacity={0.18}
+        transform={`translate(${w * 0.01} ${h * 0.02})`}
+        filter={`url(#${id("shadow")})`}
       />
 
-      {isClear ? null : (
-        <path
-          d={labelPath}
-          fill="#000"
-          opacity={0.18}
-          transform={`translate(${w * 0.01} ${h * 0.02})`}
-          filter={`url(#${id("shadow")})`}
-        />
-      )}
-
       <g clipPath={`url(#${id("clip")})`}>
-        <rect
-          x={x}
-          y={y}
-          width={w}
-          height={h}
-          fill={
-            look.base === "metal"
-              ? `url(#${id("metal")})`
-              : BASE_FILLS[look.base]
-          }
-        />
-        <g
-          filter={`url(#${id("material")})`}
-          opacity={look.artOpacity}
-          style={{ mixBlendMode: look.blend }}
-        >
+        <rect x={x} y={y} width={w} height={h} fill={BASE_FILLS[look.base]} />
+        <g filter={`url(#${id("material")})`}>
           <DesignLayer
             shape={config.shape}
             asset={asset}
@@ -170,7 +131,14 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
           />
         ) : null}
         {laminated ? (
-          <rect x={x} y={y} width={w} height={h} fill="#fff" opacity={0.06} />
+          <rect
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            fill="#fff"
+            opacity={config.laminate === "matte" ? 0.12 : 0.06}
+          />
         ) : null}
         {hasShine ? (
           <rect
@@ -199,7 +167,7 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
         />
       ) : null}
 
-      {showGuides && config.shape !== "file-contour" ? (
+      {showGuides ? (
         <path
           d={cutPath}
           fill="none"
@@ -208,18 +176,6 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
           strokeDasharray={`${Math.max(w, h) * 0.02} ${Math.max(w, h) * 0.012}`}
           data-testid="cut-line"
         />
-      ) : null}
-
-      {showGuides && config.shape === "file-contour" ? (
-        <text
-          x={x + w / 2}
-          y={y - fontSize * 0.6}
-          fontSize={fontSize}
-          textAnchor="middle"
-          fill="#e0245e"
-        >
-          Corte según tu archivo
-        </text>
       ) : null}
 
       {showGuides ? (

@@ -1,11 +1,5 @@
-import type {
-  BackdropId,
-  FinishId,
-  LabelConfig,
-  MaterialId,
-  Quantity,
-  ShapeId,
-} from "./types";
+import { PRINTABLE_IN } from "./sheet-layout";
+import type { LabelConfig, LaminateId, MaterialId, ShapeId } from "./types";
 
 export interface Choice<T extends string | number> {
   id: T;
@@ -15,42 +9,32 @@ export interface Choice<T extends string | number> {
 
 export const MATERIALS: readonly Choice<MaterialId>[] = [
   {
-    id: "coated-matte",
-    label: "Couché satín mate",
-    help: "Papel con acabado suave y sin brillo. Ideal para productos secos y empaques.",
-  },
-  {
-    id: "coated-gloss",
-    label: "Couché satín brillante",
-    help: "Papel con brillo que hace resaltar los colores de tu diseño.",
+    id: "satin-gloss",
+    label: "Satín brillante",
+    help: "Papel con brillo, de apariencia y tacto de papel. Ideal para productos secos y empaques.",
   },
   {
     id: "bopp-white",
     label: "BOPP blanco",
-    help: "Plástico blanco resistente al agua y aceite, ideal para productos refrigerados o de baño.",
-  },
-  {
-    id: "bopp-clear",
-    label: "BOPP transparente",
-    help: "Plástico transparente: tu producto se ve a través de la etiqueta.",
-  },
-  {
-    id: "bopp-metallic",
-    label: "BOPP metalizado",
-    help: "Plástico con acabado plateado metálico para un look premium.",
+    help: "Película plástica blanca, más resistente: aguanta agua, aceite y rasgaduras.",
   },
 ];
 
-export const FINISHES: readonly Choice<FinishId>[] = [
+export const LAMINATES: readonly Choice<LaminateId>[] = [
   {
-    id: "unlaminated",
+    id: "none",
     label: "Sin laminar",
     help: "Acabado natural del material. La opción más económica.",
   },
   {
-    id: "laminated",
-    label: "Laminada",
-    help: "Capa protectora contra rayones, humedad y roce.",
+    id: "gloss",
+    label: "Laminado brillante",
+    help: "Capa protectora con brillo: colores más intensos y resistencia al roce.",
+  },
+  {
+    id: "matte",
+    label: "Laminado mate",
+    help: "Capa protectora sin brillo: aspecto elegante y sin reflejos.",
   },
 ];
 
@@ -75,28 +59,16 @@ export const SHAPES: readonly Choice<ShapeId>[] = [
     label: "Óvalo",
     help: "Forma elíptica, elegante para frascos y botellas.",
   },
-  {
-    id: "file-contour",
-    label: "Corte según mi archivo",
-    help: "Tu archivo ya incluye la línea de corte (por ejemplo, una capa CutContour).",
-  },
 ];
 
-export const BACKDROPS: readonly {
-  id: BackdropId;
-  label: string;
-  color: string;
-}[] = [
-  { id: "glass", label: "Vidrio", color: "#dfe9ec" },
-  { id: "amber", label: "Ámbar", color: "#8a4b1f" },
-  { id: "dark", label: "Oscuro", color: "#23272b" },
-];
+export const LABEL_PRESETS: readonly number[] = [500, 1000, 2500, 5000];
 
-export const QUANTITY_STEPS: readonly Quantity[] = [
-  100, 250, 500, 1000, 2500, 5000,
-];
-
-export const SIZE_LIMITS_IN = { min: 0.5, max: 12 } as const;
+/** A label must fit the tabloid's printable area in some orientation. */
+export const SIZE_LIMITS_IN = {
+  min: 0.5,
+  maxShort: PRINTABLE_IN.width,
+  maxLong: PRINTABLE_IN.height,
+} as const;
 
 export const SIZE_PRESETS_IN: readonly { widthIn: number; heightIn: number }[] =
   [
@@ -115,14 +87,13 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const MIN_PRINT_DPI = 150;
 
 export const DEFAULT_CONFIG: LabelConfig = {
-  material: "coated-matte",
-  finish: "unlaminated",
+  material: "satin-gloss",
+  laminate: "none",
   shape: "rounded",
   widthIn: 3,
   heightIn: 2,
   unit: "in",
-  quantity: 500,
-  backdrop: "amber",
+  labels: 1000,
 };
 
 export function findChoice<T extends string | number>(

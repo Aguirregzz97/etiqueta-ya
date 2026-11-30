@@ -33,12 +33,40 @@ describe("configuratorReducer", () => {
     expect(s.config).toMatchObject({ widthIn: 5, heightIn: 5 });
   });
 
-  it("clamps sizes", () => {
+  it("clamps sizes to the printable area", () => {
     const s = configuratorReducer(initialState, {
       type: "setWidth",
       widthIn: 20,
     });
-    expect(s.config.widthIn).toBe(12);
+    expect(s.config).toMatchObject({ widthIn: 15.8937, heightIn: 2 });
+  });
+
+  it("keeps circles square and within the sheet's short side", () => {
+    const circle = configuratorReducer(initialState, {
+      type: "setShape",
+      shape: "circle",
+    });
+    const s = configuratorReducer(circle, { type: "setWidth", widthIn: 12 });
+    expect(s.config).toMatchObject({ widthIn: 9.89763, heightIn: 9.89763 });
+  });
+
+  it("sets the laminate", () => {
+    const s = configuratorReducer(initialState, {
+      type: "setLaminate",
+      laminate: "matte",
+    });
+    expect(s.config.laminate).toBe("matte");
+  });
+
+  it("sets a whole label count and ignores invalid counts", () => {
+    const s = configuratorReducer(initialState, {
+      type: "setLabels",
+      labels: 1234.6,
+    });
+    expect(s.config.labels).toBe(1235);
+    for (const labels of [0, -5, Number.NaN]) {
+      expect(configuratorReducer(s, { type: "setLabels", labels })).toBe(s);
+    }
   });
 
   it("uses a PDF's physical size", () => {

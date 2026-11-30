@@ -1,42 +1,52 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CONFIG,
-  FINISHES,
+  LAMINATES,
   MATERIALS,
-  QUANTITY_STEPS,
   SHAPES,
   SIZE_LIMITS_IN,
   findChoice,
 } from "./options";
+import { layoutSheet } from "./sheet-layout";
 
 describe("catalog", () => {
-  it("has the five materials from the spec, in order", () => {
-    expect(MATERIALS.map((m) => m.id)).toEqual([
-      "coated-matte",
-      "coated-gloss",
-      "bopp-white",
-      "bopp-clear",
-      "bopp-metallic",
+  it("offers the shop's two materials", () => {
+    expect(MATERIALS.map((m) => m.id)).toEqual(["satin-gloss", "bopp-white"]);
+  });
+
+  it("offers no laminate, gloss and matte", () => {
+    expect(LAMINATES.map((l) => l.id)).toEqual(["none", "gloss", "matte"]);
+  });
+
+  it("offers four cut shapes and no file contour", () => {
+    expect(SHAPES.map((s) => s.id)).toEqual([
+      "rectangle",
+      "rounded",
+      "circle",
+      "oval",
     ]);
   });
 
-  it("gives every material, finish and shape Spanish help text", () => {
-    for (const choice of [...MATERIALS, ...FINISHES, ...SHAPES]) {
+  it("gives every choice Spanish help text", () => {
+    for (const choice of [...MATERIALS, ...LAMINATES, ...SHAPES]) {
       expect(choice.help.length).toBeGreaterThan(10);
     }
   });
 
   it("finds a choice by id", () => {
-    expect(findChoice(MATERIALS, "bopp-clear").label).toBe("BOPP transparente");
+    expect(findChoice(MATERIALS, "bopp-white").label).toBe("BOPP blanco");
   });
 
   it("throws for an unknown id", () => {
     expect(() => findChoice(MATERIALS, "nope" as never)).toThrow();
   });
 
-  it("has a default config inside the limits", () => {
+  it("has a default config that fits the sheet", () => {
     expect(DEFAULT_CONFIG.widthIn).toBeGreaterThanOrEqual(SIZE_LIMITS_IN.min);
-    expect(DEFAULT_CONFIG.widthIn).toBeLessThanOrEqual(SIZE_LIMITS_IN.max);
-    expect(QUANTITY_STEPS).toContain(DEFAULT_CONFIG.quantity);
+    expect(DEFAULT_CONFIG.heightIn).toBeGreaterThanOrEqual(SIZE_LIMITS_IN.min);
+    expect(
+      layoutSheet(DEFAULT_CONFIG.widthIn, DEFAULT_CONFIG.heightIn).perSheet,
+    ).toBeGreaterThan(0);
+    expect(DEFAULT_CONFIG.labels).toBeGreaterThan(0);
   });
 });

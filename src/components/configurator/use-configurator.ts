@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
-import { calculatePrice } from "@/lib/configurator/pricing";
+import { quoteOrder } from "@/lib/configurator/pricing";
 import { configuratorReducer, initialState } from "@/lib/configurator/state";
 import { checkFile } from "@/lib/design-file/check-file";
 import { loadDesign } from "@/lib/design-file/load-design";
@@ -11,7 +11,7 @@ function revoke(asset: DesignAsset | null) {
   if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
 }
 
-export function useConfigurator() {
+export function useConfigurator(mxnPerUsd: number) {
   const [state, dispatch] = useReducer(configuratorReducer, initialState);
   const assetRef = useRef<DesignAsset | null>(null);
 
@@ -47,7 +47,10 @@ export function useConfigurator() {
     dispatch({ type: "assetLoaded", asset });
   }, []);
 
-  const price = useMemo(() => calculatePrice(state.config), [state.config]);
+  const quote = useMemo(
+    () => quoteOrder(state.config, mxnPerUsd),
+    [state.config, mxnPerUsd],
+  );
 
-  return { state, dispatch, uploadFile, price };
+  return { state, dispatch, uploadFile, quote };
 }

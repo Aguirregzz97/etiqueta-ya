@@ -1,65 +1,103 @@
-import type { LabelConfig, MaterialId, Quantity } from "./types";
+import { perimeterIn } from "./perimeter";
+import {
+  AGENT_COMMISSION,
+  CUT,
+  FX_BUFFER,
+  IVA_RATE,
+  MARGIN,
+  MIN_SHEETS,
+  SHEET_COST_USD,
+} from "./pricing-config";
+import { layoutSheet, type SheetLayout } from "./sheet-layout";
+import type { LabelConfig, LaminateId, MaterialId } from "./types";
 
-// Placeholder numbers: replace with real rates before launch.
-export const IS_PLACEHOLDER_PRICING = true;
-
-export const MATERIAL_RATES_MXN_PER_SQ_IN: Record<MaterialId, number> = {
-  "coated-matte": 0.1,
-  "coated-gloss": 0.11,
-  "bopp-white": 0.16,
-  "bopp-clear": 0.18,
-  "bopp-metallic": 0.22,
-};
-
-export const LAMINATION_RATE_MXN_PER_SQ_IN = 0.04;
-
-export const QUANTITY_DISCOUNTS: Record<Quantity, number> = {
-  100: 0,
-  250: 0.05,
-  500: 0.1,
-  1000: 0.2,
-  2500: 0.3,
-  5000: 0.4,
-};
-
-export const SETUP_FEE_MXN = 150;
-
-export const IVA_RATE = 0.16;
-
-export interface PriceBreakdown {
-  unitPrice: number;
+export interface Quote {
+  fits: boolean;
+  layout: SheetLayout;
+  perSheet: number;
+  sheets: number;
+  labelsDelivered: number;
+  /** True when the requested labels need fewer than MIN_SHEETS sheets. */
+  belowMinimum: boolean;
+  sheetPriceUsd: number;
   subtotal: number;
-  setupFee: number;
   iva: number;
   total: number;
+  unitPrice: number;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function calculatePrice(
+/** Workbook "Costos Corte" D12: labor + blade wear, plus waste. USD per sheet. */
+export function cutCostUsd(perimeter: number, perSheet: number): number {
+  const minutes = (CUT.baseSeconds + CUT.secondsPerPiece * perSheet) / 60;
+  const labor = (minutes * CUT.laborUsdPerHour) / 60;
+  const cutMeters = perimeter * perSheet * 0.0254;
+  const blade = (CUT.bladeCostUsd / CUT.bladeLifeMeters) * cutMeters;
+  return (labor + blade) * (1 + CUT.waste);
+}
+
+/** Workbook "Cotizador Planillas" B22 (without its ROUNDUP): sale price per sheet, USD. */
+export function sheetPriceUsd(
+  material: MaterialId,
+  laminate: LaminateId,
+  perimeter: number,
+  perSheet: number,
+): number {
+  const cost =
+    SHEET_COST_USD[material][laminate] + cutCostUsd(perimeter, perSheet);
+  return cost / (1 - MARGIN - AGENT_COMMISSION);
+}
+
+export function quoteOrder(
   config: Pick<
     LabelConfig,
-    "material" | "finish" | "widthIn" | "heightIn" | "quantity"
+    "material" | "laminate" | "shape" | "widthIn" | "heightIn" | "labels"
   >,
-): PriceBreakdown {
-  const area = config.widthIn * config.heightIn;
-  const unitBase = area * MATERIAL_RATES_MXN_PER_SQ_IN[config.material];
-  const unitLamination =
-    config.finish === "laminated" ? area * LAMINATION_RATE_MXN_PER_SQ_IN : 0;
-  const discount = QUANTITY_DISCOUNTS[config.quantity];
-  // Round each printed line before summing so the lines always add up to the total.
-  const subtotal = round2(
-    (unitBase + unitLamination) * config.quantity * (1 - discount),
+  mxnPerUsd: number,
+): Quote {
+  const layout = layoutSheet(config.widthIn, config.heightIn);
+  const { perSheet } = layout;
+  if (perSheet === 0) {
+    return {
+      fits: false,
+      layout,
+      perSheet: 0,
+      sheets: 0,
+      labelsDelivered: 0,
+      belowMinimum: false,
+      sheetPriceUsd: 0,
+      subtotal: 0,
+      iva: 0,
+      total: 0,
+      unitPrice: 0,
+    };
+  }
+  const needed = Math.ceil(config.labels / perSheet);
+  const sheets = Math.max(MIN_SHEETS, needed);
+  const labelsDelivered = sheets * perSheet;
+  const price = sheetPriceUsd(
+    config.material,
+    config.laminate,
+    perimeterIn(config.shape, config.widthIn, config.heightIn),
+    perSheet,
   );
-  const totalPreTax = subtotal + SETUP_FEE_MXN;
-  const iva = round2(totalPreTax * IVA_RATE);
-  const total = round2(totalPreTax + iva);
-
+  const rate = mxnPerUsd * (1 + FX_BUFFER);
+  // Round each printed line before summing so the lines add up to the total.
+  const subtotal = round2(price * sheets * rate);
+  const iva = round2(subtotal * IVA_RATE);
+  const total = round2(subtotal + iva);
   return {
-    unitPrice: round2(total / config.quantity),
+    fits: true,
+    layout,
+    perSheet,
+    sheets,
+    labelsDelivered,
+    belowMinimum: needed < MIN_SHEETS,
+    sheetPriceUsd: price,
     subtotal,
-    setupFee: SETUP_FEE_MXN,
     iva,
     total,
+    unitPrice: round2(total / labelsDelivered),
   };
 }

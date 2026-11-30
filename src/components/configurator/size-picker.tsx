@@ -17,6 +17,9 @@ import { ChoiceGroup } from "./choice-group";
 const display = (valueIn: number, unit: Unit) =>
   String(Number(toUnit(valueIn, unit).toFixed(2)));
 
+const limitsText = (unit: Unit) =>
+  `Medidas de ${formatLength(SIZE_LIMITS_IN.min, unit)} hasta ${formatLength(SIZE_LIMITS_IN.maxShort, unit)} × ${formatLength(SIZE_LIMITS_IN.maxLong, unit)} (área imprimible de la planilla).`;
+
 interface SizeInputProps {
   id: string;
   label: string;
@@ -62,12 +65,13 @@ export function SizePicker({ config, dispatch }: SizePickerProps) {
   const commit = (field: "width" | "height", text: string): number | null => {
     const parsed = Number.parseFloat(text.replace(",", "."));
     if (!Number.isFinite(parsed)) return null;
-    const { value, clamped } = clampSizeIn(fromUnit(parsed, config.unit));
-    setHint(
-      clamped
-        ? `El tamaño debe estar entre ${formatLength(SIZE_LIMITS_IN.min, config.unit)} y ${formatLength(SIZE_LIMITS_IN.max, config.unit)}.`
-        : null,
-    );
+    const valueIn = fromUnit(parsed, config.unit);
+    const next =
+      field === "width"
+        ? clampSizeIn(valueIn, config.heightIn)
+        : clampSizeIn(config.widthIn, valueIn);
+    const value = field === "width" ? next.widthIn : next.heightIn;
+    setHint(next.clamped ? limitsText(config.unit) : null);
     dispatch(
       field === "width"
         ? { type: "setWidth", widthIn: value }
@@ -133,10 +137,7 @@ export function SizePicker({ config, dispatch }: SizePickerProps) {
         value={config.unit}
         onChange={(unit) => dispatch({ type: "setUnit", unit })}
       />
-      <p className="text-muted-foreground text-xs">
-        Medidas de {formatLength(SIZE_LIMITS_IN.min, config.unit)} a{" "}
-        {formatLength(SIZE_LIMITS_IN.max, config.unit)} por lado.
-      </p>
+      <p className="text-muted-foreground text-xs">{limitsText(config.unit)}</p>
     </fieldset>
   );
 }

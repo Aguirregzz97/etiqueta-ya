@@ -5,21 +5,14 @@ import { Canvas } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { labelSurface } from "@/lib/configurator/label-surface";
-import type { BackdropId, LabelConfig } from "@/lib/configurator/types";
+import type { LabelConfig } from "@/lib/configurator/types";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { ChoiceGroup } from "./choice-group";
 import { renderLabelTexture } from "./label-texture";
 
 type SceneId = "bottle" | "roll";
 
-const BOTTLE_LOOKS: Record<
-  BackdropId,
-  { color: string; transmission: number }
-> = {
-  glass: { color: "#dfeef0", transmission: 0.9 },
-  amber: { color: "#8a4b1f", transmission: 0.6 },
-  dark: { color: "#23272b", transmission: 0 },
-};
+const BOTTLE = { color: "#8a4b1f", transmission: 0.6 };
 
 interface SceneProps {
   config: LabelConfig;
@@ -41,26 +34,24 @@ function BottleScene({ config, texture }: SceneProps) {
   const r = Math.max(config.widthIn / (2 * Math.PI * 0.7), height * 0.25);
   const theta = config.widthIn / (r * 1.01);
   const scale = 4.6 / Math.max(height + 1.2, r * 2);
-  const bottle =
-    BOTTLE_LOOKS[config.material === "bopp-clear" ? config.backdrop : "amber"];
 
   return (
     <group scale={scale} position={[0, -0.3, 0]}>
       <mesh>
         <cylinderGeometry args={[r, r, height, 64]} />
         <meshPhysicalMaterial
-          color={bottle.color}
+          color={BOTTLE.color}
           roughness={0.15}
-          transmission={bottle.transmission}
+          transmission={BOTTLE.transmission}
           thickness={0.5}
         />
       </mesh>
       <mesh position={[0, height / 2 + 0.6, 0]}>
         <cylinderGeometry args={[r * 0.35, r * 0.6, 1.2, 48]} />
         <meshPhysicalMaterial
-          color={bottle.color}
+          color={BOTTLE.color}
           roughness={0.15}
-          transmission={bottle.transmission}
+          transmission={BOTTLE.transmission}
           thickness={0.5}
         />
       </mesh>
