@@ -128,3 +128,24 @@
     @apply font-sans;
   }
 }
+
+@keyframes label-shine-sweep {
+  0%,
+  100% {
+    transform: translateX(-35%);
+  }
+  50% {
+    transform: translateX(35%);
+  }
+}
+
+.shine-auto {
+  transform-box: fill-box;
+  animation: label-shine-sweep 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shine-auto {
+    animation: none;
+  }
+}
