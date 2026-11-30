@@ -62,9 +62,11 @@ pnpm lint          # eslint
 pnpm format        # prettier --write .
 pnpm format:check  # prettier --check .
 npx tsc --noEmit   # type-check only (no dedicated package script)
+pnpm test          # vitest unit tests (src/**/*.test.ts)
+pnpm test:e2e      # playwright end-to-end tests (e2e/)
 ```
 
-Before considering a change done, run `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
+Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
 ## Development workflow
 

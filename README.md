@@ -53,6 +53,8 @@ Open [http://localhost:3000](http://localhost:3000).
 - `pnpm build` / `pnpm start` — production build / serve it
 - `pnpm lint` — ESLint
 - `pnpm format` / `pnpm format:check` — Prettier
+- `pnpm test` — unit tests (Vitest)
+- `pnpm test:e2e` — end-to-end tests (Playwright)
 
 ## Adding UI components
 
