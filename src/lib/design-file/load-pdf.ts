@@ -7,6 +7,7 @@ export async function loadPdf(
   file: File,
   format: "pdf" | "ai",
 ): Promise<DesignAsset> {
+  let loadingTask: { destroy(): Promise<void> } | undefined;
   try {
     const pdfjs = await import("pdfjs-dist");
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -14,10 +15,11 @@ export async function loadPdf(
       import.meta.url,
     ).toString();
 
-    const loadingTask = pdfjs.getDocument({
+    const task = pdfjs.getDocument({
       data: new Uint8Array(await file.arrayBuffer()),
     });
-    const doc = await loadingTask.promise;
+    loadingTask = task;
+    const doc = await task.promise;
     const page = await doc.getPage(1);
     const base = page.getViewport({ scale: 1 });
     const scale = Math.min(
@@ -52,7 +54,6 @@ export async function loadPdf(
       },
       pageCount: doc.numPages,
     };
-    await loadingTask.destroy();
     return asset;
   } catch {
     return {
@@ -61,5 +62,8 @@ export async function loadPdf(
       format,
       reason: format === "ai" ? "ai-no-pdf" : "unreadable",
     };
+  } finally {
+    // Cleanup must never change the result or leak the blob URL.
+    await loadingTask?.destroy().catch(() => {});
   }
 }
