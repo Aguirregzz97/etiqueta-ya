@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QUANTITY_STEPS } from "./options";
+import { FINISHES, MATERIALS, QUANTITY_STEPS } from "./options";
 import { QUANTITY_DISCOUNTS, calculatePrice } from "./pricing";
 
 const base = {
@@ -34,6 +34,39 @@ describe("calculatePrice", () => {
   it("prices metallic BOPP above couché mate", () => {
     const metallic = calculatePrice({ ...base, material: "bopp-metallic" });
     expect(metallic.total).toBeGreaterThan(calculatePrice(base).total);
+  });
+
+  it("breakdown lines always add up to the total", () => {
+    const sizes = [
+      [1, 1],
+      [2.5, 1.75],
+      [3.3, 2.2],
+      [4, 6],
+      [11.9, 0.7],
+    ] as const;
+    for (const material of MATERIALS) {
+      for (const finish of FINISHES) {
+        for (const quantity of QUANTITY_STEPS) {
+          for (const [widthIn, heightIn] of sizes) {
+            const p = calculatePrice({
+              material: material.id,
+              finish: finish.id,
+              widthIn,
+              heightIn,
+              quantity,
+            });
+            const cents =
+              Math.round(p.subtotal * 100) +
+              Math.round(p.setupFee * 100) +
+              Math.round(p.iva * 100);
+            expect(
+              cents,
+              JSON.stringify({ material, finish, quantity, widthIn, heightIn }),
+            ).toBe(Math.round(p.total * 100));
+          }
+        }
+      }
+    }
   });
 
   it("defines a discount for every quantity step", () => {

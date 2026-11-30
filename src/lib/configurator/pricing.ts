@@ -47,17 +47,19 @@ export function calculatePrice(
   const unitLamination =
     config.finish === "laminated" ? area * LAMINATION_RATE_MXN_PER_SQ_IN : 0;
   const discount = QUANTITY_DISCOUNTS[config.quantity];
-  const subtotal =
-    (unitBase + unitLamination) * config.quantity * (1 - discount);
+  // Round each printed line before summing so the lines always add up to the total.
+  const subtotal = round2(
+    (unitBase + unitLamination) * config.quantity * (1 - discount),
+  );
   const totalPreTax = subtotal + SETUP_FEE_MXN;
-  const iva = totalPreTax * IVA_RATE;
-  const total = totalPreTax + iva;
+  const iva = round2(totalPreTax * IVA_RATE);
+  const total = round2(totalPreTax + iva);
 
   return {
     unitPrice: round2(total / config.quantity),
-    subtotal: round2(subtotal),
+    subtotal,
     setupFee: SETUP_FEE_MXN,
-    iva: round2(iva),
-    total: round2(total),
+    iva,
+    total,
   };
 }
