@@ -13,6 +13,7 @@ import type {
   ConfiguratorState,
 } from "@/lib/configurator/state";
 import { ChoiceGroup } from "./choice-group";
+import { FileDrop } from "./file-drop";
 import { SizePicker } from "./size-picker";
 
 const QUANTITY_OPTIONS = QUANTITY_STEPS.map((q) => ({
@@ -26,12 +27,19 @@ interface OptionsPanelProps {
   onFile: (file: File) => void;
 }
 
-export function OptionsPanel({ state, dispatch }: OptionsPanelProps) {
+export function OptionsPanel({ state, dispatch, onFile }: OptionsPanelProps) {
   const { config } = state;
   const discount = Math.round(QUANTITY_DISCOUNTS[config.quantity] * 100);
 
   return (
     <div className="space-y-7">
+      <FileDrop
+        asset={state.asset}
+        fileError={state.fileError}
+        loading={state.loadingFile}
+        widthIn={config.widthIn}
+        onFile={onFile}
+      />
       <ChoiceGroup
         title="Material"
         options={MATERIALS}
