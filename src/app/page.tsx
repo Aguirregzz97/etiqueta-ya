@@ -1,4 +1,5 @@
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
 
 export default function Home() {
@@ -12,7 +13,9 @@ export default function Home() {
         Sube tu diseño, elige material y acabado, y recibe tus etiquetas
         impresas y cortadas.
       </p>
-      <Button>Comenzar</Button>
+      <Link href="/configurador" className={buttonVariants()}>
+        Comenzar
+      </Link>
     </div>
   );
 }
