@@ -37,15 +37,15 @@ function LabelMaterial({ config, texture }: SceneProps) {
 }
 
 function BottleScene({ config, texture }: SceneProps) {
-  const r = Math.max(1, config.widthIn / (2 * Math.PI * 0.7));
-  const height = Math.max(config.heightIn * 2, 4);
+  const height = config.heightIn + 2.5;
+  const r = Math.max(config.widthIn / (2 * Math.PI * 0.7), height * 0.25);
   const theta = config.widthIn / (r * 1.01);
-  const scale = 5 / Math.max(height + 1.2, r * 2);
+  const scale = 4.6 / Math.max(height + 1.2, r * 2);
   const bottle =
     BOTTLE_LOOKS[config.material === "bopp-clear" ? config.backdrop : "amber"];
 
   return (
-    <group scale={scale} position={[0, -0.4, 0]}>
+    <group scale={scale} position={[0, -0.3, 0]}>
       <mesh>
         <cylinderGeometry args={[r, r, height, 64]} />
         <meshPhysicalMaterial
@@ -89,10 +89,10 @@ function RollScene({ config, texture }: SceneProps) {
   const coreR = 1.5;
   const rollWidth = config.widthIn + 0.25;
   const stripLength = 3 * (config.heightIn + gap);
-  const scale = 6 / Math.max(rollWidth, rollR * 2 + stripLength);
+  const scale = 5.8 / Math.max(rollWidth, rollR * 2 + stripLength);
 
   return (
-    <group scale={scale} rotation={[0.5, -0.4, 0]}>
+    <group scale={scale} position={[0, 1.3, -2.4]} rotation={[0.5, -0.4, 0]}>
       <mesh rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[rollR, rollR, rollWidth, 64]} />
         <meshStandardMaterial color="#f4f1e8" roughness={0.8} />
@@ -182,6 +182,11 @@ export default function Preview3D({ config, asset }: Preview3DProps) {
             <ambientLight intensity={0.4} />
             <directionalLight position={[5, 5, 5]} intensity={1.2} />
             <Environment resolution={256}>
+              <Lightformer
+                intensity={2}
+                position={[0, 1, 6]}
+                scale={[10, 6, 1]}
+              />
               <Lightformer
                 intensity={2}
                 position={[0, 5, -5]}

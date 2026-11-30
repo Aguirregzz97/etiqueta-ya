@@ -9,7 +9,7 @@ const BASE_COLORS: Record<MaterialId, string | null> = {
   "coated-gloss": "#fbfaf6",
   "bopp-white": "#ffffff",
   "bopp-clear": null,
-  "bopp-metallic": "#c9cdd1",
+  "bopp-metallic": "#e6e9ec",
 };
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement> {
@@ -43,13 +43,11 @@ export async function renderLabelTexture(
 
   if (asset?.kind === "image") {
     const img = await loadHtmlImage(asset.src);
-    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    const dw = img.naturalWidth * scale;
-    const dh = img.naturalHeight * scale;
-    if (config.material === "bopp-metallic")
-      ctx.globalCompositeOperation = "multiply";
+    // viewBox-only SVGs report naturalWidth 0; the loader's sizes carry a fallback.
+    const scale = Math.max(w / asset.widthPx, h / asset.heightPx);
+    const dw = asset.widthPx * scale;
+    const dh = asset.heightPx * scale;
     ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
-    ctx.globalCompositeOperation = "source-over";
   } else if (!asset) {
     const gradient = ctx.createLinearGradient(0, 0, w, h);
     gradient.addColorStop(0, "#ff7a45");

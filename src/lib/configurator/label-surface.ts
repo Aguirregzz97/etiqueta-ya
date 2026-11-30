@@ -11,6 +11,7 @@ const ROUGHNESS: Record<MaterialId, number> = {
 export interface LabelSurface {
   roughness: number;
   metalness: number;
+  envMapIntensity: number;
   clearcoat: number;
   clearcoatRoughness: number;
   transparent: boolean;
@@ -25,7 +26,8 @@ export function labelSurface(
   const roughness = ROUGHNESS[config.material];
   return {
     roughness: laminated ? Math.min(roughness, 0.3) : roughness,
-    metalness: config.material === "bopp-metallic" ? 0.85 : 0,
+    metalness: config.material === "bopp-metallic" ? 0.55 : 0,
+    envMapIntensity: config.material === "bopp-metallic" ? 1.8 : 1,
     clearcoat: laminated || config.material === "coated-gloss" ? 1 : 0,
     clearcoatRoughness: 0.1,
     transparent: clear,

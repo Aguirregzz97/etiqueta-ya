@@ -21,10 +21,19 @@ describe("labelSurface", () => {
   });
 
   it("makes metallic BOPP metallic", () => {
-    expect(
-      labelSurface({ material: "bopp-metallic", finish: "unlaminated" })
-        .metalness,
-    ).toBe(0.85);
+    const metallic = labelSurface({
+      material: "bopp-metallic",
+      finish: "unlaminated",
+    });
+    const white = labelSurface({
+      material: "bopp-white",
+      finish: "unlaminated",
+    });
+    // Partly metallic keeps diffuse light so the artwork stays bright.
+    expect(metallic.metalness).toBeGreaterThanOrEqual(0.5);
+    expect(metallic.metalness).toBeLessThanOrEqual(0.6);
+    expect(metallic.metalness).toBeGreaterThan(white.metalness);
+    expect(metallic.envMapIntensity).toBeGreaterThan(white.envMapIntensity);
   });
 
   it("makes clear BOPP transparent", () => {
