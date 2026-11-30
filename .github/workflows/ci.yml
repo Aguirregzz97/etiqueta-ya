@@ -27,6 +27,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Typecheck
+        run: npx tsc --noEmit
+
       - name: Check formatting
         run: pnpm format:check
 

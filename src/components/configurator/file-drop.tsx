@@ -79,6 +79,7 @@ export function FileDrop({
         ref={inputRef}
         type="file"
         accept={ACCEPT_ATTR}
+        tabIndex={-1}
         className="sr-only"
         data-testid="file-input"
         onChange={(e) => {

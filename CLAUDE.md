@@ -153,5 +153,5 @@ src/app/            # App Router routes, layout, globals.css (Tailwind + theme t
 src/components/ui/  # shadcn-generated primitives (vendored)
 src/components/     # hand-written components (theme provider, mode toggle)
 src/lib/utils.ts    # cn() helper
-.github/workflows/  # CI: install → lint → format:check → build
+.github/workflows/  # CI: install → lint → typecheck → format:check → unit tests → build → e2e
 ```

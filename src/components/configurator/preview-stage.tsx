@@ -53,7 +53,7 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
   return (
     <svg
       viewBox={`0 0 ${viewW} ${viewH}`}
-      className="h-full w-full touch-none select-none"
+      className="h-full w-full touch-pan-y select-none"
       role="img"
       aria-label={`Vista previa de tu etiqueta de ${formatLength(config.widthIn, config.unit)} por ${formatLength(config.heightIn, config.unit)}`}
       data-testid="preview-stage"
