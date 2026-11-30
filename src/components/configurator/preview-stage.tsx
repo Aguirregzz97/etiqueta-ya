@@ -237,7 +237,7 @@ function fitFont(text: string, preferred: number, maxWidth: number): number {
   return Math.min(preferred, maxWidth / (Math.max(1, text.length) * 0.6));
 }
 
-function DesignLayer({
+export function DesignLayer({
   shape,
   asset,
   x,

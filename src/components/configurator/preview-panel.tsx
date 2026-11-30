@@ -14,8 +14,10 @@ import type {
   ConfiguratorAction,
   ConfiguratorState,
 } from "@/lib/configurator/state";
+import type { SheetLayout } from "@/lib/configurator/sheet-layout";
 import { cn } from "@/lib/utils";
 import { PreviewStage } from "./preview-stage";
+import { SheetPreview } from "./sheet-preview";
 import { isWebGLAvailable } from "./webgl";
 
 const Preview3D = dynamic(() => import("./preview-3d"), {
@@ -32,16 +34,19 @@ const noopSubscribe = () => () => {};
 interface PreviewPanelProps {
   state: ConfiguratorState;
   dispatch: React.Dispatch<ConfiguratorAction>;
+  layout: SheetLayout;
   className?: string;
 }
 
 export function PreviewPanel({
   state,
   dispatch,
+  layout,
   className,
 }: PreviewPanelProps) {
   const { config } = state;
   const [open3d, setOpen3d] = useState(false);
+  const [mode, setMode] = useState<"label" | "sheet">("label");
   const webgl = useSyncExternalStore(
     noopSubscribe,
     isWebGLAvailable,
@@ -55,11 +60,47 @@ export function PreviewPanel({
         className,
       )}
     >
-      <PreviewStage
-        config={config}
-        asset={state.asset}
-        showGuides={state.showGuides}
-      />
+      {mode === "label" ? (
+        <PreviewStage
+          config={config}
+          asset={state.asset}
+          showGuides={state.showGuides}
+        />
+      ) : (
+        <SheetPreview
+          config={config}
+          asset={state.asset}
+          layout={layout}
+          showGuides={state.showGuides}
+        />
+      )}
+      <div
+        role="group"
+        aria-label="Vista previa"
+        className="bg-background/90 absolute top-3 left-3 flex gap-0.5 rounded-lg border p-0.5"
+      >
+        {(["label", "sheet"] as const).map((m) => (
+          <Button
+            key={m}
+            type="button"
+            size="sm"
+            variant={mode === m ? "secondary" : "ghost"}
+            aria-pressed={mode === m}
+            onClick={() => setMode(m)}
+          >
+            {m === "label" ? "Etiqueta" : "Planilla"}
+          </Button>
+        ))}
+      </div>
+      {mode === "sheet" && layout.perSheet > 0 ? (
+        <p
+          className="bg-background/90 absolute bottom-3 left-3 rounded-full border px-3 py-1.5 text-xs"
+          data-testid="sheet-badge"
+        >
+          {layout.perSheet} por planilla · {Math.round(layout.usage * 100)}%
+          aprovechado
+        </p>
+      ) : null}
       <div className="absolute top-3 right-3 flex gap-2">
         <Button
           type="button"
