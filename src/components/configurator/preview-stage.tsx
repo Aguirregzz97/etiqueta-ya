@@ -149,6 +149,7 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
           style={{ mixBlendMode: look.blend }}
         >
           <DesignLayer
+            shape={config.shape}
             asset={asset}
             x={x}
             y={y}
@@ -266,6 +267,7 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
 }
 
 interface DesignLayerProps {
+  shape: LabelConfig["shape"];
   asset: DesignAsset | null;
   x: number;
   y: number;
@@ -274,30 +276,51 @@ interface DesignLayerProps {
   sampleFill: string;
 }
 
-function DesignLayer({ asset, x, y, w, h, sampleFill }: DesignLayerProps) {
+// Shrinks a font so the text (approx. 0.6em per character) fits maxWidth.
+function fitFont(text: string, preferred: number, maxWidth: number): number {
+  return Math.min(preferred, maxWidth / (Math.max(1, text.length) * 0.6));
+}
+
+function DesignLayer({
+  shape,
+  asset,
+  x,
+  y,
+  w,
+  h,
+  sampleFill,
+}: DesignLayerProps) {
   const s = Math.min(w, h);
+  const round = shape === "circle" || shape === "oval";
+  const maxWidth = w * (round ? 0.7 : 0.8);
+  const cx = x + w / 2;
+  const cy = y + h / 2;
   if (!asset) {
+    const title = "TU MARCA";
+    const sub = "Etiqueta de ejemplo";
+    const titleSize = fitFont(title, s * 0.2, maxWidth);
+    const subSize = fitFont(sub, s * 0.08, maxWidth);
     return (
       <g>
         <rect x={x} y={y} width={w} height={h} fill={sampleFill} />
         <text
-          x={x + w / 2}
-          y={y + h / 2}
-          fontSize={s * 0.2}
+          x={cx}
+          y={cy}
+          fontSize={titleSize}
           fontWeight={800}
           fill="#fff"
           textAnchor="middle"
         >
-          TU MARCA
+          {title}
         </text>
         <text
-          x={x + w / 2}
-          y={y + h / 2 + s * 0.16}
-          fontSize={s * 0.08}
+          x={cx}
+          y={cy + titleSize * 0.8}
+          fontSize={subSize}
           fill="#fff"
           textAnchor="middle"
         >
-          Etiqueta de ejemplo
+          {sub}
         </text>
       </g>
     );
@@ -307,13 +330,16 @@ function DesignLayer({ asset, x, y, w, h, sampleFill }: DesignLayerProps) {
       asset.fileName.length > 28
         ? `${asset.fileName.slice(0, 25)}…`
         : asset.fileName;
+    const tip = PLACEHOLDER_SHORT[asset.reason];
+    const nameSize = fitFont(name, s * 0.09, maxWidth);
+    const tipSize = fitFont(tip, s * 0.065, maxWidth);
     return (
       <g>
         <rect x={x} y={y} width={w} height={h} fill="#e7e5e0" />
         <text
-          x={x + w / 2}
-          y={y + h / 2 - s * 0.04}
-          fontSize={s * 0.09}
+          x={cx}
+          y={cy - nameSize * 0.4}
+          fontSize={nameSize}
           fontWeight={600}
           fill="#444"
           textAnchor="middle"
@@ -321,13 +347,13 @@ function DesignLayer({ asset, x, y, w, h, sampleFill }: DesignLayerProps) {
           {name}
         </text>
         <text
-          x={x + w / 2}
-          y={y + h / 2 + s * 0.1}
-          fontSize={s * 0.065}
+          x={cx}
+          y={cy + tipSize * 1.4}
+          fontSize={tipSize}
           fill="#666"
           textAnchor="middle"
         >
-          {PLACEHOLDER_SHORT[asset.reason]}
+          {tip}
         </text>
       </g>
     );
