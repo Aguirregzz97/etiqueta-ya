@@ -1,0 +1,40 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { calculatePrice } from "@/lib/configurator/pricing";
+import { configuratorReducer, initialState } from "@/lib/configurator/state";
+import { checkFile } from "@/lib/design-file/check-file";
+import { loadDesign } from "@/lib/design-file/load-design";
+import type { DesignAsset } from "@/lib/design-file/types";
+
+function revoke(asset: DesignAsset | null) {
+  if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
+}
+
+export function useConfigurator() {
+  const [state, dispatch] = useReducer(configuratorReducer, initialState);
+  const assetRef = useRef<DesignAsset | null>(null);
+
+  useEffect(() => {
+    const previous = assetRef.current;
+    assetRef.current = state.asset;
+    if (previous && previous !== state.asset) revoke(previous);
+  }, [state.asset]);
+
+  useEffect(() => () => revoke(assetRef.current), []);
+
+  const uploadFile = useCallback(async (file: File) => {
+    const check = checkFile(file.name, file.size);
+    if (!check.ok) {
+      dispatch({ type: "fileRejected", error: check.error });
+      return;
+    }
+    dispatch({ type: "fileLoading" });
+    const asset = await loadDesign(file, check.format);
+    dispatch({ type: "assetLoaded", asset });
+  }, []);
+
+  const price = useMemo(() => calculatePrice(state.config), [state.config]);
+
+  return { state, dispatch, uploadFile, price };
+}
