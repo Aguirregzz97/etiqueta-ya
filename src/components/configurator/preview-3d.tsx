@@ -138,17 +138,23 @@ interface Preview3DProps {
 export default function Preview3D({ config, asset }: Preview3DProps) {
   const [scene, setScene] = useState<SceneId>("bottle");
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     let created: THREE.CanvasTexture | null = null;
-    renderLabelTexture(config, asset).then((canvas) => {
-      if (cancelled) return;
-      created = new THREE.CanvasTexture(canvas);
-      created.colorSpace = THREE.SRGBColorSpace;
-      created.anisotropy = 8;
-      setTexture(created);
-    });
+    renderLabelTexture(config, asset)
+      .then((canvas) => {
+        if (cancelled) return;
+        created = new THREE.CanvasTexture(canvas);
+        created.colorSpace = THREE.SRGBColorSpace;
+        created.anisotropy = 8;
+        setTexture(created);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
       created?.dispose();
@@ -167,43 +173,49 @@ export default function Preview3D({ config, asset }: Preview3DProps) {
         onChange={setScene}
       />
       <div className="bg-muted h-[420px] w-full overflow-hidden rounded-lg">
-        <Canvas camera={{ position: [0, 1.5, 9], fov: 35 }} dpr={[1, 2]}>
-          <ambientLight intensity={0.4} />
-          <directionalLight position={[5, 5, 5]} intensity={1.2} />
-          <Environment resolution={256}>
-            <Lightformer
-              intensity={2}
-              position={[0, 5, -5]}
-              scale={[10, 5, 1]}
+        {failed ? (
+          <p className="text-muted-foreground p-8 text-center text-sm">
+            No se pudo cargar la vista 3D.
+          </p>
+        ) : (
+          <Canvas camera={{ position: [0, 1.5, 9], fov: 35 }} dpr={[1, 2]}>
+            <ambientLight intensity={0.4} />
+            <directionalLight position={[5, 5, 5]} intensity={1.2} />
+            <Environment resolution={256}>
+              <Lightformer
+                intensity={2}
+                position={[0, 5, -5]}
+                scale={[10, 5, 1]}
+              />
+              <Lightformer
+                intensity={1}
+                position={[-5, 1, 1]}
+                rotation-y={Math.PI / 2}
+                scale={[10, 2, 1]}
+              />
+              <Lightformer
+                intensity={1}
+                position={[5, 1, 1]}
+                rotation-y={-Math.PI / 2}
+                scale={[10, 2, 1]}
+              />
+            </Environment>
+            {texture ? (
+              scene === "bottle" ? (
+                <BottleScene config={config} texture={texture} />
+              ) : (
+                <RollScene config={config} texture={texture} />
+              )
+            ) : null}
+            <OrbitControls
+              enablePan={false}
+              autoRotate={scene === "bottle"}
+              autoRotateSpeed={1.5}
+              minDistance={4}
+              maxDistance={16}
             />
-            <Lightformer
-              intensity={1}
-              position={[-5, 1, 1]}
-              rotation-y={Math.PI / 2}
-              scale={[10, 2, 1]}
-            />
-            <Lightformer
-              intensity={1}
-              position={[5, 1, 1]}
-              rotation-y={-Math.PI / 2}
-              scale={[10, 2, 1]}
-            />
-          </Environment>
-          {texture ? (
-            scene === "bottle" ? (
-              <BottleScene config={config} texture={texture} />
-            ) : (
-              <RollScene config={config} texture={texture} />
-            )
-          ) : null}
-          <OrbitControls
-            enablePan={false}
-            autoRotate={scene === "bottle"}
-            autoRotateSpeed={1.5}
-            minDistance={4}
-            maxDistance={16}
-          />
-        </Canvas>
+          </Canvas>
+        )}
       </div>
     </div>
   );
