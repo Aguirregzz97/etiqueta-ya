@@ -21,9 +21,18 @@ export function useConfigurator() {
     if (previous && previous !== state.asset) revoke(previous);
   }, [state.asset]);
 
-  useEffect(() => () => revoke(assetRef.current), []);
+  const latestUpload = useRef(0);
+
+  useEffect(
+    () => () => {
+      latestUpload.current++;
+      revoke(assetRef.current);
+    },
+    [],
+  );
 
   const uploadFile = useCallback(async (file: File) => {
+    const id = ++latestUpload.current;
     const check = checkFile(file.name, file.size);
     if (!check.ok) {
       dispatch({ type: "fileRejected", error: check.error });
@@ -31,6 +40,10 @@ export function useConfigurator() {
     }
     dispatch({ type: "fileLoading" });
     const asset = await loadDesign(file, check.format);
+    if (id !== latestUpload.current) {
+      revoke(asset);
+      return;
+    }
     dispatch({ type: "assetLoaded", asset });
   }, []);
 
