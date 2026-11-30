@@ -1,6 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { BACKDROPS } from "@/lib/configurator/options";
 import type {
   ConfiguratorAction,
@@ -8,6 +17,18 @@ import type {
 } from "@/lib/configurator/state";
 import { cn } from "@/lib/utils";
 import { PreviewStage } from "./preview-stage";
+import { isWebGLAvailable } from "./webgl";
+
+const Preview3D = dynamic(() => import("./preview-3d"), {
+  ssr: false,
+  loading: () => (
+    <p className="text-muted-foreground p-8 text-center text-sm">
+      Cargando vista 3D…
+    </p>
+  ),
+});
+
+const noopSubscribe = () => () => {};
 
 interface PreviewPanelProps {
   state: ConfiguratorState;
@@ -21,6 +42,12 @@ export function PreviewPanel({
   className,
 }: PreviewPanelProps) {
   const { config } = state;
+  const [open3d, setOpen3d] = useState(false);
+  const webgl = useSyncExternalStore(
+    noopSubscribe,
+    isWebGLAvailable,
+    () => false,
+  );
 
   return (
     <div
@@ -44,6 +71,16 @@ export function PreviewPanel({
         >
           Guías
         </Button>
+        {webgl ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setOpen3d(true)}
+          >
+            Ver en 3D
+          </Button>
+        ) : null}
       </div>
       {config.material === "bopp-clear" ? (
         <div className="bg-background/90 absolute bottom-3 left-3 flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
@@ -66,6 +103,17 @@ export function PreviewPanel({
           ))}
         </div>
       ) : null}
+      <Dialog open={open3d} onOpenChange={setOpen3d}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Vista 3D</DialogTitle>
+            <DialogDescription>
+              Arrastra para girar. Usa la rueda o pellizca para acercar.
+            </DialogDescription>
+          </DialogHeader>
+          {open3d ? <Preview3D config={config} asset={state.asset} /> : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
