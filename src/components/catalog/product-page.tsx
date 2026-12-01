@@ -50,6 +50,13 @@ export function ProductPage({
   const [selectedId, setSelectedId] = useState(
     () => findVariant(product, variantId).id,
   );
+  // The URL is the source of truth: resync when the server hands us a new
+  // variant (same-route navigation, back/forward).
+  const [syncedVariantId, setSyncedVariantId] = useState(variantId);
+  if (variantId !== syncedVariantId) {
+    setSyncedVariantId(variantId);
+    setSelectedId(findVariant(product, variantId).id);
+  }
   const variant = findVariant(product, selectedId);
 
   const select = (id: string) => {

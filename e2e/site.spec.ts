@@ -97,3 +97,14 @@ test("thermal rolls: choosing a size updates the URL", async ({ page }) => {
     "Rollo de etiquetas de 4 × 2 in",
   );
 });
+
+test("laser sheets: same-route navigation without a query resets the format", async ({
+  page,
+}) => {
+  await page.goto("/hojas-laser?formato=30");
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(30);
+  await page.getByRole("button", { name: "Para imprimir tú mismo" }).click();
+  await page.getByRole("link", { name: /Hojas carta en blanco/ }).click();
+  await expect(page).toHaveURL(/\/hojas-laser$/);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
+});
