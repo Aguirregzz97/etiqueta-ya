@@ -124,4 +124,25 @@ describe("configuratorReducer", () => {
       fileError: "unsupported",
     });
   });
+
+  it("sets a margin preset", () => {
+    const s = configuratorReducer(initialState, {
+      type: "setMargin",
+      marginIn: 0.125,
+    });
+    expect(s.config.marginIn).toBe(0.125);
+  });
+
+  it("lowers the margin when the label becomes too small for it", () => {
+    const wide = configuratorReducer(initialState, {
+      type: "setMargin",
+      marginIn: 0.25,
+    });
+    const s = configuratorReducer(wide, {
+      type: "setSize",
+      widthIn: 0.6,
+      heightIn: 3,
+    });
+    expect(s.config.marginIn).toBe(0.125);
+  });
 });

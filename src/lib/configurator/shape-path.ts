@@ -7,12 +7,13 @@ export function shapePath(
   h: number,
   x = 0,
   y = 0,
+  radius: number = ROUNDED_CORNER_RADIUS_IN,
 ): string {
   switch (shape) {
     case "rectangle":
       return `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
     case "rounded": {
-      const r = Math.min(ROUNDED_CORNER_RADIUS_IN, w / 2, h / 2);
+      const r = Math.min(radius, w / 2, h / 2);
       return (
         `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}` +
         `V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +

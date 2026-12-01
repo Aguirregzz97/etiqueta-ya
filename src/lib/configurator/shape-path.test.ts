@@ -16,4 +16,8 @@ describe("shapePath", () => {
     expect(d.startsWith("M0 1")).toBe(true);
     expect(d).toContain("A2 1");
   });
+
+  it("accepts a custom corner radius for rounded labels", () => {
+    expect(shapePath("rounded", 3, 2, 0, 0, 0.05)).toContain("A0.05 0.05");
+  });
 });
