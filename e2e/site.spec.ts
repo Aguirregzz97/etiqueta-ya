@@ -32,3 +32,16 @@ test.describe("on a phone", () => {
     await expect(menu).toBeHidden();
   });
 });
+
+test("the laser page previews all six formats", async ({ page }) => {
+  await page.goto("/etiquetas-laser");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /etiquetas láser/i }),
+  ).toBeVisible();
+  await expect(page.getByTestId("sheet-diagram")).toHaveCount(6);
+  // 1 + 2 + 6 + 10 + 14 + 30
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(63);
+  await expect(
+    page.getByRole("link", { name: /hojas láser en blanco/i }),
+  ).toHaveAttribute("href", "/hojas-laser");
+});

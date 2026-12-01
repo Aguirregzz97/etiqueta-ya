@@ -39,6 +39,9 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-brand-foreground: var(--brand-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -50,6 +53,9 @@
 
 :root {
   --header-h: 3.5rem;
+  --brand: oklch(0.72 0.18 42);
+  --brand-2: oklch(0.85 0.15 80);
+  --brand-foreground: oklch(0.99 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -85,6 +91,8 @@
 }
 
 .dark {
+  --brand: oklch(0.75 0.16 45);
+  --brand-2: oklch(0.83 0.14 80);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -148,5 +156,94 @@
 @media (prefers-reduced-motion: reduce) {
   .shine-auto {
     animation: none;
+  }
+}
+
+/* ---- Motion (all disabled under prefers-reduced-motion) ---- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes label-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(16px) rotate(var(--r-from, -8deg));
+  }
+}
+
+@layer components {
+  /* Entrance with stagger: style={{ "--i": n }} */
+  .rise-in {
+    animation: rise-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  /* SVG label entrance: style={{ "--delay": "40ms" }} */
+  .label-pop {
+    animation: label-pop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--delay, 0ms);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .settle {
+    animation: settle 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 150ms);
+  }
+
+  /* Hover lift for cards */
+  .lift {
+    transition:
+      transform 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklch, var(--brand) 45%, var(--border));
+    box-shadow: 0 8px 24px -12px
+      color-mix(in oklch, var(--brand) 35%, transparent);
+  }
+  .lift:hover .lift-arrow {
+    transform: translateX(4px);
+  }
+  .lift-arrow {
+    transition: transform 180ms ease;
+  }
+}
+
+/* Scroll reveal only where scroll-driven animations exist. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 25%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .label-pop,
+  .settle,
+  .reveal {
+    animation: none !important;
+  }
+  .lift,
+  .lift-arrow {
+    transition: none !important;
+  }
+  .lift:hover,
+  .lift:hover .lift-arrow {
+    transform: none !important;
   }
 }
