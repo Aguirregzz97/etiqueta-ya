@@ -1,0 +1,57 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { quoteOrder } from "@/lib/configurator/pricing";
+import { configuratorReducer, initialState } from "@/lib/configurator/state";
+import { checkFile } from "@/lib/design-file/check-file";
+import { loadDesign } from "@/lib/design-file/load-design";
+import type { DesignAsset } from "@/lib/design-file/types";
+
+function revoke(asset: DesignAsset | null) {
+  if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
+}
+
+export function useConfigurator(mxnPerUsd: number) {
+  const [state, dispatch] = useReducer(configuratorReducer, initialState);
+  const assetRef = useRef<DesignAsset | null>(null);
+
+  useEffect(() => {
+    const previous = assetRef.current;
+    assetRef.current = state.asset;
+    if (previous && previous !== state.asset) revoke(previous);
+  }, [state.asset]);
+
+  const latestUpload = useRef(0);
+
+  useEffect(
+    () => () => {
+      latestUpload.current++;
+      revoke(assetRef.current);
+    },
+    [],
+  );
+
+  const uploadFile = useCallback(async (file: File) => {
+    const check = checkFile(file.name, file.size);
+    if (!check.ok) {
+      // A rejection leaves any in-flight valid load alone.
+      dispatch({ type: "fileRejected", error: check.error });
+      return;
+    }
+    const id = ++latestUpload.current;
+    dispatch({ type: "fileLoading" });
+    const asset = await loadDesign(file, check.format);
+    if (id !== latestUpload.current) {
+      revoke(asset);
+      return;
+    }
+    dispatch({ type: "assetLoaded", asset });
+  }, []);
+
+  const quote = useMemo(
+    () => quoteOrder(state.config, mxnPerUsd),
+    [state.config, mxnPerUsd],
+  );
+
+  return { state, dispatch, uploadFile, quote };
+}

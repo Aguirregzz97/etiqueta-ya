@@ -11,9 +11,11 @@ Customers upload their design, choose material, lamination, size and shape, and 
 Printed on our digital label printer and contour-cut with its laser cutter.
 
 - **Upload:** PDF, AI, CDR, PNG (anything exported from Canva, Illustrator, CorelDRAW, etc.)
-- **Material:** Papel couché satín mate · Papel couché satín brillante · BOPP
-- **Finish:** Laminada / sin laminar
-- **Size & shape:** any custom contour (laser cut)
+- **Material:** Satín brillante · BOPP blanco
+- **Finish:** Sin laminar · laminado brillante · laminado mate
+- **Size & shape:** rectángulo, redondeada, círculo or óvalo, laser-cut and nested on 11×17 tabloid sheets
+- **Margen:** Sin margen, 1/16, 1/8 or 1/4 in; it insets the artwork, so size and price don't change
+- **Cantidad:** whole tabloid sheets, 40-sheet minimum, quick picks of 40/50/100/200 planillas
 
 ### 2. Printers, software and blank labels (catalog)
 
@@ -47,12 +49,21 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Environment
+
+- `BANXICO_TOKEN` (optional) — Banxico SIE API token for the USD→MXN FIX rate.
+  Get one free at https://www.banxico.org.mx/SieAPIRest/service/v1/token and put
+  it in `.env.local`. Without it, prices use the fallback rate in
+  `src/lib/configurator/pricing-config.ts`.
+
 ## Scripts
 
 - `pnpm dev` — dev server
 - `pnpm build` / `pnpm start` — production build / serve it
 - `pnpm lint` — ESLint
 - `pnpm format` / `pnpm format:check` — Prettier
+- `pnpm test` — unit tests (Vitest)
+- `pnpm test:e2e` — end-to-end tests (Playwright)
 
 ## Adding UI components
 

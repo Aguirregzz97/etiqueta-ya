@@ -27,8 +27,20 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Typecheck
+        run: npx tsc --noEmit
+
       - name: Check formatting
         run: pnpm format:check
 
+      - name: Unit tests
+        run: pnpm test
+
       - name: Build
         run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: pnpm test:e2e

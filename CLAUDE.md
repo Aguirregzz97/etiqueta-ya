@@ -11,8 +11,10 @@ Mexico. Two product lines:
    design (PDF, AI, CDR, PNG — typically exported from Canva, Illustrator or
    CorelDRAW), picks material, lamination, size and shape, and sees a live
    preview that updates on every change. Orders are printed on a digital
-   label printer and contour-cut with its laser cutter, so cut shapes are not
-   limited to standard dies.
+   label printer and contour-cut with its laser cutter, so no
+   custom dies are needed. Options: Satín brillante or BOPP blanco; sin
+   laminar, laminado brillante or mate; shapes rectángulo, redondeada,
+   círculo and óvalo, nested on 11×17 tabloid sheets.
 2. **Catalog e-commerce** for customers who print their own labels: compact
    thermal transfer printers (up to 4" wide), DinLabel software
    (dinlabel.com — a third-party brand we resell, not our brand), blank
@@ -31,15 +33,22 @@ payments and file processing are not built yet.
 
 ## Domain glossary
 
-- **Papel couché satín mate / brillante** — coated paper, matte / gloss finish.
+- **Satín brillante** — glossy coated paper ("Papel Brillante" in the
+  workbook); paper look and feel. **BOPP blanco** is the film option.
+- **Laminado brillante / mate** — gloss / matte protective laminate over the print.
+- **Margen** — unprinted border inside the label size (none, 1/16, 1/8 or 1/4 in); it insets the artwork, so size, cut line and price are unchanged.
+- **Planilla (tabloide)** — the 11" × 17" sheet custom labels are printed on
+  (printable area 9.89763" × 15.8937", 2 mm between labels). Labels are nested
+  on it and laser-cut; price is per sheet, 40-sheet minimum. Formulas and
+  costs come from the owner's workbook "Cotizador Planillas CT" — see
+  `src/lib/configurator/pricing-config.ts` and `sheet-layout.ts`.
 - **BOPP** — biaxially-oriented polypropylene film; waterproof, oil- and
   tear-resistant.
-- **Laminada / sin laminar** — with / without a protective laminate over the print.
 - **Thermal transfer (térmica de transferencia)** — ribbon-based printing on
   the compact printers; the blank rolls are for these.
 - **Etiqueta láser (por hoja)** — blank sheets for an ordinary office laser
   printer, sold by labels-per-sheet layout.
-- **Suaje / corte** — die / cut. Here cutting is done by laser, so any contour works.
+- **Suaje / corte** — die / cut. Here cutting is done by laser, so no custom die is needed.
 
 ## Stack & versions
 
@@ -62,9 +71,16 @@ pnpm lint          # eslint
 pnpm format        # prettier --write .
 pnpm format:check  # prettier --check .
 npx tsc --noEmit   # type-check only (no dedicated package script)
+pnpm test          # vitest unit tests (src/**/*.test.ts)
+pnpm test:e2e      # playwright end-to-end tests (e2e/)
 ```
 
-Before considering a change done, run `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
+`/configurador` converts USD costs to MXN with Banxico's FIX rate. Put
+`BANXICO_TOKEN=<token>` in `.env.local` (free token:
+https://www.banxico.org.mx/SieAPIRest/service/v1/token). Without it the page
+uses `FALLBACK_MXN_PER_USD` from `pricing-config.ts`.
+
+Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
 ## Development workflow
 
@@ -151,5 +167,7 @@ src/app/            # App Router routes, layout, globals.css (Tailwind + theme t
 src/components/ui/  # shadcn-generated primitives (vendored)
 src/components/     # hand-written components (theme provider, mode toggle)
 src/lib/utils.ts    # cn() helper
-.github/workflows/  # CI: install → lint → format:check → build
+src/lib/configurator/  # label catalog, sheet layout, pricing (pure, unit-tested)
+src/lib/fx/         # Banxico exchange rate (server-only)
+.github/workflows/  # CI: install → lint → typecheck → format:check → unit tests → build → e2e
 ```

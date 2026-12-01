@@ -1,0 +1,140 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import type {
+  ConfiguratorAction,
+  ConfiguratorState,
+} from "@/lib/configurator/state";
+import type { SheetLayout } from "@/lib/configurator/sheet-layout";
+import { cn } from "@/lib/utils";
+import { PreviewStage } from "./preview-stage";
+import { SheetPreview } from "./sheet-preview";
+import { isWebGLAvailable } from "./webgl";
+
+const Preview3D = dynamic(() => import("./preview-3d"), {
+  ssr: false,
+  loading: () => (
+    <p className="text-muted-foreground p-8 text-center text-sm">
+      Cargando vista 3D…
+    </p>
+  ),
+});
+
+const noopSubscribe = () => () => {};
+
+interface PreviewPanelProps {
+  state: ConfiguratorState;
+  dispatch: React.Dispatch<ConfiguratorAction>;
+  layout: SheetLayout;
+  className?: string;
+}
+
+export function PreviewPanel({
+  state,
+  dispatch,
+  layout,
+  className,
+}: PreviewPanelProps) {
+  const { config } = state;
+  const [open3d, setOpen3d] = useState(false);
+  const [mode, setMode] = useState<"label" | "sheet">("label");
+  const webgl = useSyncExternalStore(
+    noopSubscribe,
+    isWebGLAvailable,
+    () => false,
+  );
+
+  return (
+    <div
+      className={cn(
+        "bg-muted/30 relative overflow-hidden rounded-xl border",
+        className,
+      )}
+    >
+      {mode === "label" ? (
+        <PreviewStage
+          config={config}
+          asset={state.asset}
+          showGuides={state.showGuides}
+        />
+      ) : (
+        <SheetPreview
+          config={config}
+          asset={state.asset}
+          layout={layout}
+          showGuides={state.showGuides}
+        />
+      )}
+      <div
+        role="group"
+        aria-label="Vista previa"
+        className="bg-background/90 absolute top-3 left-3 flex gap-0.5 rounded-lg border p-0.5"
+      >
+        {(["label", "sheet"] as const).map((m) => (
+          <Button
+            key={m}
+            type="button"
+            size="sm"
+            variant={mode === m ? "secondary" : "ghost"}
+            aria-pressed={mode === m}
+            onClick={() => setMode(m)}
+          >
+            {m === "label" ? "Etiqueta" : "Planilla"}
+          </Button>
+        ))}
+      </div>
+      {mode === "sheet" && layout.perSheet > 0 ? (
+        <p
+          className="bg-background/90 absolute bottom-3 left-3 rounded-full border px-3 py-1.5 text-xs"
+          data-testid="sheet-badge"
+        >
+          {layout.perSheet} por planilla · {Math.round(layout.usage * 100)}%
+          aprovechado
+        </p>
+      ) : null}
+      <div className="absolute top-3 right-3 flex gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-pressed={state.showGuides}
+          onClick={() => dispatch({ type: "toggleGuides" })}
+        >
+          Guías
+        </Button>
+        {webgl ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setOpen3d(true)}
+          >
+            Ver en 3D
+          </Button>
+        ) : null}
+      </div>
+      <Dialog open={open3d} onOpenChange={setOpen3d}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Vista 3D</DialogTitle>
+            <DialogDescription>
+              Arrastra para girar. Usa la rueda o pellizca para acercar.
+            </DialogDescription>
+          </DialogHeader>
+          {open3d ? (
+            <Preview3D config={config} asset={state.asset} layout={layout} />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

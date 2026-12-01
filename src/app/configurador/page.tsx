@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Configurator } from "@/components/configurator/configurator";
+import { ModeToggle } from "@/components/mode-toggle";
+import { getUsdMxnRate } from "@/lib/fx/banxico";
+
+export const metadata: Metadata = {
+  title: "Configura tu etiqueta · EtiquetaYa",
+  description:
+    "Sube tu diseño, elige material, acabado, forma y tamaño, y ve tu etiqueta al instante.",
+};
+
+// Rendered per request: the only cache is the fetch in `getUsdMxnRate`, so a
+// Banxico failure is retried on the next request instead of being pinned.
+export const dynamic = "force-dynamic";
+
+export default async function ConfiguradorPage() {
+  const fx = await getUsdMxnRate();
+
+  return (
+    <>
+      <header className="flex items-center justify-between border-b px-4 py-3 lg:px-8">
+        <Link href="/" className="text-lg font-semibold tracking-tight">
+          EtiquetaYa
+        </Link>
+        <ModeToggle />
+      </header>
+      <main className="flex flex-1 flex-col">
+        <Configurator fx={fx} />
+      </main>
+    </>
+  );
+}
