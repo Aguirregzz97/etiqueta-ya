@@ -43,7 +43,7 @@ export function Configurator({ fx, showCosts = false }: ConfiguratorProps) {
 
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:p-8">
-      <div className="flex flex-col lg:sticky lg:top-8 lg:h-[calc(100svh-4rem-3.6rem)] lg:overflow-hidden lg:rounded-xl lg:border">
+      <div className="flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-xl lg:border">
         <PreviewPanel
           state={state}
           dispatch={dispatch}
