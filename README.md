@@ -47,6 +47,13 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Environment
+
+- `BANXICO_TOKEN` (optional) — Banxico SIE API token for the USD→MXN FIX rate.
+  Get one free at https://www.banxico.org.mx/SieAPIRest/service/v1/token and put
+  it in `.env.local`. Without it, prices use the fallback rate in
+  `src/lib/configurator/pricing-config.ts`.
+
 ## Scripts
 
 - `pnpm dev` — dev server

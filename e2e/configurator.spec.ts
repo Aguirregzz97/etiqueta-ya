@@ -37,7 +37,7 @@ test("configure a label from upload to demo checkout", async ({ page }) => {
 
   const total = page.getByTestId("price-total");
   let previous = await total.textContent();
-  for (const option of ["BOPP metalizado", "Laminada", "Círculo", "1,000"]) {
+  for (const option of ["BOPP blanco", "Laminado mate", "Círculo", "5,000"]) {
     await page.getByRole("button", { name: option, exact: true }).click();
     await expect(total).not.toHaveText(previous ?? "");
     previous = await total.textContent();
@@ -47,9 +47,34 @@ test("configure a label from upload to demo checkout", async ({ page }) => {
   await expect(page.getByText("Pedido de demostración")).toBeVisible();
 });
 
-test("default state shows the default config total", async ({ page }) => {
+test("default state quotes whole sheets in pesos", async ({ page }) => {
   await openConfigurator(page);
-  await expect(page.getByTestId("price-total")).toHaveText("$487.20");
+  await expect(page.getByTestId("quantity-summary")).toHaveText(
+    "Recibes 1,008 etiquetas en 48 planillas (21 por planilla).",
+  );
+  // The rate depends on Banxico (dev) or the fallback (CI), so check the shape only.
+  await expect(page.getByTestId("price-total")).toHaveText(
+    /^\$\d{1,3}(,\d{3})*\.\d{2}$/,
+  );
+});
+
+test("small orders are charged the 40-sheet minimum", async ({ page }) => {
+  await openConfigurator(page);
+  const input = page.getByLabel("¿Cuántas etiquetas necesitas?");
+  await input.fill("100");
+  await input.press("Enter");
+  await expect(page.getByTestId("quantity-summary")).toContainText(
+    "Pedido mínimo: 40 planillas (840 etiquetas).",
+  );
+});
+
+test("the sheet view nests every label on the tabloid", async ({ page }) => {
+  await openConfigurator(page);
+  await page.getByRole("button", { name: "Planilla", exact: true }).click();
+  await expect(page.getByTestId("sheet-badge")).toHaveText(
+    /^21 por planilla · \d+% aprovechado$/,
+  );
+  await expect(page.getByTestId("sheet-label")).toHaveCount(21);
 });
 
 test("multi-page PDF shows the page-count notice", async ({ page }) => {
