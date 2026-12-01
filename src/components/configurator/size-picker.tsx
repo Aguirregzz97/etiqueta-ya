@@ -128,24 +128,29 @@ export function SizePicker({ config, dispatch }: SizePickerProps) {
         <p className="text-xs text-amber-600 dark:text-amber-400">{hint}</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {SIZE_PRESETS_IN.map((p) => (
-          <Button
-            key={`${p.widthIn}x${p.heightIn}`}
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={() => {
-              setHint(null);
-              dispatch({
-                type: "setSize",
-                widthIn: p.widthIn,
-                heightIn: p.heightIn,
-              });
-            }}
-          >
-            {p.widthIn} × {p.heightIn} in
-          </Button>
-        ))}
+        {SIZE_PRESETS_IN.map((p) => {
+          const active =
+            p.widthIn === config.widthIn && p.heightIn === config.heightIn;
+          return (
+            <Button
+              key={`${p.widthIn}x${p.heightIn}`}
+              type="button"
+              size="sm"
+              variant={active ? "default" : "outline"}
+              aria-pressed={active}
+              onClick={() => {
+                setHint(null);
+                dispatch({
+                  type: "setSize",
+                  widthIn: p.widthIn,
+                  heightIn: p.heightIn,
+                });
+              }}
+            >
+              {p.widthIn} × {p.heightIn} in
+            </Button>
+          );
+        })}
       </div>
       <ChoiceGroup
         title="Unidad"

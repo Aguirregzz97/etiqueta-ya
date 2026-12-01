@@ -36,9 +36,6 @@ export function FileDrop({
 
   return (
     <div className="space-y-2">
-      <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-        Tu diseño
-      </p>
       <div
         role="button"
         tabIndex={0}
@@ -61,11 +58,13 @@ export function FileDrop({
           if (file) onFile(file);
         }}
         className={cn(
-          "hover:border-primary focus-visible:ring-ring/50 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 text-center transition-colors outline-none focus-visible:ring-3",
-          dragging && "border-primary bg-primary/5",
+          "hover:border-brand hover:bg-brand/5 focus-visible:ring-ring/50 bg-muted/30 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors outline-none focus-visible:ring-3",
+          dragging && "border-brand bg-brand/5",
         )}
       >
-        <UploadIcon className="text-muted-foreground size-6" />
+        <span className="bg-background inline-flex size-10 items-center justify-center rounded-full border">
+          <UploadIcon className="text-brand size-5" />
+        </span>
         <p className="text-sm">
           Arrastra tu diseño aquí o{" "}
           <span className="font-medium underline">elige un archivo</span>

@@ -56,7 +56,7 @@ export function PreviewPanel({
   return (
     <div
       className={cn(
-        "bg-muted/30 relative overflow-hidden rounded-xl border",
+        "bg-muted/30 relative overflow-hidden rounded-2xl border bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px]",
         className,
       )}
     >
@@ -77,14 +77,15 @@ export function PreviewPanel({
       <div
         role="group"
         aria-label="Vista previa"
-        className="bg-background/90 absolute top-3 left-3 flex gap-0.5 rounded-lg border p-0.5"
+        className="bg-background/80 absolute top-3 left-3 flex gap-0.5 rounded-full border p-0.5 shadow-sm backdrop-blur"
       >
         {(["label", "sheet"] as const).map((m) => (
           <Button
             key={m}
             type="button"
             size="sm"
-            variant={mode === m ? "secondary" : "ghost"}
+            variant={mode === m ? "default" : "ghost"}
+            className="rounded-full px-3"
             aria-pressed={mode === m}
             onClick={() => setMode(m)}
           >
@@ -94,7 +95,7 @@ export function PreviewPanel({
       </div>
       {mode === "sheet" && layout.perSheet > 0 ? (
         <p
-          className="bg-background/90 absolute bottom-3 left-3 rounded-full border px-3 py-1.5 text-xs"
+          className="bg-background/80 absolute bottom-3 left-3 rounded-full border px-3 py-1.5 text-xs tabular-nums shadow-sm backdrop-blur"
           data-testid="sheet-badge"
         >
           {layout.perSheet} por planilla · {Math.round(layout.usage * 100)}%
@@ -106,6 +107,7 @@ export function PreviewPanel({
           type="button"
           size="sm"
           variant="outline"
+          className="bg-background/80 rounded-full shadow-sm backdrop-blur"
           aria-pressed={state.showGuides}
           onClick={() => dispatch({ type: "toggleGuides" })}
         >
@@ -116,6 +118,7 @@ export function PreviewPanel({
             type="button"
             size="sm"
             variant="outline"
+            className="bg-background/80 rounded-full shadow-sm backdrop-blur"
             onClick={() => setOpen3d(true)}
           >
             Ver en 3D

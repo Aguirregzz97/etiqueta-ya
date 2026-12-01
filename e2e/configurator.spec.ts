@@ -12,7 +12,7 @@ const png = () => ({
 
 // Wait for hydration so the file input's onChange handler is attached.
 async function openConfigurator(page: Page) {
-  await page.goto("/configurador");
+  await page.goto("/etiquetas-digitales");
   await page.waitForLoadState("networkidle");
 }
 
