@@ -190,6 +190,13 @@ export default function Preview3D({ config, asset, layout }: Preview3DProps) {
                 rotation-y={-Math.PI / 2}
                 scale={[10, 2, 1]}
               />
+              {/* Overhead softbox: the tilted sheet reflects straight up */}
+              <Lightformer
+                intensity={4}
+                position={[0, 8, 0.5]}
+                rotation-x={Math.PI / 2}
+                scale={[14, 1.2, 1]}
+              />
             </Environment>
             {texture ? (
               scene === "bottle" ? (
