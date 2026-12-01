@@ -13,7 +13,7 @@ export default function Home() {
         Sube tu diseño, elige material y acabado, y recibe tus etiquetas
         impresas y cortadas.
       </p>
-      <Link href="/configurador" className={buttonVariants()}>
+      <Link href="/etiquetas-digitales" className={buttonVariants()}>
         Comenzar
       </Link>
     </div>

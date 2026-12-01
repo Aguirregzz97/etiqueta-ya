@@ -5,7 +5,7 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 
 export const metadata: Metadata = {
-  title: "Configura tu etiqueta · EtiquetaYa",
+  title: "Etiquetas digitales personalizadas · EtiquetaYa",
   description:
     "Sube tu diseño, elige material, acabado, forma y tamaño, y ve tu etiqueta al instante.",
 };
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 // Banxico failure is retried on the next request instead of being pinned.
 export const dynamic = "force-dynamic";
 
-export default async function ConfiguradorPage() {
+export default async function EtiquetasDigitalesPage() {
   const fx = await getUsdMxnRate();
   // Internal costs are shown only by `pnpm dev` with ENV=local in .env.local.
   // Next also loads .env.local for `next start`, so require development mode too.
@@ -30,6 +30,7 @@ export default async function ConfiguradorPage() {
         <ModeToggle />
       </header>
       <main className="flex flex-1 flex-col">
+        <h1 className="sr-only">Etiquetas digitales personalizadas</h1>
         <Configurator fx={fx} showCosts={showCosts} />
       </main>
     </>
