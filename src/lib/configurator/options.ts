@@ -61,8 +61,6 @@ export const SHAPES: readonly Choice<ShapeId>[] = [
   },
 ];
 
-export const LABEL_PRESETS: readonly number[] = [500, 1000, 2500, 5000];
-
 /** Largest order the quantity input accepts; above this we quote by hand. */
 export const MAX_LABELS = 1_000_000;
 

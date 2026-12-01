@@ -65,8 +65,8 @@ export function OptionsPanel({
       <SizePicker config={config} dispatch={dispatch} />
       <MarginPicker config={config} dispatch={dispatch} />
       <QuantityInput
-        key={config.labels}
-        labels={config.labels}
+        key={`${config.labels}-${quote.perSheet}`}
+        requested={config.labels}
         quote={quote}
         onChange={(labels) => dispatch({ type: "setLabels", labels })}
       />
