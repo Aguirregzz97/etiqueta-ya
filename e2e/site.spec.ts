@@ -143,3 +143,20 @@ test("Ver productos scrolls to the catalog", async ({ page }) => {
   await expect(page).toHaveURL(/#productos$/);
   await expect(page.locator("#productos")).toBeInViewport();
 });
+
+test("a desktop menu closes after following a link", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Para imprimir tú mismo" }).click();
+  const item = page
+    .locator('[data-slot="navigation-menu-link"]')
+    .filter({ hasText: "Hojas carta en blanco" });
+  await item.click();
+  await expect(page).toHaveURL(/\/hojas-laser$/);
+  await expect(item).toBeHidden();
+});
+
+test("choosing a variant keeps other query params", async ({ page }) => {
+  await page.goto("/rollos-termicos?utm_source=fb");
+  await page.getByRole("button", { name: "4 × 2 in", exact: true }).click();
+  await expect(page).toHaveURL(/\?utm_source=fb&variante=4x2$/);
+});

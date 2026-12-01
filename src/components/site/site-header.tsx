@@ -47,9 +47,11 @@ export function SiteHeader() {
                       <li key={link.href}>
                         <NavigationMenuLink
                           render={<Link href={link.href} />}
-                          aria-current={
-                            pathname === link.href ? "page" : undefined
-                          }
+                          // Base UI sets aria-current and data-active from this.
+                          active={pathname === link.href}
+                          // The header persists across navigations, so close
+                          // the popup when a link is followed.
+                          closeOnClick
                           className="flex-col items-start gap-0.5"
                         >
                           <span className="font-medium">{link.label}</span>

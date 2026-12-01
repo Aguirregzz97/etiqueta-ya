@@ -230,7 +230,8 @@
   .reveal {
     animation: rise-in linear both;
     animation-timeline: view();
-    animation-range: entry 0% cover 25%;
+    /* Finish once fully in view, so sections at the page bottom never stay faded. */
+    animation-range: entry 0% entry 100%;
   }
 }
 

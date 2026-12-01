@@ -62,10 +62,10 @@ export function ProductPage({
 
   const select = (id: string) => {
     setSelectedId(id);
-    router.replace(
-      `${pathname}?${product.variantParam}=${encodeURIComponent(id)}`,
-      { scroll: false },
-    );
+    // Keep any other query params (e.g. utm_*); change only the variant.
+    const params = new URLSearchParams(window.location.search);
+    params.set(product.variantParam, id);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   return (

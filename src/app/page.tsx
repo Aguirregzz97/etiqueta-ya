@@ -36,7 +36,7 @@ function CatalogArt({ product }: { product: Product }) {
 const STEPS = [
   {
     title: "Sube tu diseño",
-    text: "PDF, AI, PNG o SVG. Lo ves al instante sobre tu etiqueta.",
+    text: "PDF, PNG, SVG o JPG. Lo ves al instante sobre tu etiqueta.",
   },
   {
     title: "Elige opciones",
@@ -131,7 +131,7 @@ export default function Home() {
                 códigos de barras y etiquetas de regalo.
               </p>
               <span className="text-brand-ink inline-flex items-center gap-1 text-sm font-medium">
-                Diseñar <ArrowRightIcon className="lift-arrow size-4" />
+                Ver formatos <ArrowRightIcon className="lift-arrow size-4" />
               </span>
             </div>
           </Link>
