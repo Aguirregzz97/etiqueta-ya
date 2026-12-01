@@ -199,6 +199,8 @@
   .settle {
     animation: settle 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
     animation-delay: calc(var(--i, 0) * 90ms + 150ms);
+    transform-box: fill-box;
+    transform-origin: center;
   }
 
   /* Hover lift for cards */

@@ -7,8 +7,8 @@ import {
 } from "@/lib/laser/formats";
 import { cn } from "@/lib/utils";
 
-/** The whole sheet finishes popping in within ~400 ms. */
-const MAX_STAGGER_MS = 300;
+/** The whole sheet finishes popping in within ~400 ms (last delay + 260 ms pop). */
+const MAX_STAGGER_MS = 140;
 
 export function SheetDiagram({
   format,
