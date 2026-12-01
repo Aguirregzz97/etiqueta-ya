@@ -28,8 +28,11 @@ test.describe("on a phone", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Abrir menú" }).click();
     const menu = page.getByRole("dialog");
-    await menu.getByRole("link", { name: /Digitales/ }).click();
-    await expect(page).toHaveURL(/\/etiquetas-digitales$/);
+    await expect(
+      menu.getByRole("button", { name: "Cerrar menú" }),
+    ).toBeVisible();
+    await menu.getByRole("link", { name: /Hojas láser/ }).click();
+    await expect(page).toHaveURL(/\/hojas-laser$/);
     await expect(menu).toBeHidden();
   });
 });

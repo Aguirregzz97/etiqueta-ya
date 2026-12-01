@@ -2,6 +2,7 @@
 
 import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import { useState } from "react";
 import { ChoiceGroup } from "@/components/configurator/choice-group";
 import { ProductArt } from "@/components/site/product-art";
@@ -82,13 +83,13 @@ export function ProductPage({
           ) : null}
           <h1
             className="rise-in text-4xl font-semibold tracking-tight text-balance"
-            style={{ "--i": 1 } as React.CSSProperties}
+            style={{ "--i": 1 } as CSSProperties}
           >
             {product.name}
           </h1>
           <p
             className="rise-in text-muted-foreground text-lg text-pretty"
-            style={{ "--i": 2 } as React.CSSProperties}
+            style={{ "--i": 2 } as CSSProperties}
           >
             {product.tagline}
           </p>

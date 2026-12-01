@@ -54,7 +54,7 @@ export default function Home() {
       {/* Hero */}
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:py-24">
         <div className="space-y-6">
-          <p className="rise-in text-brand text-sm font-semibold tracking-wide uppercase">
+          <p className="rise-in text-brand-ink text-sm font-semibold tracking-wide uppercase">
             Hecho en Monterrey
           </p>
           <h1
@@ -108,7 +108,7 @@ export default function Home() {
                 Satín o BOPP, laminado, cualquier forma y tamaño, desde 40
                 planillas.
               </p>
-              <span className="text-brand inline-flex items-center gap-1 text-sm font-medium">
+              <span className="text-brand-ink inline-flex items-center gap-1 text-sm font-medium">
                 Diseñar <ArrowRightIcon className="lift-arrow size-4" />
               </span>
             </div>
@@ -130,7 +130,7 @@ export default function Home() {
                 Papel, 6 formatos carta, blanco y negro o color. Ideal para
                 códigos de barras y etiquetas de regalo.
               </p>
-              <span className="text-brand inline-flex items-center gap-1 text-sm font-medium">
+              <span className="text-brand-ink inline-flex items-center gap-1 text-sm font-medium">
                 Diseñar <ArrowRightIcon className="lift-arrow size-4" />
               </span>
             </div>
@@ -187,7 +187,7 @@ export default function Home() {
               key={step.title}
               className="reveal space-y-2 rounded-2xl border p-6"
             >
-              <span className="bg-brand/10 text-brand inline-flex size-8 items-center justify-center rounded-full text-sm font-semibold">
+              <span className="bg-brand/10 text-brand-ink inline-flex size-8 items-center justify-center rounded-full text-sm font-semibold">
                 {i + 1}
               </span>
               <h3 className="font-semibold">{step.title}</h3>
