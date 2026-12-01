@@ -6,7 +6,9 @@
       "Bash(pnpm lint)",
       "Bash(pnpm format:check)",
       "Bash(pnpm build)",
-      "Bash(npx tsc --noEmit)"
+      "Bash(npx tsc --noEmit)",
+      "Bash(pnpm test:e2e)",
+      "Bash(npm view *)"
     ]
   }
 }
