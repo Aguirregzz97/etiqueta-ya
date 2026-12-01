@@ -1,3 +1,4 @@
+import { artBox, artPath } from "@/lib/configurator/margin";
 import { shapePath } from "@/lib/configurator/shape-path";
 import type { LabelConfig, MaterialId } from "@/lib/configurator/types";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -31,37 +32,49 @@ export async function renderLabelTexture(
 
   ctx.scale(PX_PER_IN, PX_PER_IN);
   ctx.clip(new Path2D(shapePath(config.shape, w, h)));
-
   ctx.fillStyle = BASE_COLORS[config.material];
   ctx.fillRect(0, 0, w, h);
+
+  // The artwork sits inside the margin; the border stays the material colour.
+  const box = artBox(w, h, config.marginIn);
+  ctx.save();
+  ctx.clip(new Path2D(artPath(config.shape, w, h, config.marginIn)));
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
 
   if (asset?.kind === "image") {
     const img = await loadHtmlImage(asset.src);
     // viewBox-only SVGs report naturalWidth 0; the loader's sizes carry a fallback.
-    const scale = Math.max(w / asset.widthPx, h / asset.heightPx);
+    const scale = Math.max(box.w / asset.widthPx, box.h / asset.heightPx);
     const dw = asset.widthPx * scale;
     const dh = asset.heightPx * scale;
-    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
   } else if (!asset) {
-    const gradient = ctx.createLinearGradient(0, 0, w, h);
+    const gradient = ctx.createLinearGradient(
+      box.x,
+      box.y,
+      box.x + box.w,
+      box.y + box.h,
+    );
     gradient.addColorStop(0, "#ff7a45");
     gradient.addColorStop(1, "#ffc24b");
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(box.x, box.y, box.w, box.h);
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `800 ${Math.min(w, h) * 0.2}px system-ui, sans-serif`;
-    ctx.fillText("TU MARCA", w / 2, h / 2);
+    ctx.font = `800 ${Math.min(box.w, box.h) * 0.2}px system-ui, sans-serif`;
+    ctx.fillText("TU MARCA", cx, cy, box.w * 0.9);
   } else {
     ctx.fillStyle = "#e7e5e0";
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(box.x, box.y, box.w, box.h);
     ctx.fillStyle = "#444";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `600 ${Math.min(w, h) * 0.09}px system-ui, sans-serif`;
-    ctx.fillText(asset.fileName, w / 2, h / 2, w * 0.9);
+    ctx.font = `600 ${Math.min(box.w, box.h) * 0.09}px system-ui, sans-serif`;
+    ctx.fillText(asset.fileName, cx, cy, box.w * 0.9);
   }
+  ctx.restore();
 
   return canvas;
 }

@@ -13,6 +13,7 @@ import type {
 } from "@/lib/configurator/state";
 import { ChoiceGroup } from "./choice-group";
 import { FileDrop } from "./file-drop";
+import { MarginPicker } from "./margin-picker";
 import { QuantityInput } from "./quantity-input";
 import { SizePicker } from "./size-picker";
 
@@ -62,6 +63,7 @@ export function OptionsPanel({
         onChange={(shape) => dispatch({ type: "setShape", shape })}
       />
       <SizePicker config={config} dispatch={dispatch} />
+      <MarginPicker config={config} dispatch={dispatch} />
       <QuantityInput
         key={config.labels}
         labels={config.labels}
