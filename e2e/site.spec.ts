@@ -11,12 +11,13 @@ test("the old configurator address redirects", async ({ page }) => {
 test("the desktop menu lists both groups", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Para imprimir tú mismo" }).click();
-  // Match the menu items by their descriptions; the footer has plain links.
+  // Scope to menu items; the home catalog and footer repeat these links.
+  const items = page.locator('[data-slot="navigation-menu-link"]');
   await expect(
-    page.getByRole("link", { name: /Hojas carta en blanco/ }),
+    items.filter({ hasText: /Hojas carta en blanco/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /DinLabel para diseñar/ }),
+    items.filter({ hasText: /DinLabel para diseñar/ }),
   ).toBeVisible();
 });
 
@@ -107,4 +108,35 @@ test("laser sheets: same-route navigation without a query resets the format", as
   await page.getByRole("link", { name: /Hojas carta en blanco/ }).click();
   await expect(page).toHaveURL(/\/hojas-laser$/);
   await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
+});
+
+const ROUTES = [
+  "/etiquetas-digitales",
+  "/etiquetas-laser",
+  "/hojas-laser",
+  "/rollos-termicos",
+  "/impresoras",
+  "/software",
+];
+
+test("home links to every page, and each page has a heading", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const main = page.getByRole("main");
+  for (const path of ROUTES) {
+    await expect(main.locator(`a[href="${path}"]`).first()).toBeVisible();
+  }
+  for (const path of ROUTES) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+  }
+});
+
+test("Ver productos scrolls to the catalog", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Ver productos" }).click();
+  await expect(page).toHaveURL(/#productos$/);
+  await expect(page.locator("#productos")).toBeInViewport();
 });

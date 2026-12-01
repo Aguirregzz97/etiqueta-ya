@@ -26,6 +26,8 @@ For customers who print their own shipping and barcode labels.
 - **Thermal transfer rolls** (white, 500 labels/roll): 4×6, 4×4, 4×2, 4×1
 - **Laser label sheets** (packs of 100 sheets): 1, 2, 6, 10, 14 or 30 labels per sheet
 
+Routes: `/` (home), `/etiquetas-digitales` (configurator), `/etiquetas-laser`, `/hojas-laser`, `/rollos-termicos`, `/impresoras`, `/software`.
+
 ## Stack
 
 - [Next.js](https://nextjs.org) (App Router, Turbopack) + [TypeScript](https://www.typescriptlang.org)

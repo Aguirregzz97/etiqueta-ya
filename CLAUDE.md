@@ -75,7 +75,7 @@ pnpm test          # vitest unit tests (src/**/*.test.ts)
 pnpm test:e2e      # playwright end-to-end tests (e2e/)
 ```
 
-`/configurador` converts USD costs to MXN with Banxico's FIX rate. Put
+`/etiquetas-digitales` converts USD costs to MXN with Banxico's FIX rate. Put
 `BANXICO_TOKEN=<token>` in `.env.local` (free token:
 https://www.banxico.org.mx/SieAPIRest/service/v1/token). Without it the page
 uses `FALLBACK_MXN_PER_USD` from `pricing-config.ts`.
@@ -163,11 +163,19 @@ ordinary project source, not a dependency.
 ## Repo layout
 
 ```
-src/app/            # App Router routes, layout, globals.css (Tailwind + theme tokens)
+src/app/            # App Router routes, layout, globals.css (Tailwind + theme tokens + motion)
+  page.tsx                 # home
+  etiquetas-digitales/     # custom digital label configurator (/configurador redirects here)
+  etiquetas-laser/         # custom laser labels ("Próximamente" until the configurator ships)
+  hojas-laser/ rollos-termicos/ impresoras/ software/   # catalog product pages
 src/components/ui/  # shadcn-generated primitives (vendored)
-src/components/     # hand-written components (theme provider, mode toggle)
-src/lib/utils.ts    # cn() helper
+src/components/site/       # header, footer, illustrations (sheet, roll, hero)
+src/components/catalog/    # shared product page
+src/components/configurator/  # digital configurator
 src/lib/configurator/  # label catalog, sheet layout, pricing (pure, unit-tested)
+src/lib/laser/      # US Letter laser sheet formats (single source of label sizes)
+src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar")
+src/lib/site.ts     # navigation groups and contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 .github/workflows/  # CI: install → lint → typecheck → format:check → unit tests → build → e2e
 ```
