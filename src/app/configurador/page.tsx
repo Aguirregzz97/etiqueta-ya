@@ -16,6 +16,10 @@ export const dynamic = "force-dynamic";
 
 export default async function ConfiguradorPage() {
   const fx = await getUsdMxnRate();
+  // Internal costs are shown only by `pnpm dev` with ENV=local in .env.local.
+  // Next also loads .env.local for `next start`, so require development mode too.
+  const showCosts =
+    process.env.ENV === "local" && process.env.NODE_ENV === "development";
 
   return (
     <>
@@ -26,7 +30,7 @@ export default async function ConfiguradorPage() {
         <ModeToggle />
       </header>
       <main className="flex flex-1 flex-col">
-        <Configurator fx={fx} />
+        <Configurator fx={fx} showCosts={showCosts} />
       </main>
     </>
   );

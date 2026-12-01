@@ -64,6 +64,14 @@ export function fitAspectIn(
   return { widthIn: widthIn * scale, heightIn: heightIn * scale };
 }
 
+/** Decimals shown in the editable size inputs (enough for workbook-exact sizes). */
+export const SIZE_INPUT_DECIMALS = 5;
+
+/** Editable text for a size input: up to SIZE_INPUT_DECIMALS decimals, trailing zeros dropped. */
+export function formatSizeInput(valueIn: number, unit: Unit): string {
+  return String(Number(toUnit(valueIn, unit).toFixed(SIZE_INPUT_DECIMALS)));
+}
+
 export function formatLength(valueIn: number, unit: Unit): string {
   return `${Number(toUnit(valueIn, unit).toFixed(2))} ${unit}`;
 }

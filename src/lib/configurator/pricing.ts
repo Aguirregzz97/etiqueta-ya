@@ -26,13 +26,67 @@ export interface Quote {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+export interface CutCost {
+  minutes: number;
+  laborUsd: number;
+  cutMeters: number;
+  bladeUsd: number;
+  wasteUsd: number;
+  totalUsd: number;
+}
+
+/** Workbook "Costos Corte" D12, step by step. USD per sheet. */
+export function cutCost(perimeter: number, perSheet: number): CutCost {
+  const minutes = (CUT.baseSeconds + CUT.secondsPerPiece * perSheet) / 60;
+  const laborUsd = (minutes * CUT.laborUsdPerHour) / 60;
+  const cutMeters = perimeter * perSheet * 0.0254;
+  const bladeUsd = (CUT.bladeCostUsd / CUT.bladeLifeMeters) * cutMeters;
+  const wasteUsd = (laborUsd + bladeUsd) * CUT.waste;
+  return {
+    minutes,
+    laborUsd,
+    cutMeters,
+    bladeUsd,
+    wasteUsd,
+    totalUsd: laborUsd + bladeUsd + wasteUsd,
+  };
+}
+
 /** Workbook "Costos Corte" D12: labor + blade wear, plus waste. USD per sheet. */
 export function cutCostUsd(perimeter: number, perSheet: number): number {
-  const minutes = (CUT.baseSeconds + CUT.secondsPerPiece * perSheet) / 60;
-  const labor = (minutes * CUT.laborUsdPerHour) / 60;
-  const cutMeters = perimeter * perSheet * 0.0254;
-  const blade = (CUT.bladeCostUsd / CUT.bladeLifeMeters) * cutMeters;
-  return (labor + blade) * (1 + CUT.waste);
+  return cutCost(perimeter, perSheet).totalUsd;
+}
+
+export interface SheetCost {
+  materialUsd: number;
+  cut: CutCost;
+  /** Material + cut. */
+  costUsd: number;
+  marginUsd: number;
+  commissionUsd: number;
+  /** Cost + margin + commission. */
+  priceUsd: number;
+}
+
+/** Workbook "Cotizador Planillas" H2 → B22, step by step. USD per sheet. */
+export function sheetCost(
+  material: MaterialId,
+  laminate: LaminateId,
+  perimeter: number,
+  perSheet: number,
+): SheetCost {
+  const materialUsd = SHEET_COST_USD[material][laminate];
+  const cut = cutCost(perimeter, perSheet);
+  const costUsd = materialUsd + cut.totalUsd;
+  const priceUsd = costUsd / (1 - MARGIN - AGENT_COMMISSION);
+  return {
+    materialUsd,
+    cut,
+    costUsd,
+    marginUsd: priceUsd * MARGIN,
+    commissionUsd: priceUsd * AGENT_COMMISSION,
+    priceUsd,
+  };
 }
 
 /** Workbook "Cotizador Planillas" B22 (without its ROUNDUP): sale price per sheet, USD. */
@@ -42,9 +96,7 @@ export function sheetPriceUsd(
   perimeter: number,
   perSheet: number,
 ): number {
-  const cost =
-    SHEET_COST_USD[material][laminate] + cutCostUsd(perimeter, perSheet);
-  return cost / (1 - MARGIN - AGENT_COMMISSION);
+  return sheetCost(material, laminate, perimeter, perSheet).priceUsd;
 }
 
 export function quoteOrder(

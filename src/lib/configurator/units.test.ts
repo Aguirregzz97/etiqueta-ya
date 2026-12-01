@@ -5,6 +5,7 @@ import {
   clampSizeIn,
   fitAspectIn,
   formatLength,
+  formatSizeInput,
   fromUnit,
   toUnit,
 } from "./units";
@@ -106,5 +107,19 @@ describe("fitAspectIn", () => {
     const r = fitAspectIn(30, 0.5);
     expect(r.widthIn).toBeCloseTo(15.8937, 4);
     expect(r.heightIn).toBeLessThan(0.5);
+  });
+});
+
+describe("formatSizeInput", () => {
+  it("keeps up to 5 decimals and drops trailing zeros", () => {
+    expect(formatSizeInput(6.5 / 2.54, "in")).toBe("2.55906");
+    expect(formatSizeInput(9.89763, "in")).toBe("9.89763");
+    expect(formatSizeInput(3, "in")).toBe("3");
+    expect(formatSizeInput(1 / 3, "in")).toBe("0.33333");
+  });
+
+  it("round-trips a cm value typed by the customer", () => {
+    expect(formatSizeInput(fromUnit(7.9, "cm"), "cm")).toBe("7.9");
+    expect(formatSizeInput(fromUnit(16.7, "cm"), "cm")).toBe("16.7");
   });
 });

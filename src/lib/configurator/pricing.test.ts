@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LAMINATES, MATERIALS } from "./options";
-import { cutCostUsd, quoteOrder, sheetPriceUsd } from "./pricing";
+import { cutCostUsd, quoteOrder, sheetCost, sheetPriceUsd } from "./pricing";
 import type { LabelConfig } from "./types";
 
 const defaults = {
@@ -24,6 +24,35 @@ describe("workbook formulas", () => {
     const price = sheetPriceUsd("satin-gloss", "gloss", perimeter, 8);
     expect(price).toBeCloseTo(0.88501730167676407 / 0.58, 12);
     expect(price).toBeCloseTo(1.5259, 4);
+  });
+});
+
+describe("sheetCost", () => {
+  // Real quote "PAOLA ASHA": 16.7 × 7.9 cm, Papel Brillante + Laminado Mate,
+  // 7 per sheet, rectangle cut. Workbook H2 = 0.90574045642003886.
+  const w = 16.7 / 2.54;
+  const h = 7.9 / 2.54;
+  const cost = sheetCost("satin-gloss", "matte", 2 * (w + h), 7);
+
+  it("matches the workbook cost and sale price for a real quote", () => {
+    expect(cost.materialUsd).toBe(0.79349056000191021);
+    expect(cost.costUsd).toBeCloseTo(0.90574045642003886, 12);
+    // B22 shows ROUNDUP(…, 4) = 1.5617; the site keeps the exact value.
+    expect(cost.priceUsd).toBeCloseTo(0.90574045642003886 / 0.58, 12);
+  });
+
+  it("adds up at every step", () => {
+    const { cut } = cost;
+    expect(cut.wasteUsd).toBeCloseTo((cut.laborUsd + cut.bladeUsd) * 0.1, 15);
+    expect(cut.totalUsd).toBeCloseTo(cutCostUsd(2 * (w + h), 7), 15);
+    expect(cost.materialUsd + cut.totalUsd).toBeCloseTo(cost.costUsd, 15);
+    expect(cost.costUsd + cost.marginUsd + cost.commissionUsd).toBeCloseTo(
+      cost.priceUsd,
+      15,
+    );
+    expect(cost.priceUsd).toBe(
+      sheetPriceUsd("satin-gloss", "matte", 2 * (w + h), 7),
+    );
   });
 });
 

@@ -9,13 +9,13 @@ import type { LabelConfig, Unit } from "@/lib/configurator/types";
 import {
   clampSizeIn,
   formatLength,
+  formatSizeInput,
   fromUnit,
-  toUnit,
 } from "@/lib/configurator/units";
 import { ChoiceGroup } from "./choice-group";
 
-const display = (valueIn: number, unit: Unit) =>
-  String(Number(toUnit(valueIn, unit).toFixed(2)));
+/** Accepts "3.5" and "3,5"; NaN when the text is not a number. */
+const parseSize = (text: string) => Number.parseFloat(text.replace(",", "."));
 
 const limitsText = (unit: Unit) =>
   `Medidas de ${formatLength(SIZE_LIMITS_IN.min, unit)} hasta ${formatLength(SIZE_LIMITS_IN.maxShort, unit)} × ${formatLength(SIZE_LIMITS_IN.maxLong, unit)} (área imprimible de la planilla).`;
@@ -29,10 +29,16 @@ interface SizeInputProps {
 }
 
 function SizeInput({ id, label, valueIn, unit, onCommit }: SizeInputProps) {
-  const [draft, setDraft] = useState(display(valueIn, unit));
+  const [draft, setDraft] = useState(formatSizeInput(valueIn, unit));
   const commit = () => {
+    // The same number as shown ("40.37", "40,37", "40.370") is not an edit:
+    // re-saving the rounded display value would drift or clamp the size.
+    if (parseSize(draft) === parseSize(formatSizeInput(valueIn, unit))) {
+      setDraft(formatSizeInput(valueIn, unit));
+      return;
+    }
     const committed = onCommit(draft);
-    setDraft(display(committed ?? valueIn, unit));
+    setDraft(formatSizeInput(committed ?? valueIn, unit));
   };
   return (
     <div className="flex-1 space-y-1">
@@ -63,7 +69,7 @@ export function SizePicker({ config, dispatch }: SizePickerProps) {
   const isCircle = config.shape === "circle";
 
   const commit = (field: "width" | "height", text: string): number | null => {
-    const parsed = Number.parseFloat(text.replace(",", "."));
+    const parsed = parseSize(text);
     if (!Number.isFinite(parsed)) return null;
     const valueIn = fromUnit(parsed, config.unit);
     if (isCircle) {

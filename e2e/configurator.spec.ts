@@ -16,6 +16,10 @@ async function openConfigurator(page: Page) {
   await page.waitForLoadState("networkidle");
 }
 
+// The desktop bar and the phone card both render a total; one is hidden.
+const visibleTotal = (page: Page) =>
+  page.getByTestId("price-total").filter({ visible: true });
+
 const upload = (
   page: Page,
   file: Parameters<ReturnType<Page["getByTestId"]>["setInputFiles"]>[0],
@@ -35,7 +39,7 @@ test("configure a label from upload to demo checkout", async ({ page }) => {
   await expect(page.getByLabel("Ancho (in)")).toHaveValue("4");
   await expect(page.getByLabel("Alto (in)")).toHaveValue("6");
 
-  const total = page.getByTestId("price-total");
+  const total = visibleTotal(page);
   let previous = await total.textContent();
   for (const option of ["BOPP blanco", "Laminado mate", "Círculo"]) {
     await page.getByRole("button", { name: option, exact: true }).click();
@@ -58,9 +62,7 @@ test("default state quotes whole sheets in pesos", async ({ page }) => {
     "Recibes 1,008 etiquetas en 48 planillas (21 por planilla).",
   );
   // The rate depends on Banxico (dev) or the fallback (CI), so check the shape only.
-  await expect(page.getByTestId("price-total")).toHaveText(
-    /^\$\d{1,3}(,\d{3})*\.\d{2}$/,
-  );
+  await expect(visibleTotal(page)).toHaveText(/^\$\d{1,3}(,\d{3})*\.\d{2}$/);
 });
 
 test("small orders snap up to the 40-sheet minimum", async ({ page }) => {
@@ -151,6 +153,30 @@ test("the margin shrinks to fit small labels", async ({ page }) => {
   ).toHaveAttribute("aria-pressed", "true");
 });
 
+test("leaving a size field unedited keeps the exact size", async ({ page }) => {
+  await openConfigurator(page);
+  const heightIn = page.getByLabel("Alto (in)");
+  await heightIn.fill("15.8937");
+  await heightIn.press("Enter");
+  await page.getByRole("button", { name: "Centímetros", exact: true }).click();
+
+  // 15.8937 in shows as 40.37 cm, which re-parses to just over the limit.
+  const heightCm = page.getByLabel("Alto (cm)");
+  await expect(heightCm).toHaveValue("40.37");
+  await heightCm.focus();
+  await heightCm.blur();
+  await expect(page.getByText(/área imprimible de la planilla/)).toHaveCount(1);
+
+  // The same number typed another way is not an edit either.
+  await heightCm.fill("40,370");
+  await heightCm.press("Enter");
+  await expect(heightCm).toHaveValue("40.37");
+  await expect(page.getByText(/área imprimible de la planilla/)).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Pulgadas", exact: true }).click();
+  await expect(page.getByLabel("Alto (in)")).toHaveValue("15.8937");
+});
+
 test("the sheet view nests every label on the tabloid", async ({ page }) => {
   await openConfigurator(page);
   await page.getByRole("button", { name: "Planilla", exact: true }).click();
@@ -230,4 +256,21 @@ test("replacing an upload revokes the previous object URL", async ({
       ),
     )
     .toBe(true);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the price pill leads to the price card", async ({ page }) => {
+    await openConfigurator(page);
+    const pill = page.getByTestId("price-pill");
+    await expect(pill).toHaveAttribute("data-visible", "true");
+    const total = await visibleTotal(page).textContent();
+    await expect(pill).toContainText(total ?? "");
+
+    await pill.click();
+    await expect(visibleTotal(page)).toBeInViewport();
+    await expect(pill).toHaveAttribute("data-visible", "false");
+    await expect(page.getByRole("button", { name: "Pagar" })).toBeVisible();
+  });
 });
