@@ -11,8 +11,10 @@ Mexico. Two product lines:
    design (PDF, AI, CDR, PNG — typically exported from Canva, Illustrator or
    CorelDRAW), picks material, lamination, size and shape, and sees a live
    preview that updates on every change. Orders are printed on a digital
-   label printer and contour-cut with its laser cutter, so cut shapes are not
-   limited to standard dies.
+   label printer and contour-cut with its laser cutter, so no
+   custom dies are needed. Options: Satín brillante or BOPP blanco; sin
+   laminar, laminado brillante or mate; shapes rectángulo, redondeada,
+   círculo and óvalo, nested on 11×17 tabloid sheets.
 2. **Catalog e-commerce** for customers who print their own labels: compact
    thermal transfer printers (up to 4" wide), DinLabel software
    (dinlabel.com — a third-party brand we resell, not our brand), blank
@@ -45,7 +47,7 @@ payments and file processing are not built yet.
   the compact printers; the blank rolls are for these.
 - **Etiqueta láser (por hoja)** — blank sheets for an ordinary office laser
   printer, sold by labels-per-sheet layout.
-- **Suaje / corte** — die / cut. Here cutting is done by laser, so any contour works.
+- **Suaje / corte** — die / cut. Here cutting is done by laser, so no custom die is needed.
 
 ## Stack & versions
 
@@ -164,5 +166,7 @@ src/app/            # App Router routes, layout, globals.css (Tailwind + theme t
 src/components/ui/  # shadcn-generated primitives (vendored)
 src/components/     # hand-written components (theme provider, mode toggle)
 src/lib/utils.ts    # cn() helper
+src/lib/configurator/  # label catalog, sheet layout, pricing (pure, unit-tested)
+src/lib/fx/         # Banxico exchange rate (server-only)
 .github/workflows/  # CI: install → lint → typecheck → format:check → unit tests → build → e2e
 ```

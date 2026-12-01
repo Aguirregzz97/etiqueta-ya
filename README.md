@@ -11,9 +11,9 @@ Customers upload their design, choose material, lamination, size and shape, and 
 Printed on our digital label printer and contour-cut with its laser cutter.
 
 - **Upload:** PDF, AI, CDR, PNG (anything exported from Canva, Illustrator, CorelDRAW, etc.)
-- **Material:** Papel couché satín mate · Papel couché satín brillante · BOPP
-- **Finish:** Laminada / sin laminar
-- **Size & shape:** any custom contour (laser cut)
+- **Material:** Satín brillante · BOPP blanco
+- **Finish:** Sin laminar · laminado brillante · laminado mate
+- **Size & shape:** rectángulo, redondeada, círculo or óvalo, laser-cut and nested on 11×17 tabloid sheets
 
 ### 2. Printers, software and blank labels (catalog)
 

@@ -15,7 +15,7 @@ export function Configurator({ fx }: { fx: ExchangeRate }) {
         state={state}
         dispatch={dispatch}
         layout={quote.layout}
-        className="h-[45vh] lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)]"
+        className="h-[45vh] lg:sticky lg:top-8 lg:h-[calc(100svh-4rem-3.6rem)]"
       />
       <div className="flex flex-col gap-6">
         <OptionsPanel

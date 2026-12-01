@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { layoutSheet } from "./sheet-layout";
 import {
   applyShapeRule,
   clampSizeIn,
@@ -67,5 +68,18 @@ describe("units", () => {
       widthIn: 3,
       heightIn: 2,
     });
+  });
+});
+
+describe("size clamp / sheet fit guarantee", () => {
+  it("every clamped size fits on the sheet", () => {
+    const sizes: number[] = [];
+    for (let v = 0.3; v <= 17; v += 0.35) sizes.push(v);
+    for (const w of sizes) {
+      for (const h of sizes) {
+        const c = clampSizeIn(w, h);
+        expect(layoutSheet(c.widthIn, c.heightIn).perSheet).toBeGreaterThan(0);
+      }
+    }
   });
 });

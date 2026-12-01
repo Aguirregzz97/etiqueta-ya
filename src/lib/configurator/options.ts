@@ -64,6 +64,9 @@ export const SHAPES: readonly Choice<ShapeId>[] = [
 export const LABEL_PRESETS: readonly number[] = [500, 1000, 2500, 5000];
 
 /** A label must fit the tabloid's printable area in some orientation. */
+/** Largest order the quantity input accepts; above this we quote by hand. */
+export const MAX_LABELS = 1_000_000;
+
 export const SIZE_LIMITS_IN = {
   min: 0.5,
   maxShort: PRINTABLE_IN.width,

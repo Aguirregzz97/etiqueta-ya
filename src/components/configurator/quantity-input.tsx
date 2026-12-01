@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LABEL_PRESETS } from "@/lib/configurator/options";
+import { parseLabelCount } from "@/lib/configurator/label-count";
+import { LABEL_PRESETS, MAX_LABELS } from "@/lib/configurator/options";
 import type { Quote } from "@/lib/configurator/pricing";
 import { MIN_SHEETS } from "@/lib/configurator/pricing-config";
 
@@ -18,12 +19,15 @@ interface QuantityInputProps {
 /** Render with `key={labels}` so the draft resets when the count changes elsewhere. */
 export function QuantityInput({ labels, quote, onChange }: QuantityInputProps) {
   const [draft, setDraft] = useState(count(labels));
+  const [overCap, setOverCap] = useState(false);
   const commit = () => {
-    const parsed = Number.parseInt(draft.replace(/\D/g, ""), 10);
-    if (Number.isFinite(parsed) && parsed > 0) {
+    const parsed = parseLabelCount(draft);
+    if (parsed !== null) {
+      setOverCap(false);
       onChange(parsed);
       setDraft(count(parsed));
     } else {
+      setOverCap(/^\d[\d, ]*$/.test(draft.trim()) && /[1-9]/.test(draft));
       setDraft(count(labels));
     }
   };
@@ -46,6 +50,12 @@ export function QuantityInput({ labels, quote, onChange }: QuantityInputProps) {
           if (e.key === "Enter") commit();
         }}
       />
+      {overCap ? (
+        <p className="text-xs text-amber-600 dark:text-amber-400">
+          Para más de {count(MAX_LABELS)} etiquetas, contáctanos para una
+          cotización.
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {LABEL_PRESETS.map((preset) => (
           <Button

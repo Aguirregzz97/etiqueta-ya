@@ -66,6 +66,19 @@ export function SizePicker({ config, dispatch }: SizePickerProps) {
     const parsed = Number.parseFloat(text.replace(",", "."));
     if (!Number.isFinite(parsed)) return null;
     const valueIn = fromUnit(parsed, config.unit);
+    if (isCircle) {
+      const diameter = Math.min(
+        Math.max(valueIn, SIZE_LIMITS_IN.min),
+        SIZE_LIMITS_IN.maxShort,
+      );
+      setHint(diameter !== valueIn ? limitsText(config.unit) : null);
+      dispatch(
+        field === "width"
+          ? { type: "setWidth", widthIn: diameter }
+          : { type: "setHeight", heightIn: diameter },
+      );
+      return diameter;
+    }
     const next =
       field === "width"
         ? clampSizeIn(valueIn, config.heightIn)
