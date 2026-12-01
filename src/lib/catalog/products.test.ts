@@ -28,18 +28,18 @@ describe("PRODUCTS", () => {
   it("offers every laser format as a pack of 100 sheets", () => {
     const sheets = getProduct("hojas-laser");
     expect(sheets.variants.map((v) => v.id)).toEqual([
-      "1",
-      "2",
+      "4",
       "6",
-      "10",
       "14",
-      "30",
+      "20",
+      "80",
+      "84",
     ]);
     for (const v of sheets.variants) {
       expect(findLaserFormat(v.laserFormatId ?? "")).toBeDefined();
       expect(v.sellingUnit).toBe("Paquete de 100 hojas");
     }
-    expect(findVariant(sheets, "10").specs[0]).toBe("10 etiquetas de 4 × 2 in");
+    expect(findVariant(sheets, "20").specs[0]).toBe("20 etiquetas de 4 × 1 in");
   });
 
   it("offers the four thermal roll sizes", () => {
@@ -66,9 +66,9 @@ describe("PRODUCTS", () => {
 describe("findVariant", () => {
   const sheets = getProduct("hojas-laser");
   it("finds by id and falls back to the first variant", () => {
-    expect(findVariant(sheets, "30").id).toBe("30");
-    expect(findVariant(sheets, "nope").id).toBe("1");
-    expect(findVariant(sheets, undefined).id).toBe("1");
+    expect(findVariant(sheets, "84").id).toBe("84");
+    expect(findVariant(sheets, "nope").id).toBe("4");
+    expect(findVariant(sheets, undefined).id).toBe("4");
   });
 });
 

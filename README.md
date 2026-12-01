@@ -24,7 +24,7 @@ For customers who print their own shipping and barcode labels.
 - **Compact thermal transfer printers** — up to 4" wide
 - **DinLabel label software** — [dinlabel.com](https://www.dinlabel.com/)
 - **Thermal transfer rolls** (white, 500 labels/roll): 4×6, 4×4, 4×2, 4×1
-- **Laser label sheets** (packs of 100 sheets): 1, 2, 6, 10, 14 or 30 labels per sheet
+- **Laser label sheets** (packs of 100 sheets): 4, 6, 14, 20, 80 or 84 labels per sheet
 
 Routes: `/` (home), `/etiquetas-digitales` (configurator), `/etiquetas-laser`, `/hojas-laser`, `/rollos-termicos`, `/impresoras`, `/software`.
 

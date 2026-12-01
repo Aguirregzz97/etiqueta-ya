@@ -1,10 +1,10 @@
 // US Letter laser label sheets. The single source of truth for label sizes,
 // used by /hojas-laser, /etiquetas-laser and the laser configurator.
 
-export type LaserFormatId = "1" | "2" | "6" | "10" | "14" | "30";
+export type LaserFormatId = "4" | "6" | "14" | "20" | "80" | "84";
 
 export interface LaserFormat {
-  /** Labels per sheet as a string; used in URLs (?formato=10). */
+  /** Labels per sheet as a string; used in URLs (?formato=20). */
   id: LaserFormatId;
   perSheet: number;
   cols: number;
@@ -21,44 +21,35 @@ export interface LaserFormat {
   gapYIn: number;
   /** 0 = square corners. */
   cornerRadiusIn: number;
+  /** Owner's catalog model number, e.g. "003". */
+  model: string;
   reference?: string;
 }
 
 export const LETTER_IN = { width: 8.5, height: 11 } as const;
 
-// TODO(owner): confirm against our sheets. These are the standard Avery
-// layouts, used provisionally until the owner sends the real measurements.
+// Label sizes and grids are the owner's models 003, 004, 007, 008, 013, 014
+// (EtiquetaYa catalog, 2026-12-01). TODO(owner): confirm sheet margins and
+// gaps. Where a model matches an Avery layout we use its margins; otherwise
+// the grid is centered on the sheet with no gap and square corners.
 export const LASER_FORMATS: readonly LaserFormat[] = [
   {
-    id: "1",
-    perSheet: 1,
-    cols: 1,
-    rows: 1,
-    labelWidthIn: 8.5,
-    labelHeightIn: 11,
-    marginTopIn: 0,
-    marginLeftIn: 0,
-    gapXIn: 0,
-    gapYIn: 0,
-    cornerRadiusIn: 0,
-    reference: "Avery 5165",
-  },
-  {
-    id: "2",
-    perSheet: 2,
-    cols: 1,
+    id: "4",
+    model: "003",
+    perSheet: 4,
+    cols: 2,
     rows: 2,
-    labelWidthIn: 8.5,
+    labelWidthIn: 4.25,
     labelHeightIn: 5.5,
     marginTopIn: 0,
     marginLeftIn: 0,
     gapXIn: 0,
     gapYIn: 0,
     cornerRadiusIn: 0,
-    reference: "Avery 5126",
   },
   {
     id: "6",
+    model: "004",
     perSheet: 6,
     cols: 2,
     rows: 3,
@@ -72,46 +63,62 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
     reference: "Avery 5164",
   },
   {
-    id: "10",
-    perSheet: 10,
-    cols: 2,
-    rows: 5,
-    labelWidthIn: 4,
-    labelHeightIn: 2,
-    marginTopIn: 0.5,
-    marginLeftIn: 0.15625,
-    gapXIn: 0.1875,
-    gapYIn: 0,
-    cornerRadiusIn: 0.125,
-    reference: "Avery 5163",
-  },
-  {
     id: "14",
+    model: "007",
     perSheet: 14,
     cols: 2,
     rows: 7,
     labelWidthIn: 4,
-    labelHeightIn: 4 / 3,
-    marginTopIn: (11 - 7 * (4 / 3)) / 2,
+    labelHeightIn: 1 + 7 / 16,
+    marginTopIn: (11 - 7 * (1 + 7 / 16)) / 2,
+    marginLeftIn: (8.5 - 2 * 4) / 2,
+    gapXIn: 0,
+    gapYIn: 0,
+    cornerRadiusIn: 0,
+  },
+  {
+    id: "20",
+    model: "008",
+    perSheet: 20,
+    cols: 2,
+    rows: 10,
+    labelWidthIn: 4,
+    labelHeightIn: 1,
+    marginTopIn: 0.5,
     marginLeftIn: 0.15625,
     gapXIn: 0.1875,
     gapYIn: 0,
-    cornerRadiusIn: 0.125,
-    reference: "Avery 5162",
+    cornerRadiusIn: 0.0625,
+    reference: "Avery 5161",
   },
   {
-    id: "30",
-    perSheet: 30,
-    cols: 3,
-    rows: 10,
-    labelWidthIn: 2.625,
-    labelHeightIn: 1,
+    id: "80",
+    model: "013",
+    perSheet: 80,
+    cols: 4,
+    rows: 20,
+    labelWidthIn: 1.75,
+    labelHeightIn: 0.5,
     marginTopIn: 0.5,
-    marginLeftIn: 0.1875,
-    gapXIn: 0.125,
+    marginLeftIn: 0.28125,
+    gapXIn: 0.3125,
     gapYIn: 0,
     cornerRadiusIn: 0.0625,
-    reference: "Avery 5160",
+    reference: "Avery 5167",
+  },
+  {
+    id: "84",
+    model: "014",
+    perSheet: 84,
+    cols: 6,
+    rows: 14,
+    labelWidthIn: 1.25,
+    labelHeightIn: 0.75,
+    marginTopIn: (11 - 14 * 0.75) / 2,
+    marginLeftIn: (8.5 - 6 * 1.25) / 2,
+    gapXIn: 0,
+    gapYIn: 0,
+    cornerRadiusIn: 0,
   },
 ];
 
@@ -142,7 +149,20 @@ export function labelRects(format: LaserFormat): LabelRect[] {
   return rects;
 }
 
-/** Up to two decimals, trailing zeros dropped: 10/3 → "3.33", 4 → "4". */
+/**
+ * Inches the way the shop writes them: exact fractions in halves through
+ * sixteenths or thirds (1 7/16, 3 1/3, 3/4), else up to two decimals.
+ */
 export function formatInches(value: number): string {
+  const whole = Math.floor(value + 1e-9);
+  const frac = value - whole;
+  // Ascending denominators, so the first exact match is already reduced.
+  for (const den of [2, 3, 4, 8, 16]) {
+    const num = Math.round(frac * den);
+    if (Math.abs(frac - num / den) > 1e-9) continue;
+    if (num === 0) return String(whole);
+    if (num === den) return String(whole + 1);
+    return whole > 0 ? `${whole} ${num}/${den}` : `${num}/${den}`;
+  }
   return String(Number(value.toFixed(2)));
 }

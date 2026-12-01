@@ -21,7 +21,7 @@ const stagger = (i: number) => ({ "--i": i }) as CSSProperties;
 function CatalogArt({ product }: { product: Product }) {
   if (product.art === "sheet")
     return (
-      <SheetDiagram format={findLaserFormat("10")!} className="max-w-28" />
+      <SheetDiagram format={findLaserFormat("20")!} className="max-w-28" />
     );
   if (product.art === "roll")
     return <RollDiagram widthIn={4} heightIn={2} className="max-w-48" />;
@@ -118,7 +118,7 @@ export default function Home() {
             className="lift reveal group bg-card flex flex-col gap-6 rounded-2xl border p-6 sm:flex-row sm:items-center"
           >
             <SheetDiagram
-              format={findLaserFormat("30")!}
+              format={findLaserFormat("84")!}
               className="max-w-28 shrink-0"
             />
             <div className="space-y-2">

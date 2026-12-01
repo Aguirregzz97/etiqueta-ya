@@ -43,8 +43,8 @@ test("the laser page previews all six formats", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: /etiquetas láser/i }),
   ).toBeVisible();
   await expect(page.getByTestId("sheet-diagram")).toHaveCount(6);
-  // 1 + 2 + 6 + 10 + 14 + 30
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(63);
+  // 4 + 6 + 14 + 20 + 80 + 84
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(208);
   await expect(
     page.getByRole("link", { name: /hojas láser en blanco/i }),
   ).toHaveAttribute("href", "/hojas-laser");
@@ -54,12 +54,12 @@ test("laser sheets: choosing a format updates the drawing and URL", async ({
   page,
 }) => {
   await page.goto("/hojas-laser");
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
-  await page.getByRole("button", { name: "30 por hoja", exact: true }).click();
-  await expect(page).toHaveURL(/\/hojas-laser\?formato=30$/);
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(30);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(4);
+  await page.getByRole("button", { name: "84 por hoja", exact: true }).click();
+  await expect(page).toHaveURL(/\/hojas-laser\?formato=84$/);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(84);
   await expect(page.getByTestId("variant-specs")).toContainText(
-    "30 etiquetas de 2.63 × 1 in",
+    "84 etiquetas de 1 1/4 × 3/4 in",
   );
 });
 
@@ -69,7 +69,7 @@ test("laser sheets: the URL picks the format, unknown falls back", async ({
   await page.goto("/hojas-laser?formato=14");
   await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(14);
   await page.goto("/hojas-laser?formato=999");
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(4);
 });
 
 for (const [path, name] of [
@@ -105,12 +105,12 @@ test("thermal rolls: choosing a size updates the URL", async ({ page }) => {
 test("laser sheets: same-route navigation without a query resets the format", async ({
   page,
 }) => {
-  await page.goto("/hojas-laser?formato=30");
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(30);
+  await page.goto("/hojas-laser?formato=84");
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(84);
   await page.getByRole("button", { name: "Para imprimir tú mismo" }).click();
   await page.getByRole("link", { name: /Hojas carta en blanco/ }).click();
   await expect(page).toHaveURL(/\/hojas-laser$/);
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(4);
 });
 
 const ROUTES = [

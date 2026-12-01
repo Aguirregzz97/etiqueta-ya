@@ -2,6 +2,7 @@
 // means the owner has not set a price yet ("Precio por confirmar").
 import {
   LASER_FORMATS,
+  LETTER_IN,
   formatInches,
   type LaserFormatId,
 } from "@/lib/laser/formats";
@@ -44,8 +45,9 @@ const laserSheetVariants: Variant[] = LASER_FORMATS.map((f) => ({
   label: `${f.perSheet} por hoja`,
   specs: [
     `${f.perSheet} ${f.perSheet === 1 ? "etiqueta" : "etiquetas"} de ${formatInches(f.labelWidthIn)} × ${formatInches(f.labelHeightIn)} in`,
-    "Hoja carta (8.5 × 11 in)",
+    `Hoja carta (${formatInches(LETTER_IN.width)} × ${formatInches(LETTER_IN.height)} in)`,
     f.cornerRadiusIn > 0 ? "Esquinas redondeadas" : "Esquinas rectas",
+    `Modelo ${f.model}`,
     ...(f.reference ? [`Equivalente a ${f.reference}`] : []),
   ],
   sellingUnit: "Paquete de 100 hojas",
@@ -76,9 +78,9 @@ export const PRODUCTS: readonly Product[] = [
       "Elige cuántas etiquetas quieres por hoja. Imprime desde Word, Canva o DinLabel en tu propia impresora.",
     highlights: [
       "Papel blanco autoadherible",
-      "Seis formatos, de 1 a 30 etiquetas por hoja",
+      "Seis formatos, de 4 a 84 etiquetas por hoja",
       "Paquetes de 100 hojas",
-      "Compatibles con plantillas Avery",
+      "Algunos formatos equivalentes a plantillas Avery",
     ],
     variants: laserSheetVariants,
     variantParam: "formato",

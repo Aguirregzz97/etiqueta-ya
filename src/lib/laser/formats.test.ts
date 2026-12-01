@@ -13,12 +13,12 @@ const EPS = 1e-9;
 describe("LASER_FORMATS", () => {
   it("lists the six formats in order", () => {
     expect(LASER_FORMATS.map((f) => f.id)).toEqual([
-      "1",
-      "2",
+      "4",
       "6",
-      "10",
       "14",
-      "30",
+      "20",
+      "80",
+      "84",
     ]);
   });
 
@@ -50,26 +50,55 @@ describe("LASER_FORMATS", () => {
     }
   });
 
-  it("places 30-up labels on the Avery 5160 grid", () => {
-    const rects = labelRects(findLaserFormat("30")!);
-    expect(rects[0]).toEqual({ x: 0.1875, y: 0.5, w: 2.625, h: 1 });
-    expect(rects[1].x).toBeCloseTo(0.1875 + 2.625 + 0.125, 12);
-    expect(rects[3].y).toBeCloseTo(1.5, 12);
+  it("places 80-up labels on the Avery 5167 grid", () => {
+    const rects = labelRects(findLaserFormat("80")!);
+    expect(rects[0]).toEqual({ x: 0.28125, y: 0.5, w: 1.75, h: 0.5 });
+    expect(rects[1].x).toBeCloseTo(0.28125 + 1.75 + 0.3125, 12);
+    expect(rects[4].y).toBeCloseTo(1, 12);
+  });
+
+  it("uses the owner's model numbers", () => {
+    expect(LASER_FORMATS.map((f) => f.model)).toEqual([
+      "003",
+      "004",
+      "007",
+      "008",
+      "013",
+      "014",
+    ]);
   });
 });
 
 describe("findLaserFormat", () => {
   it("finds by id and returns undefined otherwise", () => {
-    expect(findLaserFormat("10")?.perSheet).toBe(10);
+    expect(findLaserFormat("20")?.perSheet).toBe(20);
     expect(findLaserFormat("7")).toBeUndefined();
   });
 });
 
 describe("formatInches", () => {
-  it("keeps up to two decimals", () => {
+  it("writes exact sizes as reduced fractions", () => {
     expect(formatInches(4)).toBe("4");
-    expect(formatInches(10 / 3)).toBe("3.33");
-    expect(formatInches(2.625)).toBe("2.63");
-    expect(formatInches(8.5)).toBe("8.5");
+    expect(formatInches(10 / 3)).toBe("3 1/3");
+    expect(formatInches(1 + 7 / 16)).toBe("1 7/16");
+    expect(formatInches(8.5)).toBe("8 1/2");
+    expect(formatInches(0.75)).toBe("3/4");
+    expect(formatInches(1.75)).toBe("1 3/4");
+    expect(formatInches(2.625)).toBe("2 5/8");
+  });
+
+  it("falls back to two decimals for other values", () => {
+    expect(formatInches(0.123)).toBe("0.12");
+    expect(formatInches(2.7)).toBe("2.7");
+  });
+});
+
+describe("corner radius", () => {
+  it("is square on gapless grids, where labels share edges", () => {
+    for (const f of LASER_FORMATS) {
+      if (f.gapXIn === 0 && f.gapYIn === 0 && f.perSheet > 1) {
+        expect(f.cornerRadiusIn).toBe(0);
+      }
+    }
   });
 });

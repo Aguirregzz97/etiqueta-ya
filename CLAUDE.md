@@ -19,7 +19,7 @@ Mexico. Two product lines:
    thermal transfer printers (up to 4" wide), DinLabel software
    (dinlabel.com — a third-party brand we resell, not our brand), blank
    thermal transfer rolls (4×6, 4×4, 4×2, 4×1; 500 labels/roll), and blank
-   laser label sheets (1, 2, 6, 10, 14, 30 per sheet; packs of 100 sheets).
+   laser label sheets (4, 6, 14, 20, 80, 84 per sheet; packs of 100 sheets).
 
 Started from the `nextjs-ts-shadcn-template` boilerplate; backend, storage,
 payments and file processing are not built yet.
