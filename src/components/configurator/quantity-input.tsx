@@ -59,9 +59,8 @@ export function QuantityInput({
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-        Cantidad
-      </legend>
+      {/* The step card's heading shows "Cantidad"; the legend stays for screen readers. */}
+      <legend className="sr-only">Cantidad</legend>
       <label htmlFor="labels-input" className="text-xs font-medium">
         ¿Cuántas etiquetas necesitas?
       </label>
@@ -107,8 +106,9 @@ export function QuantityInput({
           <Button
             key={preset}
             type="button"
-            size="xs"
-            variant={preset === effective ? "secondary" : "ghost"}
+            size="sm"
+            variant={preset === effective ? "default" : "outline"}
+            className="tabular-nums"
             aria-pressed={preset === effective}
             onClick={() => onChange(preset)}
           >

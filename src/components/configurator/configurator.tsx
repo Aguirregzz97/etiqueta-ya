@@ -17,9 +17,15 @@ interface ConfiguratorProps {
   fx: ExchangeRate;
   /** Internal cost breakdown; the page sets it only when ENV=local. */
   showCosts?: boolean;
+  /** Page heading: above the preview on phones, atop the options on desktop. */
+  intro?: React.ReactNode;
 }
 
-export function Configurator({ fx, showCosts = false }: ConfiguratorProps) {
+export function Configurator({
+  fx,
+  showCosts = false,
+  intro,
+}: ConfiguratorProps) {
   const { state, dispatch, uploadFile, quote } = useConfigurator(fx.mxnPerUsd);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -42,8 +48,9 @@ export function Configurator({ fx, showCosts = false }: ConfiguratorProps) {
   const openCheckout = () => setCheckoutOpen(true);
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:p-8">
-      <div className="flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-xl lg:border">
+    <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:gap-8 lg:p-8">
+      {intro ? <div className="lg:col-start-2">{intro}</div> : null}
+      <div className="flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-2xl lg:border">
         <PreviewPanel
           state={state}
           dispatch={dispatch}
@@ -57,7 +64,7 @@ export function Configurator({ fx, showCosts = false }: ConfiguratorProps) {
           onCheckout={openCheckout}
         />
       </div>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 lg:col-start-2">
         <OptionsPanel
           state={state}
           dispatch={dispatch}

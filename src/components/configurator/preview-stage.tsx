@@ -23,7 +23,7 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
   const [pointerX, setPointerX] = useState<number | null>(null);
 
   const margin = Math.max(0.6, Math.max(w, h) * 0.12);
-  const fontSize = margin * 0.28;
+  const fontSize = margin * 0.2;
   const viewW = w + margin * 2;
   const viewH = h + margin * 2;
   const x = margin;
@@ -64,16 +64,6 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
         <clipPath id={id("art")}>
           <path d={artPath(config.shape, w, h, config.marginIn, x, y)} />
         </clipPath>
-        <pattern
-          id={id("checker")}
-          width="0.4"
-          height="0.4"
-          patternUnits="userSpaceOnUse"
-        >
-          <rect width="0.4" height="0.4" fill="#f4f3ef" />
-          <rect width="0.2" height="0.2" fill="#e9e7e1" />
-          <rect x="0.2" y="0.2" width="0.2" height="0.2" fill="#e9e7e1" />
-        </pattern>
         <linearGradient id={id("shine")} x1="0" y1="0" x2="1" y2="0.35">
           <stop offset="0.42" stopColor="#fff" stopOpacity="0" />
           <stop offset="0.5" stopColor="#fff" stopOpacity="0.55" />
@@ -99,8 +89,6 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
           <feGaussianBlur stdDeviation={Math.max(w, h) * 0.015} />
         </filter>
       </defs>
-
-      <rect width={viewW} height={viewH} fill={`url(#${id("checker")})`} />
 
       <path
         d={labelPath}
@@ -174,8 +162,8 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
         <path
           d={cutPath}
           fill="none"
-          stroke="#e0245e"
-          strokeWidth={Math.max(w, h) * 0.003}
+          stroke="var(--brand)"
+          strokeWidth={Math.max(w, h) * 0.004}
           strokeDasharray={`${Math.max(w, h) * 0.02} ${Math.max(w, h) * 0.012}`}
           data-testid="cut-line"
         />
@@ -187,13 +175,15 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
           stroke="currentColor"
           className="text-muted-foreground"
           fontSize={fontSize}
+          style={{ fontVariantNumeric: "tabular-nums" }}
         >
           <line
             x1={x}
             x2={x + w}
             y1={y + h + margin * 0.45}
             y2={y + h + margin * 0.45}
-            strokeWidth={fontSize * 0.06}
+            strokeWidth={fontSize * 0.05}
+            strokeOpacity={0.6}
           />
           <text
             x={x + w / 2}
@@ -208,7 +198,8 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
             x2={x + w + margin * 0.45}
             y1={y}
             y2={y + h}
-            strokeWidth={fontSize * 0.06}
+            strokeWidth={fontSize * 0.05}
+            strokeOpacity={0.6}
           />
           <text
             x={x + w + margin * 0.45 + fontSize * 1.2}

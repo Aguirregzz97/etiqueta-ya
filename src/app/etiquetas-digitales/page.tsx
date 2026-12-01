@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { Configurator } from "@/components/configurator/configurator";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 
@@ -21,8 +22,30 @@ export default async function EtiquetasDigitalesPage() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <h1 className="sr-only">Etiquetas digitales personalizadas</h1>
-      <Configurator fx={fx} showCosts={showCosts} />
+      <Configurator
+        fx={fx}
+        showCosts={showCosts}
+        intro={
+          <header className="space-y-2">
+            <p className="rise-in text-brand-ink text-sm font-semibold tracking-wide uppercase">
+              Impresas y cortadas en Monterrey
+            </p>
+            <h1
+              className="rise-in text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+              style={{ "--i": 1 } as CSSProperties}
+            >
+              Etiquetas digitales personalizadas
+            </h1>
+            <p
+              className="rise-in text-muted-foreground max-w-2xl text-pretty"
+              style={{ "--i": 2 } as CSSProperties}
+            >
+              Sube tu diseño, elige material, forma y tamaño, y ve el precio al
+              instante.
+            </p>
+          </header>
+        }
+      />
     </main>
   );
 }
