@@ -14,6 +14,8 @@ Printed on our digital label printer and contour-cut with its laser cutter.
 - **Material:** Satín brillante · BOPP blanco
 - **Finish:** Sin laminar · laminado brillante · laminado mate
 - **Size & shape:** rectángulo, redondeada, círculo or óvalo, laser-cut and nested on 11×17 tabloid sheets
+- **Margen:** Sin margen, 1/16, 1/8 or 1/4 in; it insets the artwork, so size and price don't change
+- **Cantidad:** whole tabloid sheets, 40-sheet minimum, quick picks of 40/50/100/200 planillas
 
 ### 2. Printers, software and blank labels (catalog)
 

@@ -4,7 +4,8 @@ import {
   ROUNDED_CORNER_RADIUS_IN,
 } from "./options";
 import { shapePath } from "./shape-path";
-import type { ShapeId } from "./types";
+import type { ShapeId, Unit } from "./types";
+import { formatLength } from "./units";
 
 const EPS = 1e-9;
 
@@ -71,4 +72,18 @@ export function artPath(
     box.y,
     Math.max(0, ROUNDED_CORNER_RADIUS_IN - marginIn),
   );
+}
+
+const FRACTIONS = new Map<number, string>([
+  [1 / 16, "1/16"],
+  [1 / 8, "1/8"],
+  [1 / 4, "1/4"],
+]);
+
+/** A margin as the customer reads it: "Sin margen", "1/8 in" or "0.32 cm". */
+export function marginLabel(marginIn: number, unit: Unit): string {
+  if (marginIn === 0) return "Sin margen";
+  return unit === "in"
+    ? `${FRACTIONS.get(marginIn) ?? marginIn} in`
+    : formatLength(marginIn, "cm");
 }

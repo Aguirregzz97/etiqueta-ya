@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { parseLabelCount } from "@/lib/configurator/label-count";
@@ -23,8 +23,8 @@ interface QuantityInputProps {
 }
 
 /**
- * Render with `key={`${requested}-${quote.perSheet}`}` so the draft resets
- * when the request or the size changes elsewhere.
+ * Render with a key built from the request and the per-sheet count, so the
+ * draft resets when either changes elsewhere.
  */
 export function QuantityInput({
   requested,
@@ -35,12 +35,17 @@ export function QuantityInput({
   const effective = effectiveLabels(requested, quote.perSheet);
   const [draft, setDraft] = useState(count(effective));
   const [overCap, setOverCap] = useState(false);
+  const overCapId = useId();
+  const minimumId = useId();
+
+  const showMinimum = quote.fits && requested < minimum;
 
   const commit = () => {
     const result = parseLabelCount(draft);
     if (result.ok) {
       setOverCap(false);
-      onChange(result.value);
+      // Only a number the customer actually changed replaces the stored request.
+      if (result.value !== effective) onChange(result.value);
       setDraft(count(Math.max(result.value, minimum)));
     } else {
       setOverCap(result.reason === "over-cap");
@@ -58,6 +63,11 @@ export function QuantityInput({
       </label>
       <Input
         id="labels-input"
+        aria-describedby={
+          [overCap ? overCapId : null, showMinimum ? minimumId : null]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         inputMode="numeric"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -67,13 +77,17 @@ export function QuantityInput({
         }}
       />
       {overCap ? (
-        <p className="text-xs text-amber-600 dark:text-amber-400">
+        <p
+          id={overCapId}
+          className="text-xs text-amber-600 dark:text-amber-400"
+        >
           Para más de {count(MAX_LABELS)} etiquetas, contáctanos para una
           cotización.
         </p>
       ) : null}
-      {quote.fits && requested < minimum ? (
+      {showMinimum ? (
         <p
+          id={minimumId}
           className="text-xs text-amber-600 dark:text-amber-400"
           data-testid="quantity-minimum"
         >

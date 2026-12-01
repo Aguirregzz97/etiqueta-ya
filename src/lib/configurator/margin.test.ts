@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { allowedMargins, artBox, artPath, fitMargin } from "./margin";
+import {
+  allowedMargins,
+  artBox,
+  artPath,
+  fitMargin,
+  marginLabel,
+} from "./margin";
 
 describe("margin", () => {
   it("allows every preset on a normal label", () => {
@@ -39,5 +45,22 @@ describe("margin", () => {
   it("insets circles and ovals", () => {
     expect(artPath("oval", 4, 2, 0.25)).toContain("A1.75 0.75");
     expect(artPath("circle", 2, 2, 0.25)).toContain("A0.75 0.75");
+  });
+
+  it("labels margins in inches as fractions", () => {
+    expect([0, 1 / 16, 1 / 8, 1 / 4].map((m) => marginLabel(m, "in"))).toEqual([
+      "Sin margen",
+      "1/16 in",
+      "1/8 in",
+      "1/4 in",
+    ]);
+  });
+
+  it("labels margins in cm with two decimals", () => {
+    expect([1 / 16, 1 / 8, 1 / 4].map((m) => marginLabel(m, "cm"))).toEqual([
+      "0.16 cm",
+      "0.32 cm",
+      "0.64 cm",
+    ]);
   });
 });

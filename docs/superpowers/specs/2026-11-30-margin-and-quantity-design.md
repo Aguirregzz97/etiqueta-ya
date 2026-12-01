@@ -15,6 +15,7 @@ Customers pick the label size first. A margin adds an unprinted border **inside*
   - Oval: a smaller oval with radii `rx − m`, `ry − m`.
 - **Fill.** The border is left in the material's colour (paper white or BOPP white). The artwork fills its area and crops at the edges, as it does today.
 - **Limits.** A preset is disabled when it would leave less than **0.25 in** of artwork on the short side, i.e. when `margin > (min(w, h) − 0.25) / 2`. If a size change makes the current margin invalid, it drops to the largest preset that still fits.
+- **Production.** Today the margin is visual only; when orders reach production, send `marginIn` with the artwork so prepress applies it.
 - **Where it shows.** The margin is drawn in the Etiqueta view, the Planilla view and the 3D view, and listed as a "Margen" row in the order summary.
 
 ## Cantidad

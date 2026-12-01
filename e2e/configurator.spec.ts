@@ -74,6 +74,30 @@ test("small orders snap up to the 40-sheet minimum", async ({ page }) => {
   );
 });
 
+test("leaving the quantity field keeps the customer's request", async ({
+  page,
+}) => {
+  await openConfigurator(page);
+  const input = page.getByLabel("¿Cuántas etiquetas necesitas?");
+  await input.fill("100");
+  await input.press("Enter");
+  await expect(input).toHaveValue("840");
+  await expect(page.getByTestId("quantity-minimum")).toBeVisible();
+  await input.focus();
+  await input.press("Tab");
+  const width = page.getByLabel("Ancho (in)");
+  await width.fill("4");
+  await width.press("Enter");
+  const height = page.getByLabel("Alto (in)");
+  await height.fill("6");
+  await height.press("Enter");
+  // The request stayed at 100, so the order sits on the 4x6 minimum.
+  await expect(page.getByTestId("quantity-minimum")).toBeVisible();
+  await expect(page.getByTestId("quantity-summary")).toContainText(
+    /en 40 planillas/,
+  );
+});
+
 test("quantity chips are whole-sheet amounts for the size", async ({
   page,
 }) => {

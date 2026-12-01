@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { marginLabel } from "@/lib/configurator/margin";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,12 +57,7 @@ export function PriceSummary({
       "Tamaño",
       `${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`,
     ],
-    [
-      "Margen",
-      config.marginIn === 0
-        ? "Sin margen"
-        : formatLength(config.marginIn, config.unit),
-    ],
+    ["Margen", marginLabel(config.marginIn, config.unit)],
     ["Etiquetas", count(quote.labelsDelivered)],
     ["Planillas", `${count(quote.sheets)} (${quote.perSheet} por planilla)`],
   ];

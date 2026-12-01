@@ -1,24 +1,11 @@
 "use client";
 
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
-import { allowedMargins } from "@/lib/configurator/margin";
+import { allowedMargins, marginLabel } from "@/lib/configurator/margin";
 import { MARGIN_PRESETS_IN } from "@/lib/configurator/options";
 import type { ConfiguratorAction } from "@/lib/configurator/state";
-import type { LabelConfig, Unit } from "@/lib/configurator/types";
-import { formatLength } from "@/lib/configurator/units";
-
-const FRACTIONS = new Map<number, string>([
-  [1 / 16, "1/16"],
-  [1 / 8, "1/8"],
-  [1 / 4, "1/4"],
-]);
-
-function marginLabel(marginIn: number, unit: Unit): string {
-  if (marginIn === 0) return "Sin margen";
-  return unit === "in"
-    ? `${FRACTIONS.get(marginIn) ?? marginIn} in`
-    : formatLength(marginIn, "cm");
-}
+import type { LabelConfig } from "@/lib/configurator/types";
 
 interface MarginPickerProps {
   config: LabelConfig;
@@ -26,13 +13,19 @@ interface MarginPickerProps {
 }
 
 export function MarginPicker({ config, dispatch }: MarginPickerProps) {
+  const helpId = useId();
   const allowed = allowedMargins(config.widthIn, config.heightIn);
+  const limited = allowed.length < MARGIN_PRESETS_IN.length;
   return (
     <fieldset className="space-y-2">
       <legend className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
         Margen
       </legend>
-      <div className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-describedby={helpId}
+        className="flex flex-wrap gap-2"
+      >
         {MARGIN_PRESETS_IN.map((m) => {
           const selected = m === config.marginIn;
           return (
@@ -50,9 +43,10 @@ export function MarginPicker({ config, dispatch }: MarginPickerProps) {
           );
         })}
       </div>
-      <p className="text-muted-foreground text-xs">
+      <p id={helpId} className="text-muted-foreground text-xs">
         Espacio sin imprimir entre tu diseño y la orilla de la etiqueta. El
         tamaño y el precio no cambian.
+        {limited ? " Los márgenes mayores no caben en esta medida." : null}
       </p>
     </fieldset>
   );

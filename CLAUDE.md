@@ -36,6 +36,7 @@ payments and file processing are not built yet.
 - **Satín brillante** — glossy coated paper ("Papel Brillante" in the
   workbook); paper look and feel. **BOPP blanco** is the film option.
 - **Laminado brillante / mate** — gloss / matte protective laminate over the print.
+- **Margen** — unprinted border inside the label size (none, 1/16, 1/8 or 1/4 in); it insets the artwork, so size, cut line and price are unchanged.
 - **Planilla (tabloide)** — the 11" × 17" sheet custom labels are printed on
   (printable area 9.89763" × 15.8937", 2 mm between labels). Labels are nested
   on it and laser-cut; price is per sheet, 40-sheet minimum. Formulas and
