@@ -32,12 +32,13 @@ export function useConfigurator(mxnPerUsd: number) {
   );
 
   const uploadFile = useCallback(async (file: File) => {
-    const id = ++latestUpload.current;
     const check = checkFile(file.name, file.size);
     if (!check.ok) {
+      // A rejection leaves any in-flight valid load alone.
       dispatch({ type: "fileRejected", error: check.error });
       return;
     }
+    const id = ++latestUpload.current;
     dispatch({ type: "fileLoading" });
     const asset = await loadDesign(file, check.format);
     if (id !== latestUpload.current) {

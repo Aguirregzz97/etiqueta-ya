@@ -17,6 +17,8 @@ interface FileDropProps {
   fileError: FileError | null;
   loading: boolean;
   widthIn: number;
+  heightIn: number;
+  marginIn: number;
   onFile: (file: File) => void;
 }
 
@@ -25,6 +27,8 @@ export function FileDrop({
   fileError,
   loading,
   widthIn,
+  heightIn,
+  marginIn,
   onFile,
 }: FileDropProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -110,7 +114,7 @@ export function FileDrop({
             Tu PDF tiene varias páginas; usamos la primera.
           </p>
         ) : null}
-        {isLowResolution(asset, widthIn) ? (
+        {isLowResolution(asset, widthIn, heightIn, marginIn) ? (
           <p className="text-amber-700 dark:text-amber-400">
             Tu imagen puede verse pixelada a este tamaño. Usa una imagen más
             grande o un PDF.

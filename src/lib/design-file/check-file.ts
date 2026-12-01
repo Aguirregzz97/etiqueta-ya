@@ -1,4 +1,5 @@
 import { MAX_FILE_BYTES, MIN_PRINT_DPI } from "@/lib/configurator/options";
+import { artBox } from "@/lib/configurator/margin";
 import type { DesignAsset, DesignFormat } from "./types";
 
 const FORMATS_BY_EXTENSION = new Map<string, DesignFormat>([
@@ -29,15 +30,28 @@ export function checkFile(name: string, sizeBytes: number): FileCheck {
   return { ok: true, format };
 }
 
-export function effectiveDpi(widthPx: number, labelWidthIn: number): number {
-  return widthPx / labelWidthIn;
+/** DPI of an image drawn with "slice" (cover) into the art box. */
+export function effectiveDpi(
+  widthPx: number,
+  heightPx: number,
+  widthIn: number,
+  heightIn: number,
+  marginIn: number,
+): number {
+  const art = artBox(widthIn, heightIn, marginIn);
+  return Math.min(widthPx / art.w, heightPx / art.h);
 }
 
 export function isLowResolution(
   asset: DesignAsset | null,
-  labelWidthIn: number,
+  widthIn: number,
+  heightIn: number,
+  marginIn: number,
 ): boolean {
   if (asset?.kind !== "image") return false;
   if (asset.format !== "png" && asset.format !== "jpg") return false;
-  return effectiveDpi(asset.widthPx, labelWidthIn) < MIN_PRINT_DPI;
+  return (
+    effectiveDpi(asset.widthPx, asset.heightPx, widthIn, heightIn, marginIn) <
+    MIN_PRINT_DPI
+  );
 }

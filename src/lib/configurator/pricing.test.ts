@@ -34,7 +34,6 @@ describe("quoteOrder", () => {
       perSheet: 21,
       sheets: 48,
       labelsDelivered: 1008,
-      belowMinimum: false,
       subtotal: 1294.77,
       iva: 207.16,
       total: 1501.93,
@@ -46,7 +45,6 @@ describe("quoteOrder", () => {
     expect(quoteOrder({ ...defaults, labels: 100 }, 19.75)).toMatchObject({
       sheets: 40,
       labelsDelivered: 840,
-      belowMinimum: true,
     });
   });
 

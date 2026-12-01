@@ -20,7 +20,10 @@ function loadHtmlImage(src: string): Promise<HTMLImageElement> {
 }
 
 export async function renderLabelTexture(
-  config: LabelConfig,
+  config: Pick<
+    LabelConfig,
+    "material" | "shape" | "widthIn" | "heightIn" | "marginIn"
+  >,
   asset: DesignAsset | null,
 ): Promise<HTMLCanvasElement> {
   const { widthIn: w, heightIn: h } = config;

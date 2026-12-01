@@ -17,8 +17,6 @@ export interface Quote {
   perSheet: number;
   sheets: number;
   labelsDelivered: number;
-  /** True when the requested labels need fewer than MIN_SHEETS sheets. */
-  belowMinimum: boolean;
   sheetPriceUsd: number;
   subtotal: number;
   iva: number;
@@ -65,7 +63,6 @@ export function quoteOrder(
       perSheet: 0,
       sheets: 0,
       labelsDelivered: 0,
-      belowMinimum: false,
       sheetPriceUsd: 0,
       subtotal: 0,
       iva: 0,
@@ -93,7 +90,6 @@ export function quoteOrder(
     perSheet,
     sheets,
     labelsDelivered,
-    belowMinimum: needed < MIN_SHEETS,
     sheetPriceUsd: price,
     subtotal,
     iva,

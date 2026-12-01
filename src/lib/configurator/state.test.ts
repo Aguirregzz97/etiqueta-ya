@@ -86,6 +86,27 @@ describe("configuratorReducer", () => {
     expect(s.config).toMatchObject({ widthIn: 3, heightIn: 1.5 });
   });
 
+  it("scales an oversized PDF down keeping its aspect ratio", () => {
+    const s = configuratorReducer(initialState, {
+      type: "assetLoaded",
+      asset: image({
+        format: "pdf",
+        physicalSizeIn: { width: 20, height: 10 },
+      }),
+    });
+    expect(s.config.widthIn).toBeCloseTo(15.8937, 4);
+    expect(s.config.heightIn).toBeCloseTo(7.94685, 5);
+  });
+
+  it("scales a thin image up so the short side reaches the minimum", () => {
+    const s = configuratorReducer(initialState, {
+      type: "assetLoaded",
+      asset: image({ widthPx: 2000, heightPx: 100 }),
+    });
+    expect(s.config.widthIn).toBeCloseTo(10, 9);
+    expect(s.config.heightIn).toBeCloseTo(0.5, 9);
+  });
+
   it("keeps the size for placeholders and clears errors", () => {
     const rejected = configuratorReducer(initialState, {
       type: "fileRejected",

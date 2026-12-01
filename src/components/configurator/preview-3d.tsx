@@ -2,7 +2,7 @@
 
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { SHEET_IN, type SheetLayout } from "@/lib/configurator/sheet-layout";
 import { labelSurface } from "@/lib/configurator/label-surface";
@@ -126,16 +126,20 @@ export default function Preview3D({ config, asset, layout }: Preview3DProps) {
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const { material, shape, widthIn, heightIn, marginIn } = config;
   useEffect(() => {
     let cancelled = false;
-    let created: THREE.CanvasTexture | null = null;
-    renderLabelTexture(config, asset)
+    renderLabelTexture({ material, shape, widthIn, heightIn, marginIn }, asset)
       .then((canvas) => {
         if (cancelled) return;
-        created = new THREE.CanvasTexture(canvas);
+        const created = new THREE.CanvasTexture(canvas);
         created.colorSpace = THREE.SRGBColorSpace;
         created.anisotropy = 8;
-        setTexture(created);
+        // The old texture stays on screen until this one replaces it.
+        setTexture((old) => {
+          old?.dispose();
+          return created;
+        });
         setFailed(false);
       })
       .catch(() => {
@@ -143,9 +147,14 @@ export default function Preview3D({ config, asset, layout }: Preview3DProps) {
       });
     return () => {
       cancelled = true;
-      created?.dispose();
     };
-  }, [config, asset]);
+  }, [material, shape, widthIn, heightIn, marginIn, asset]);
+
+  const textureRef = useRef<THREE.CanvasTexture | null>(null);
+  useEffect(() => {
+    textureRef.current = texture;
+  }, [texture]);
+  useEffect(() => () => textureRef.current?.dispose(), []);
 
   return (
     <div className="space-y-3">

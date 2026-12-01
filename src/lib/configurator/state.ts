@@ -9,7 +9,7 @@ import type {
   ShapeId,
   Unit,
 } from "./types";
-import { applyShapeRule, clampSizeIn } from "./units";
+import { applyShapeRule, clampSizeIn, fitAspectIn } from "./units";
 
 export interface ConfiguratorState {
   config: LabelConfig;
@@ -123,19 +123,18 @@ export function configuratorReducer(
       const { asset } = action;
       let next = config;
       if (asset.kind === "image") {
-        next = asset.physicalSizeIn
-          ? withSize(
-              config,
-              asset.physicalSizeIn.width,
-              asset.physicalSizeIn.height,
-              "width",
-            )
-          : withSize(
-              config,
-              config.widthIn,
-              (config.widthIn * asset.heightPx) / asset.widthPx,
-              "width",
-            );
+        const wanted = asset.physicalSizeIn
+          ? {
+              widthIn: asset.physicalSizeIn.width,
+              heightIn: asset.physicalSizeIn.height,
+            }
+          : {
+              widthIn: config.widthIn,
+              heightIn: (config.widthIn * asset.heightPx) / asset.widthPx,
+            };
+        // One scale factor keeps the art's proportions inside the limits.
+        const fit = fitAspectIn(wanted.widthIn, wanted.heightIn);
+        next = withSize(config, fit.widthIn, fit.heightIn, "width");
       }
       return {
         ...state,

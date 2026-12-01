@@ -98,6 +98,30 @@ test("leaving the quantity field keeps the customer's request", async ({
   );
 });
 
+test("typing exactly the shown minimum counts as a request", async ({
+  page,
+}) => {
+  await openConfigurator(page);
+  const input = page.getByLabel("¿Cuántas etiquetas necesitas?");
+  await input.fill("100");
+  await input.press("Enter");
+  await expect(input).toHaveValue("840");
+  // Retype like a customer: select all, then type digit by digit.
+  await input.press("ControlOrMeta+a");
+  await input.pressSequentially("840");
+  await input.press("Enter");
+  const width = page.getByLabel("Ancho (in)");
+  await width.fill("4");
+  await width.press("Enter");
+  const height = page.getByLabel("Alto (in)");
+  await height.fill("6");
+  await height.press("Enter");
+  // The request is now 840, so the 4x6 order delivers at least that many.
+  await expect(page.getByTestId("quantity-summary")).toContainText(
+    /Recibes 840 etiquetas/,
+  );
+});
+
 test("quantity chips are whole-sheet amounts for the size", async ({
   page,
 }) => {

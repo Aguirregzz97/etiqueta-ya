@@ -37,24 +37,28 @@ describe("checkFile", () => {
 });
 
 describe("resolution", () => {
-  const png = (widthPx: number): DesignAsset => ({
+  const png = (widthPx: number, heightPx = widthPx): DesignAsset => ({
     kind: "image",
     fileName: "a.png",
     format: "png",
     src: "blob:x",
     widthPx,
-    heightPx: widthPx,
+    heightPx,
   });
 
-  it("computes effective DPI", () => {
-    expect(effectiveDpi(600, 3)).toBe(200);
+  it("computes effective DPI against the art box, using the tighter side", () => {
+    expect(effectiveDpi(600, 600, 3, 3, 0)).toBe(200);
+    expect(effectiveDpi(600, 150, 3, 2, 0)).toBe(75);
+    expect(effectiveDpi(600, 600, 3, 3, 0.25)).toBe(240);
   });
 
   it("flags raster images below 150 DPI only", () => {
-    expect(isLowResolution(png(300), 3)).toBe(true);
-    expect(isLowResolution(png(600), 3)).toBe(false);
-    expect(isLowResolution({ ...png(10), format: "svg" }, 3)).toBe(false);
-    expect(isLowResolution(null, 3)).toBe(false);
+    expect(isLowResolution(png(300), 3, 3, 0)).toBe(true);
+    expect(isLowResolution(png(600), 3, 3, 0)).toBe(false);
+    expect(isLowResolution(png(450), 3, 3, 0.25)).toBe(false);
+    expect(isLowResolution(png(10), 3, 3, 0)).toBe(true);
+    expect(isLowResolution({ ...png(10), format: "svg" }, 3, 3, 0)).toBe(false);
+    expect(isLowResolution(null, 3, 3, 0)).toBe(false);
     expect(
       isLowResolution(
         {
@@ -64,7 +68,14 @@ describe("resolution", () => {
           reason: "cdr",
         },
         3,
+        3,
+        0,
       ),
     ).toBe(false);
+  });
+
+  it("flags a cropped aspect ratio: 600x150 px on 3x2 is 75 DPI", () => {
+    const wide = png(600, 150);
+    expect(isLowResolution(wide, 3, 2, 0)).toBe(true);
   });
 });

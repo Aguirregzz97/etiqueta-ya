@@ -39,6 +39,8 @@ export function OptionsPanel({
         fileError={state.fileError}
         loading={state.loadingFile}
         widthIn={config.widthIn}
+        heightIn={config.heightIn}
+        marginIn={config.marginIn}
         onFile={onFile}
       />
       <ChoiceGroup

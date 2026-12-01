@@ -35,6 +35,35 @@ export function clampSizeIn(
   };
 }
 
+/**
+ * Scales a size by one factor so both sides fit the limits, keeping its
+ * aspect ratio. Too big: scale down. Too thin: scale up until the short side
+ * reaches the minimum, if the long side still fits. Otherwise the caller's
+ * per-side clamp applies.
+ */
+export function fitAspectIn(
+  widthIn: number,
+  heightIn: number,
+): { widthIn: number; heightIn: number } {
+  if (
+    !Number.isFinite(widthIn) ||
+    !Number.isFinite(heightIn) ||
+    widthIn <= 0 ||
+    heightIn <= 0
+  ) {
+    return { widthIn, heightIn };
+  }
+  const { min, maxLong, maxShort } = SIZE_LIMITS_IN;
+  const long = Math.max(widthIn, heightIn);
+  const short = Math.min(widthIn, heightIn);
+  let scale = Math.min(1, maxLong / long, maxShort / short);
+  if (short * scale < min) {
+    const up = min / short;
+    if (long * up <= maxLong) scale = up;
+  }
+  return { widthIn: widthIn * scale, heightIn: heightIn * scale };
+}
+
 export function formatLength(valueIn: number, unit: Unit): string {
   return `${Number(toUnit(valueIn, unit).toFixed(2))} ${unit}`;
 }

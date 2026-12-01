@@ -3,6 +3,7 @@ import { layoutSheet } from "./sheet-layout";
 import {
   applyShapeRule,
   clampSizeIn,
+  fitAspectIn,
   formatLength,
   fromUnit,
   toUnit,
@@ -81,5 +82,29 @@ describe("size clamp / sheet fit guarantee", () => {
         expect(layoutSheet(c.widthIn, c.heightIn).perSheet).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe("fitAspectIn", () => {
+  it("leaves in-range sizes unchanged", () => {
+    expect(fitAspectIn(3, 2)).toEqual({ widthIn: 3, heightIn: 2 });
+  });
+
+  it("scales an oversized size down, keeping the aspect ratio", () => {
+    const r = fitAspectIn(20, 10);
+    expect(r.widthIn).toBeCloseTo(15.8937, 4);
+    expect(r.heightIn).toBeCloseTo(7.94685, 5);
+  });
+
+  it("scales a thin size up until the short side reaches the minimum", () => {
+    const r = fitAspectIn(3, 0.15);
+    expect(r.widthIn).toBeCloseTo(10, 9);
+    expect(r.heightIn).toBeCloseTo(0.5, 9);
+  });
+
+  it("only scales down when scaling up would overflow the long side", () => {
+    const r = fitAspectIn(30, 0.5);
+    expect(r.widthIn).toBeCloseTo(15.8937, 4);
+    expect(r.heightIn).toBeLessThan(0.5);
   });
 });

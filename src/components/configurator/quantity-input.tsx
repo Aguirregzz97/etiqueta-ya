@@ -35,6 +35,7 @@ export function QuantityInput({
   const effective = effectiveLabels(requested, quote.perSheet);
   const [draft, setDraft] = useState(count(effective));
   const [overCap, setOverCap] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const overCapId = useId();
   const minimumId = useId();
 
@@ -44,11 +45,14 @@ export function QuantityInput({
     const result = parseLabelCount(draft);
     if (result.ok) {
       setOverCap(false);
-      // Only a number the customer actually changed replaces the stored request.
-      if (result.value !== effective) onChange(result.value);
+      // Only a draft the customer edited replaces the stored request, so a
+      // bare focus and blur keeps it (even when they retype the shown minimum).
+      if (dirty) onChange(result.value);
+      setDirty(false);
       setDraft(count(Math.max(result.value, minimum)));
     } else {
       setOverCap(result.reason === "over-cap");
+      setDirty(false);
       setDraft(count(effective));
     }
   };
@@ -70,7 +74,10 @@ export function QuantityInput({
         }
         inputMode="numeric"
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          setDirty(true);
+        }}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") commit();
