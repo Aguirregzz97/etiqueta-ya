@@ -45,3 +45,55 @@ test("the laser page previews all six formats", async ({ page }) => {
     page.getByRole("link", { name: /hojas láser en blanco/i }),
   ).toHaveAttribute("href", "/hojas-laser");
 });
+
+test("laser sheets: choosing a format updates the drawing and URL", async ({
+  page,
+}) => {
+  await page.goto("/hojas-laser");
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
+  await page.getByRole("button", { name: "30 por hoja", exact: true }).click();
+  await expect(page).toHaveURL(/\/hojas-laser\?formato=30$/);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(30);
+  await expect(page.getByTestId("variant-specs")).toContainText(
+    "30 etiquetas de 2.63 × 1 in",
+  );
+});
+
+test("laser sheets: the URL picks the format, unknown falls back", async ({
+  page,
+}) => {
+  await page.goto("/hojas-laser?formato=14");
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(14);
+  await page.goto("/hojas-laser?formato=999");
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
+});
+
+for (const [path, name] of [
+  ["/hojas-laser", "Hojas de etiquetas láser"],
+  ["/rollos-termicos", "Rollos de etiquetas térmicas"],
+  ["/impresoras", "Impresoras térmicas"],
+  ["/software", "DinLabel"],
+] as const) {
+  test(`${path}: price placeholder and disabled cart`, async ({ page }) => {
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { level: 1, name, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByTestId("product-price")).toHaveText(
+      "Precio por confirmar",
+    );
+    await expect(
+      page.getByRole("button", { name: "Agregar al carrito · Próximamente" }),
+    ).toBeDisabled();
+  });
+}
+
+test("thermal rolls: choosing a size updates the URL", async ({ page }) => {
+  await page.goto("/rollos-termicos");
+  await page.getByRole("button", { name: "4 × 2 in", exact: true }).click();
+  await expect(page).toHaveURL(/\?variante=4x2$/);
+  await expect(page.getByTestId("roll-diagram")).toHaveAttribute(
+    "aria-label",
+    "Rollo de etiquetas de 4 × 2 in",
+  );
+});
