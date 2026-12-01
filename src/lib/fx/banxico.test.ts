@@ -36,6 +36,11 @@ describe("getUsdMxnRate", () => {
     ];
     expect(url).toBe(BANXICO_FIX_URL);
     expect(new Headers(init.headers).get("Bmx-Token")).toBe("token-123");
+    expect(
+      (init as RequestInit & { next?: { revalidate?: number } }).next
+        ?.revalidate,
+    ).toBe(43200);
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("falls back without a token and does not call Banxico", async () => {
@@ -52,6 +57,12 @@ describe("getUsdMxnRate", () => {
     ["an unexpected shape", respond({ bmx: { series: [] } })],
     ["a non-numeric value", respond(banxicoBody("N/E"))],
     ["a non-positive value", respond(banxicoBody("0"))],
+    [
+      "a timeout",
+      vi.fn(async () => {
+        throw new DOMException("signal timed out", "TimeoutError");
+      }),
+    ],
     [
       "a network failure",
       vi.fn(async () => {

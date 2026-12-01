@@ -17,7 +17,7 @@ import {
   findChoice,
 } from "@/lib/configurator/options";
 import type { Quote } from "@/lib/configurator/pricing";
-import { IVA_RATE } from "@/lib/configurator/pricing-config";
+import { FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
 import type { LabelConfig } from "@/lib/configurator/types";
 import { formatLength } from "@/lib/configurator/units";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -63,10 +63,11 @@ export function PriceSummary({
     ["Subtotal", quote.subtotal],
     [`IVA (${Math.round(IVA_RATE * 100)}%)`, quote.iva],
   ];
+  const quoted = `Cotizamos a ${mxn.format(fx.mxnPerUsd * (1 + FX_BUFFER))} MXN/USD (incluye ${Math.round(FX_BUFFER * 100)}% de margen cambiario).`;
   const fxNote =
     fx.source === "banxico"
-      ? `Tipo de cambio: ${mxn.format(fx.mxnPerUsd)} MXN/USD (Banxico FIX${fx.date ? `, ${fx.date}` : ""}).`
-      : `Tipo de cambio de referencia: ${mxn.format(fx.mxnPerUsd)} MXN/USD.`;
+      ? `Tipo de cambio Banxico FIX: ${mxn.format(fx.mxnPerUsd)}${fx.date ? ` (${fx.date})` : ""}. ${quoted}`
+      : `Tipo de cambio de referencia: ${mxn.format(fx.mxnPerUsd)}. ${quoted}`;
 
   return (
     <div

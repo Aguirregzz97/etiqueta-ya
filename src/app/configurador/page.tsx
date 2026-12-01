@@ -10,7 +10,9 @@ export const metadata: Metadata = {
     "Sube tu diseño, elige material, acabado, forma y tamaño, y ve tu etiqueta al instante.",
 };
 
-export const revalidate = 43200;
+// Rendered per request: the only cache is the fetch in `getUsdMxnRate`, so a
+// Banxico failure is retried on the next request instead of being pinned.
+export const dynamic = "force-dynamic";
 
 export default async function ConfiguradorPage() {
   const fx = await getUsdMxnRate();
