@@ -4,13 +4,14 @@ import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
+import { SHEET_IN, type SheetLayout } from "@/lib/configurator/sheet-layout";
 import { labelSurface } from "@/lib/configurator/label-surface";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { ChoiceGroup } from "./choice-group";
 import { renderLabelTexture } from "./label-texture";
 
-type SceneId = "bottle" | "roll";
+type SceneId = "bottle" | "sheet";
 
 const BOTTLE = { color: "#8a4b1f", transmission: 0.6 };
 
@@ -74,44 +75,37 @@ function BottleScene({ config, texture }: SceneProps) {
   );
 }
 
-function RollScene({ config, texture }: SceneProps) {
-  const gap = 0.125;
-  const rollR = 2.2;
-  const coreR = 1.5;
-  const rollWidth = config.widthIn + 0.25;
-  const stripLength = 3 * (config.heightIn + gap);
-  const scale = 5.8 / Math.max(rollWidth, rollR * 2 + stripLength);
+function SheetScene({
+  config,
+  texture,
+  layout,
+}: SceneProps & { layout: SheetLayout }) {
+  const landscape = layout.orientation === "landscape";
+  const sheetW = landscape ? SHEET_IN.height : SHEET_IN.width;
+  const sheetH = landscape ? SHEET_IN.width : SHEET_IN.height;
+  const ox = (sheetW - layout.area.width) / 2;
+  const oy = (sheetH - layout.area.height) / 2;
+  const scale = 5.2 / Math.max(sheetW, sheetH);
 
   return (
-    <group scale={scale} position={[0, 1.3, -2.4]} rotation={[0.5, -0.4, 0]}>
-      <mesh rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[rollR, rollR, rollWidth, 64]} />
-        <meshStandardMaterial color="#f4f1e8" roughness={0.8} />
-      </mesh>
-      <mesh rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[coreR, coreR, rollWidth + 0.02, 48]} />
-        <meshStandardMaterial color="#a07a4f" roughness={0.9} />
-      </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -rollR, stripLength / 2]}
-      >
-        <planeGeometry args={[rollWidth, stripLength]} />
+    <group scale={scale} rotation={[-0.9, 0, 0]}>
+      <mesh>
+        <planeGeometry args={[sheetW, sheetH]} />
         <meshStandardMaterial
-          color="#f4f1e8"
-          roughness={0.8}
+          color="#f7f6f2"
+          roughness={0.9}
           side={THREE.DoubleSide}
         />
       </mesh>
-      {[0, 1, 2].map((i) => (
+      {layout.placements.map((p, i) => (
         <mesh
           key={i}
-          rotation={[-Math.PI / 2, 0, 0]}
           position={[
-            0,
-            -rollR + 0.01,
-            gap / 2 + config.heightIn / 2 + i * (config.heightIn + gap),
+            ox + p.x + p.w / 2 - sheetW / 2,
+            sheetH / 2 - (oy + p.y + p.h / 2),
+            0.01,
           ]}
+          rotation={[0, 0, p.rotated ? -Math.PI / 2 : 0]}
         >
           <planeGeometry args={[config.widthIn, config.heightIn]} />
           <LabelMaterial config={config} texture={texture} />
@@ -124,9 +118,10 @@ function RollScene({ config, texture }: SceneProps) {
 interface Preview3DProps {
   config: LabelConfig;
   asset: DesignAsset | null;
+  layout: SheetLayout;
 }
 
-export default function Preview3D({ config, asset }: Preview3DProps) {
+export default function Preview3D({ config, asset, layout }: Preview3DProps) {
   const [scene, setScene] = useState<SceneId>("bottle");
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
   const [failed, setFailed] = useState(false);
@@ -158,7 +153,7 @@ export default function Preview3D({ config, asset }: Preview3DProps) {
         title="Ver como"
         options={[
           { id: "bottle" as const, label: "Botella" },
-          { id: "roll" as const, label: "Rollo" },
+          { id: "sheet" as const, label: "Planilla" },
         ]}
         value={scene}
         onChange={setScene}
@@ -200,7 +195,7 @@ export default function Preview3D({ config, asset }: Preview3DProps) {
               scene === "bottle" ? (
                 <BottleScene config={config} texture={texture} />
               ) : (
-                <RollScene config={config} texture={texture} />
+                <SheetScene config={config} texture={texture} layout={layout} />
               )
             ) : null}
             <OrbitControls

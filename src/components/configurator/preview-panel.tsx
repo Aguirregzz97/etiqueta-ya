@@ -130,7 +130,9 @@ export function PreviewPanel({
               Arrastra para girar. Usa la rueda o pellizca para acercar.
             </DialogDescription>
           </DialogHeader>
-          {open3d ? <Preview3D config={config} asset={state.asset} /> : null}
+          {open3d ? (
+            <Preview3D config={config} asset={state.asset} layout={layout} />
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>
