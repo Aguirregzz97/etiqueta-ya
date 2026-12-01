@@ -158,7 +158,7 @@ export const PRODUCTS: readonly Product[] = [
     brandNote: "Marca de terceros",
     externalLink: {
       label: "Descargar demo",
-      href: "https://ctetiquetas.com",
+      href: "https://dinlabel.com",
     },
   },
 ];
