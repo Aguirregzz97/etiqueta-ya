@@ -25,7 +25,9 @@ const upload = (
   file: Parameters<ReturnType<Page["getByTestId"]>["setInputFiles"]>[0],
 ) => page.getByTestId("file-input").setInputFiles(file);
 
-test("configure a label from upload to demo checkout", async ({ page }) => {
+test("configure a label from upload to add-to-cart button", async ({
+  page,
+}) => {
   await openConfigurator(page);
   await expect(page.getByTestId("preview-stage")).toBeVisible();
 
@@ -54,8 +56,9 @@ test("configure a label from upload to demo checkout", async ({ page }) => {
   await labelsInput.press("Enter");
   await expect(total).not.toHaveText(previous ?? "");
 
-  await page.getByRole("button", { name: "Pagar" }).click();
-  await expect(page.getByText("Pedido de demostración")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Agregar al carrito" }),
+  ).toBeEnabled();
 });
 
 test("default state quotes whole sheets in pesos", async ({ page }) => {
@@ -65,6 +68,18 @@ test("default state quotes whole sheets in pesos", async ({ page }) => {
   );
   // The rate depends on Banxico (dev) or the fallback (CI), so check the shape only.
   await expect(visibleTotal(page)).toHaveText(/^\$\d{1,3}(,\d{3})*\.\d{2}$/);
+});
+
+test("the sample design can't be added to the cart", async ({ page }) => {
+  await openConfigurator(page);
+  await page.getByRole("button", { name: "Agregar al carrito" }).click();
+  // Both price summaries render the feedback; only one is visible per width.
+  await expect(
+    page
+      .getByText("Sube tu diseño para agregarlo al carrito.")
+      .filter({ visible: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("cart-count")).toHaveCount(0);
 });
 
 test("small orders snap up to the 40-sheet minimum", async ({ page }) => {
@@ -279,7 +294,9 @@ test.describe("on a phone", () => {
     await pill.click();
     await expect(visibleTotal(page)).toBeInViewport();
     await expect(pill).toHaveAttribute("data-visible", "false");
-    await expect(page.getByRole("button", { name: "Pagar" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Agregar al carrito" }),
+    ).toBeVisible();
   });
 });
 

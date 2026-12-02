@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { quoteOrder } from "@/lib/configurator/pricing";
 import { configuratorReducer, initialState } from "@/lib/configurator/state";
 import { checkFile } from "@/lib/design-file/check-file";
@@ -13,6 +20,7 @@ function revoke(asset: DesignAsset | null) {
 
 export function useConfigurator(mxnPerUsd: number) {
   const [state, dispatch] = useReducer(configuratorReducer, initialState);
+  const [file, setFile] = useState<File | null>(null);
   const assetRef = useRef<DesignAsset | null>(null);
 
   useEffect(() => {
@@ -46,6 +54,7 @@ export function useConfigurator(mxnPerUsd: number) {
       return;
     }
     dispatch({ type: "assetLoaded", asset });
+    setFile(file);
   }, []);
 
   const quote = useMemo(
@@ -53,5 +62,5 @@ export function useConfigurator(mxnPerUsd: number) {
     [state.config, mxnPerUsd],
   );
 
-  return { state, dispatch, uploadFile, quote };
+  return { state, dispatch, uploadFile, quote, file };
 }

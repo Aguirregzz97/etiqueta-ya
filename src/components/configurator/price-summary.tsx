@@ -1,28 +1,8 @@
 "use client";
 
 import { ArrowDownIcon } from "lucide-react";
-import { marginLabel } from "@/lib/configurator/margin";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  LAMINATES,
-  MATERIALS,
-  SHAPES,
-  findChoice,
-} from "@/lib/configurator/options";
 import type { Quote } from "@/lib/configurator/pricing";
-import { FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
-import type { LabelConfig } from "@/lib/configurator/types";
-import { formatLength } from "@/lib/configurator/units";
-import type { DesignAsset } from "@/lib/design-file/types";
-import type { ExchangeRate } from "@/lib/fx/banxico";
 import { cn } from "@/lib/utils";
 
 const mxn = new Intl.NumberFormat("es-MX", {
@@ -33,7 +13,11 @@ const count = (n: number) => n.toLocaleString("es-MX");
 
 interface PriceSummaryProps {
   quote: Quote;
-  onCheckout: () => void;
+  onAdd: () => void;
+  /** Shown on the button while adding (e.g. upload progress); disables it. */
+  busyLabel?: string | null;
+  /** Full-width line under the summary (add-to-cart feedback). */
+  footer?: React.ReactNode;
   /** "bar" sits under the desktop preview; "card" ends the form on phones. */
   variant: "bar" | "card";
   className?: string;
@@ -42,7 +26,9 @@ interface PriceSummaryProps {
 
 export function PriceSummary({
   quote,
-  onCheckout,
+  onAdd,
+  busyLabel,
+  footer,
   variant,
   className,
   ref,
@@ -51,7 +37,7 @@ export function PriceSummary({
     <div
       ref={ref}
       className={cn(
-        "flex items-center justify-between gap-4",
+        "flex flex-wrap items-center justify-between gap-4",
         variant === "bar" ? "bg-background px-5 py-4" : "rounded-xl border p-4",
         className,
       )}
@@ -69,9 +55,14 @@ export function PriceSummary({
             : "Tamaño fuera de la planilla"}
         </p>
       </div>
-      <Button size="lg" disabled={!quote.fits} onClick={onCheckout}>
-        Pagar
+      <Button
+        size="lg"
+        disabled={!quote.fits || Boolean(busyLabel)}
+        onClick={onAdd}
+      >
+        {busyLabel ?? "Agregar al carrito"}
       </Button>
+      {footer ? <div className="basis-full">{footer}</div> : null}
     </div>
   );
 }
@@ -109,83 +100,5 @@ export function PricePill({
       {quote.fits ? mxn.format(quote.total) : "—"}
       <ArrowDownIcon aria-hidden className="size-4" />
     </button>
-  );
-}
-
-interface OrderDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  config: LabelConfig;
-  asset: DesignAsset | null;
-  quote: Quote;
-  fx: ExchangeRate;
-}
-
-export function OrderDialog({
-  open,
-  onOpenChange,
-  config,
-  asset,
-  quote,
-  fx,
-}: OrderDialogProps) {
-  const rows: [string, string][] = [
-    ["Archivo", asset?.fileName ?? "Diseño de ejemplo"],
-    ["Material", findChoice(MATERIALS, config.material).label],
-    ["Laminado", findChoice(LAMINATES, config.laminate).label],
-    ["Forma", findChoice(SHAPES, config.shape).label],
-    [
-      "Tamaño",
-      `${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`,
-    ],
-    ["Margen", marginLabel(config.marginIn, config.unit)],
-    ["Etiquetas", count(quote.labelsDelivered)],
-    ["Planillas", `${count(quote.sheets)} (${quote.perSheet} por planilla)`],
-  ];
-  const breakdown: [string, number][] = [
-    ["Subtotal", quote.subtotal],
-    [`IVA (${Math.round(IVA_RATE * 100)}%)`, quote.iva],
-  ];
-  const quoted = `Cotizamos a ${mxn.format(fx.mxnPerUsd * (1 + FX_BUFFER))} MXN/USD (incluye ${Math.round(FX_BUFFER * 100)}% de margen cambiario).`;
-  const fxNote =
-    fx.source === "banxico"
-      ? `Tipo de cambio Banxico FIX: ${mxn.format(fx.mxnPerUsd)}${fx.date ? ` (${fx.date})` : ""}. ${quoted}`
-      : `Tipo de cambio de referencia: ${mxn.format(fx.mxnPerUsd)}. ${quoted}`;
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Resumen de tu pedido</DialogTitle>
-          <DialogDescription>
-            Pedido de demostración — todavía no se realiza ningún cobro.
-          </DialogDescription>
-        </DialogHeader>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          {rows.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="truncate text-right">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-3 text-sm">
-          {breakdown.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="text-right tabular-nums">{mxn.format(value)}</dd>
-            </div>
-          ))}
-          <dt className="font-semibold">Total</dt>
-          <dd className="text-right font-semibold tabular-nums">
-            {mxn.format(quote.total)}
-          </dd>
-        </dl>
-        <p className="text-muted-foreground text-xs">{fxNote}</p>
-        <DialogFooter>
-          <Button onClick={() => onOpenChange(false)}>Entendido</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

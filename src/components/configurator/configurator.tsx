@@ -2,10 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import {
+  AddFeedback,
+  type AddFeedbackState,
+} from "@/components/cart/add-feedback";
+import { useCart } from "@/components/cart/cart-provider";
+import { uploadDesign } from "@/lib/cart/design-upload";
+import type { DesignRef } from "@/lib/cart/kinds/digital-label";
 import type { ExchangeRate } from "@/lib/fx/banxico";
 import { OptionsPanel } from "./options-panel";
 import { PreviewPanel } from "./preview-panel";
-import { OrderDialog, PricePill, PriceSummary } from "./price-summary";
+import { PricePill, PriceSummary } from "./price-summary";
 import { useConfigurator } from "./use-configurator";
 
 // Loaded only when costs are shown, so customers' bundles never carry it.
@@ -26,8 +33,59 @@ export function Configurator({
   showCosts = false,
   intro,
 }: ConfiguratorProps) {
-  const { state, dispatch, uploadFile, quote } = useConfigurator(fx.mxnPerUsd);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const { state, dispatch, uploadFile, quote, file } = useConfigurator(
+    fx.mxnPerUsd,
+  );
+  const { add } = useCart();
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
+
+  const addToCart = async () => {
+    const asset = state.asset;
+    if (!asset || !file) {
+      setFeedback({
+        kind: "error",
+        message: "Sube tu diseño para agregarlo al carrito.",
+      });
+      return;
+    }
+    setFeedback({ kind: "idle" });
+    setBusyLabel("Subiendo diseño…");
+    try {
+      const pathname = await uploadDesign(file, asset.format, (pct) =>
+        setBusyLabel(`Subiendo diseño… ${Math.round(pct)}%`),
+      );
+      const design: DesignRef = {
+        pathname,
+        fileName: asset.fileName,
+        format: asset.format,
+        sizeBytes: file.size,
+        ...(asset.kind === "image"
+          ? {
+              widthPx: Math.round(asset.widthPx),
+              heightPx: Math.round(asset.heightPx),
+            }
+          : {}),
+      };
+      const result = await add({
+        kind: "digital-label",
+        config: { ...state.config, design },
+        quantity: 1,
+      });
+      setFeedback(
+        result.ok
+          ? { kind: "added" }
+          : { kind: "error", message: result.message },
+      );
+    } catch {
+      setFeedback({
+        kind: "error",
+        message: "No pudimos subir tu diseño. Intenta de nuevo.",
+      });
+    } finally {
+      setBusyLabel(null);
+    }
+  };
   const cardRef = useRef<HTMLDivElement>(null);
   // Start "in view" so the pill doesn't flash before the observer reports.
   const [cardInView, setCardInView] = useState(true);
@@ -45,8 +103,6 @@ export function Configurator({
     return () => observer.disconnect();
   }, []);
 
-  const openCheckout = () => setCheckoutOpen(true);
-
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:gap-8 lg:p-8">
       {intro ? <div className="lg:col-start-2">{intro}</div> : null}
@@ -61,7 +117,9 @@ export function Configurator({
           variant="bar"
           className="hidden border-t lg:flex"
           quote={quote}
-          onCheckout={openCheckout}
+          onAdd={() => void addToCart()}
+          busyLabel={busyLabel}
+          footer={<AddFeedback state={feedback} />}
         />
       </div>
       <div className="flex flex-col gap-4 lg:col-start-2">
@@ -76,7 +134,9 @@ export function Configurator({
           variant="card"
           className="lg:hidden"
           quote={quote}
-          onCheckout={openCheckout}
+          onAdd={() => void addToCart()}
+          busyLabel={busyLabel}
+          footer={<AddFeedback state={feedback} />}
         />
         {showCosts ? (
           <CostBreakdown config={state.config} quote={quote} fx={fx} />
@@ -92,14 +152,6 @@ export function Configurator({
             block: "center",
           })
         }
-      />
-      <OrderDialog
-        open={checkoutOpen}
-        onOpenChange={setCheckoutOpen}
-        config={state.config}
-        asset={state.asset}
-        quote={quote}
-        fx={fx}
       />
     </div>
   );
