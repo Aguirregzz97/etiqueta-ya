@@ -90,6 +90,19 @@ and accessed with **Drizzle** (`src/lib/db`, server-only; use `getDb()`).
 `DATABASE_URL_UNPOOLED` (direct, used by drizzle-kit for migrations) into
 `.env.local`.
 
+Neon branches per Vercel environment:
+
+| Vercel environment | Neon branch | How it's wired                                    |
+| ------------------ | ----------- | ------------------------------------------------- |
+| Production         | `main`      | Marketplace connection (production only)          |
+| Preview            | `staging`   | Project env vars set by hand from `neonctl`       |
+| Development        | `staging`   | Same; `vercel env pull` puts them in `.env.local` |
+
+So `pnpm db:migrate` locally migrates **staging**. Production migrations need
+the production `DATABASE_URL_UNPOOLED` explicitly. Reset staging to a fresh
+copy of production with
+`npx neonctl branches reset staging --parent --project-id $NEON_PROJECT_ID`.
+
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
 ## Development workflow
