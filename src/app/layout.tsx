@@ -43,8 +43,12 @@ export default function RootLayout({
           <SiteHeader />
           <div className="flex flex-1 flex-col">{children}</div>
           <SiteFooter />
-          {/* Dev-only palette switcher; compiled out of production builds. */}
-          {process.env.NODE_ENV === "development" ? <ThemeLab /> : null}
+          {/* Palette switcher for `pnpm dev` and Vercel preview deploys (so the
+              owner can compare themes from a link); never on production. */}
+          {process.env.NODE_ENV === "development" ||
+          process.env.VERCEL_ENV === "preview" ? (
+            <ThemeLab />
+          ) : null}
         </ThemeProvider>
       </body>
     </html>

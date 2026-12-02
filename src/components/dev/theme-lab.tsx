@@ -1,9 +1,9 @@
 "use client";
 
-// Dev-only palette switcher (rendered by the root layout only under
-// `pnpm dev`). Recolours the real site so the owner can compare candidate
-// themes on actual pages. Delete together with theme-palettes.ts once a
-// palette is chosen.
+// Palette switcher, rendered by the root layout only under `pnpm dev` and on
+// Vercel preview deploys (never production). Recolours the real site so the
+// owner can compare candidate themes on actual pages. Delete together with
+// theme-palettes.ts once a palette is chosen.
 
 import { MoonIcon, PaletteIcon, SunIcon, XIcon } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -133,7 +133,8 @@ export function ThemeLab() {
               ))}
             </div>
             <p className="text-muted-foreground text-xs">
-              Solo visible en desarrollo. Navega el sitio para comparar.
+              Solo visible en desarrollo y vistas previas. Navega el sitio para
+              comparar.
             </p>
           </div>
         ) : (
