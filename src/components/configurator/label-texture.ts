@@ -59,8 +59,7 @@ export async function renderLabelTexture(
       box.x + box.w,
       box.y + box.h,
     );
-    gradient.addColorStop(0, "#ff7a45");
-    gradient.addColorStop(1, "#ffc24b");
+    addBrandStops(gradient);
     ctx.fillStyle = gradient;
     ctx.fillRect(box.x, box.y, box.w, box.h);
     ctx.fillStyle = "#fff";
@@ -80,4 +79,21 @@ export async function renderLabelTexture(
   ctx.restore();
 
   return canvas;
+}
+
+/** The sample label's gradient, in the site's current brand colours. */
+function addBrandStops(gradient: CanvasGradient) {
+  const css = getComputedStyle(document.documentElement);
+  const stops: [number, string, string][] = [
+    [0, css.getPropertyValue("--brand").trim(), "#ff7a45"],
+    [1, css.getPropertyValue("--brand-2").trim(), "#ffc24b"],
+  ];
+  for (const [offset, color, fallback] of stops) {
+    try {
+      gradient.addColorStop(offset, color || fallback);
+    } catch {
+      // Older canvases can't parse oklch(); keep the original orange.
+      gradient.addColorStop(offset, fallback);
+    }
+  }
 }

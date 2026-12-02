@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { marginLabel } from "@/lib/configurator/margin";
 import {
   LAMINATES,
   MATERIALS,
@@ -11,18 +13,43 @@ import type {
   ConfiguratorAction,
   ConfiguratorState,
 } from "@/lib/configurator/state";
+import { formatLength } from "@/lib/configurator/units";
 import { ChoiceGroup } from "./choice-group";
 import { FileDrop } from "./file-drop";
 import { MarginPicker } from "./margin-picker";
 import { QuantityInput } from "./quantity-input";
 import { SizePicker } from "./size-picker";
-import { StepCard } from "./step-card";
+import { StepCard, type StepStatus } from "./step-card";
 
 interface OptionsPanelProps {
   state: ConfiguratorState;
   dispatch: React.Dispatch<ConfiguratorAction>;
   onFile: (file: File) => void;
   quote: Quote;
+}
+
+const STEPS = [1, 2, 3, 4] as const;
+type Step = (typeof STEPS)[number];
+
+/** Briefly glows a step card; skipped under reduced motion. */
+function glow(el: HTMLElement): () => void {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return () => {};
+  }
+  // Web Animations sit above the card's CSS scroll-reveal animation, and
+  // React re-renders can't strip them mid-glow the way a class could be.
+  const brand =
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--brand")
+      .trim() || "#ff7a45";
+  const animation = el.animate(
+    [
+      { boxShadow: `0 0 0 0 color-mix(in oklch, ${brand} 45%, transparent)` },
+      { boxShadow: "0 0 0 16px transparent" },
+    ],
+    { duration: 1200, iterations: 2, easing: "ease-out" },
+  );
+  return () => animation.cancel();
 }
 
 export function OptionsPanel({
@@ -32,10 +59,59 @@ export function OptionsPanel({
   quote,
 }: OptionsPanelProps) {
   const { config } = state;
+  // Steps 2-4 always hold valid defaults, so "done" means the customer used
+  // the step, or used a later one (accepting the defaults above it).
+  const [touched, setTouched] = useState<ReadonlySet<Step>>(() => new Set());
+  const touch = (step: Step) =>
+    setTouched((prev) => (prev.has(step) ? prev : new Set(prev).add(step)));
+  const lastTouched = Math.max(0, ...touched);
+  const isDone = (step: Step) =>
+    step === 1 ? state.asset !== null : touched.has(step) || lastTouched > step;
+  const active = STEPS.find((step) => !isDone(step));
+  const status = (step: Step): StepStatus =>
+    isDone(step) ? "done" : step === active ? "active" : "idle";
+  // A step counts as used only when something changes: an option button is
+  // pressed or a field's value is edited (not just focused or clicked into).
+  const interactions = (step: Step) => ({
+    onClickCapture: (e: React.MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest("button")) {
+        touch(step);
+      }
+    },
+    onChangeCapture: () => touch(step),
+  });
+
+  // After a new design loads, bring step 2 into view and glow it.
+  const step2Ref = useRef<HTMLElement>(null);
+  const lastAsset = useRef(state.asset);
+  useEffect(() => {
+    const previous = lastAsset.current;
+    lastAsset.current = state.asset;
+    const el = step2Ref.current;
+    if (!state.asset || state.asset === previous || !el) return;
+    const { top, bottom } = el.getBoundingClientRect();
+    const headerBottom =
+      document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+    if (top < headerBottom || bottom > window.innerHeight) {
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      el.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+    return glow(el);
+  }, [state.asset]);
+
+  const margin =
+    config.marginIn > 0
+      ? ` · margen ${marginLabel(config.marginIn, config.unit)}`
+      : "";
 
   return (
     <div className="space-y-4">
-      <StepCard step={1} title="Tu diseño">
+      <StepCard step={1} title="Tu diseño" status={status(1)}>
         <FileDrop
           asset={state.asset}
           fileError={state.fileError}
@@ -46,7 +122,14 @@ export function OptionsPanel({
           onFile={onFile}
         />
       </StepCard>
-      <StepCard step={2} title="Material y acabado">
+      <StepCard
+        ref={step2Ref}
+        step={2}
+        title="Material y acabado"
+        status={status(2)}
+        summary={`${findChoice(MATERIALS, config.material).label} · ${findChoice(LAMINATES, config.laminate).label}`}
+        {...interactions(2)}
+      >
         <ChoiceGroup
           title="Material"
           options={MATERIALS}
@@ -62,7 +145,13 @@ export function OptionsPanel({
           onChange={(laminate) => dispatch({ type: "setLaminate", laminate })}
         />
       </StepCard>
-      <StepCard step={3} title="Forma y tamaño">
+      <StepCard
+        step={3}
+        title="Forma y tamaño"
+        status={status(3)}
+        summary={`${findChoice(SHAPES, config.shape).label} · ${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}${margin}`}
+        {...interactions(3)}
+      >
         <ChoiceGroup
           title="Forma"
           options={SHAPES}
@@ -73,7 +162,17 @@ export function OptionsPanel({
         <SizePicker config={config} dispatch={dispatch} />
         <MarginPicker config={config} dispatch={dispatch} />
       </StepCard>
-      <StepCard step={4} title="Cantidad">
+      <StepCard
+        step={4}
+        title="Cantidad"
+        status={status(4)}
+        summary={
+          quote.fits
+            ? `${quote.labelsDelivered.toLocaleString("es-MX")} etiquetas`
+            : undefined
+        }
+        {...interactions(4)}
+      >
         <QuantityInput
           key={`${config.labels}-${quote.perSheet}`}
           requested={config.labels}

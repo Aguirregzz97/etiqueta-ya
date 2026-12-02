@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeLab } from "@/components/dev/theme-lab";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -42,6 +43,8 @@ export default function RootLayout({
           <SiteHeader />
           <div className="flex flex-1 flex-col">{children}</div>
           <SiteFooter />
+          {/* Dev-only palette switcher; compiled out of production builds. */}
+          {process.env.NODE_ENV === "development" ? <ThemeLab /> : null}
         </ThemeProvider>
       </body>
     </html>

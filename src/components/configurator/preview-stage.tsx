@@ -70,8 +70,8 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
           <stop offset="0.58" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <linearGradient id={id("sample")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff7a45" />
-          <stop offset="1" stopColor="#ffc24b" />
+          <stop offset="0" style={{ stopColor: "var(--brand)" }} />
+          <stop offset="1" style={{ stopColor: "var(--brand-2)" }} />
         </linearGradient>
         <filter id={id("material")}>
           <feColorMatrix type="saturate" values={String(look.saturation)} />

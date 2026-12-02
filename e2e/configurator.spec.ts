@@ -35,7 +35,9 @@ test("configure a label from upload to demo checkout", async ({ page }) => {
     mimeType: "application/pdf",
     buffer: makePdf(288, 432),
   });
-  await expect(page.getByText("diseno.pdf")).toBeVisible();
+  await expect(
+    page.getByTestId("file-card").getByText("diseno.pdf"),
+  ).toBeVisible();
   await expect(page.getByLabel("Ancho (in)")).toHaveValue("4");
   await expect(page.getByLabel("Alto (in)")).toHaveValue("6");
 
@@ -193,7 +195,9 @@ test("multi-page PDF shows the page-count notice", async ({ page }) => {
     mimeType: "application/pdf",
     buffer: makePdf(288, 432, 3),
   });
-  await expect(page.getByText("multi.pdf")).toBeVisible();
+  await expect(
+    page.getByTestId("file-card").getByText("multi.pdf"),
+  ).toBeVisible();
   await expect(
     page.getByText("Tu PDF tiene varias páginas; usamos la primera."),
   ).toBeVisible();
@@ -202,7 +206,9 @@ test("multi-page PDF shows the page-count notice", async ({ page }) => {
 test("PNG upload renders in the preview", async ({ page }) => {
   await openConfigurator(page);
   await upload(page, png());
-  await expect(page.getByText("logo.png")).toBeVisible();
+  await expect(
+    page.getByTestId("file-card").getByText("logo.png"),
+  ).toBeVisible();
   await expect(
     page.getByTestId("preview-stage").locator('image[href^="blob:"]'),
   ).toHaveCount(1);
@@ -216,7 +222,7 @@ test("non-PDF-compatible .ai shows the fallback message", async ({ page }) => {
     buffer: Buffer.from(Array.from({ length: 256 }, (_, i) => (i * 37) % 256)),
   });
   await expect(
-    page.getByText("Archivo: arte.ai", { exact: true }),
+    page.getByTestId("file-card").getByText("arte.ai", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("No pudimos mostrar tu archivo AI.", { exact: false }),
@@ -244,7 +250,9 @@ test("replacing an upload revokes the previous object URL", async ({
   const firstUrl = await image.getAttribute("href");
 
   await upload(page, { ...png(), name: "second.png" });
-  await expect(page.getByText("second.png")).toBeVisible();
+  await expect(
+    page.getByTestId("file-card").getByText("second.png"),
+  ).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(
@@ -273,4 +281,55 @@ test.describe("on a phone", () => {
     await expect(pill).toHaveAttribute("data-visible", "false");
     await expect(page.getByRole("button", { name: "Pagar" })).toBeVisible();
   });
+});
+
+test("steps show progress: done after use, the next one is active", async ({
+  page,
+}) => {
+  await openConfigurator(page);
+  const step = (n: number) => page.locator(`section[data-step="${n}"]`);
+  await expect(step(1)).toHaveAttribute("data-status", "active");
+  await expect(step(2)).toHaveAttribute("data-status", "idle");
+
+  await upload(page, png());
+  await expect(page.getByTestId("file-card")).toContainText("logo.png");
+  await expect(step(1)).toHaveAttribute("data-status", "done");
+  await expect(step(2)).toHaveAttribute("data-status", "active");
+  await expect(step(2)).toBeInViewport();
+  // The handoff glow runs on step 2 (a Web Animation on box-shadow).
+  expect(
+    await step(2).evaluate((el) =>
+      el
+        .getAnimations()
+        .some(
+          (a) =>
+            a.playState === "running" &&
+            a.effect instanceof KeyframeEffect &&
+            a.effect.getKeyframes().some((k) => "boxShadow" in k),
+        ),
+    ),
+  ).toBe(true);
+
+  await page.getByRole("button", { name: "BOPP blanco", exact: true }).click();
+  await expect(step(2)).toHaveAttribute("data-status", "done");
+  await expect(step(2)).toContainText("BOPP blanco · Sin laminar");
+  await expect(step(3)).toHaveAttribute("data-status", "active");
+
+  // Using a later step accepts the defaults of the ones before it.
+  await step(4).getByRole("button").first().click();
+  await expect(step(3)).toHaveAttribute("data-status", "done");
+  await expect(step(4)).toHaveAttribute("data-status", "done");
+});
+
+test("focusing a field without changing it does not finish a step", async ({
+  page,
+}) => {
+  await openConfigurator(page);
+  const step = (n: number) => page.locator(`section[data-step="${n}"]`);
+  await page.getByLabel("¿Cuántas etiquetas necesitas?").click();
+  await expect(step(2)).toHaveAttribute("data-status", "idle");
+  await expect(step(4)).not.toHaveAttribute("data-status", "done");
+  await page.getByLabel("¿Cuántas etiquetas necesitas?").fill("5000");
+  await expect(step(4)).toHaveAttribute("data-status", "done");
+  await expect(step(2)).toHaveAttribute("data-status", "done");
 });
