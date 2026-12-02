@@ -1,0 +1,193 @@
+import { describe, expect, it } from "vitest";
+import { PRODUCTS } from "@/lib/catalog/products";
+import { LAMINATES, MATERIALS, SHAPES } from "@/lib/configurator/options";
+import { quoteOrder } from "@/lib/configurator/pricing";
+import {
+  describeItem,
+  isSameLine,
+  parseItem,
+  parseItems,
+  parseNewItem,
+  priceItem,
+} from "./index";
+
+const sheet = {
+  kind: "catalog",
+  config: { slug: "hojas-laser", variantId: PRODUCTS[0].variants[0].id },
+} as const;
+
+const labelConfig = {
+  material: "bopp-white",
+  laminate: "matte",
+  shape: "rounded",
+  widthIn: 3,
+  heightIn: 2,
+  marginIn: 0.0625,
+  unit: "in",
+  labels: 1008,
+  design: {
+    pathname: "designs/logo-cafe-AbC123.pdf",
+    fileName: "logo-café.pdf",
+    format: "pdf",
+    sizeBytes: 12345,
+  },
+} as const;
+const label = { kind: "digital-label", config: labelConfig } as const;
+
+const item = (over: Record<string, unknown> = {}) => ({
+  id: "a1",
+  quantity: 1,
+  addedAt: "2026-12-02T00:00:00.000Z",
+  ...sheet,
+  ...over,
+});
+
+describe("catalog kind", () => {
+  it("accepts every product variant", () => {
+    for (const product of PRODUCTS) {
+      for (const variant of product.variants) {
+        expect(
+          parseNewItem({
+            kind: "catalog",
+            config: { slug: product.slug, variantId: variant.id },
+            quantity: 1,
+          }),
+        ).not.toBeNull();
+      }
+    }
+  });
+
+  it("rejects unknown products and variants", () => {
+    expect(
+      parseNewItem({
+        kind: "catalog",
+        config: { slug: "nope", variantId: "x" },
+        quantity: 1,
+      }),
+    ).toBeNull();
+    expect(
+      parseNewItem({
+        kind: "catalog",
+        config: { slug: "hojas-laser", variantId: "nope" },
+        quantity: 1,
+      }),
+    ).toBeNull();
+  });
+
+  it("describes the product, variant and selling unit with a link", () => {
+    const product = PRODUCTS[0];
+    const variant = product.variants[0];
+    expect(describeItem(sheet)).toEqual({
+      title: product.name,
+      details: [variant.label, variant.sellingUnit],
+      href: `/${product.slug}?${product.variantParam}=${variant.id}`,
+    });
+  });
+
+  it("prices from the catalog (null while unpriced)", () => {
+    expect(priceItem(sheet, { mxnPerUsd: 20 })).toBe(
+      PRODUCTS[0].variants[0].priceMxn,
+    );
+  });
+
+  it("shares a line only for the same variant", () => {
+    expect(isSameLine(sheet, sheet)).toBe(true);
+    const other = {
+      kind: "catalog",
+      config: { slug: "hojas-laser", variantId: PRODUCTS[0].variants[1].id },
+    } as const;
+    expect(isSameLine(sheet, other)).toBe(false);
+    expect(isSameLine(sheet, label)).toBe(false);
+  });
+});
+
+describe("digital-label kind", () => {
+  it("accepts every material, laminate and shape", () => {
+    for (const m of MATERIALS)
+      for (const l of LAMINATES)
+        for (const s of SHAPES)
+          expect(
+            parseNewItem({
+              kind: "digital-label",
+              config: {
+                ...labelConfig,
+                material: m.id,
+                laminate: l.id,
+                shape: s.id,
+              },
+              quantity: 1,
+            }),
+          ).not.toBeNull();
+  });
+
+  it("rejects designs outside designs/ or with unknown formats", () => {
+    const bad = (design: Record<string, unknown>) =>
+      parseNewItem({
+        kind: "digital-label",
+        config: {
+          ...labelConfig,
+          design: { ...labelConfig.design, ...design },
+        },
+        quantity: 1,
+      });
+    expect(bad({ pathname: "other/x.pdf" })).toBeNull();
+    expect(bad({ format: "exe" })).toBeNull();
+    expect(bad({ sizeBytes: 51 * 1024 * 1024 })).toBeNull();
+  });
+
+  it("rejects sizes and counts outside the configurator's limits", () => {
+    const bad = (over: Record<string, unknown>) =>
+      parseNewItem({
+        kind: "digital-label",
+        config: { ...labelConfig, ...over },
+        quantity: 1,
+      });
+    expect(bad({ widthIn: 0.1 })).toBeNull();
+    expect(bad({ labels: 0 })).toBeNull();
+    expect(bad({ labels: 1.5 })).toBeNull();
+  });
+
+  it("prices with the configurator's quote", () => {
+    expect(priceItem(label, { mxnPerUsd: 20 })).toBe(
+      quoteOrder(labelConfig, 20).total,
+    );
+  });
+
+  it("describes options, size, count and file", () => {
+    const d = describeItem(label);
+    expect(d.title).toBe("Etiquetas digitales personalizadas");
+    expect(d.href).toBe("/etiquetas-digitales");
+    expect(d.details.join(" | ")).toContain("1,008 etiquetas");
+    expect(d.details.join(" | ")).toContain("logo-café.pdf");
+  });
+
+  it("never shares a line", () => {
+    expect(isSameLine(label, label)).toBe(false);
+  });
+});
+
+describe("parseItem / parseItems", () => {
+  it("keeps valid items and drops invalid ones", () => {
+    expect(parseItem(item())).toEqual(item());
+    expect(parseItem(item({ kind: "unknown" }))).toBeNull();
+    expect(parseItem(item({ quantity: 0 }))).toBeNull();
+    expect(parseItem(item({ quantity: 1000 }))).toBeNull();
+    expect(parseItem(item({ config: { slug: "x" } }))).toBeNull();
+    expect(
+      parseItems([item(), "junk", item({ id: "a2" })]).map((i) => i.id),
+    ).toEqual(["a1", "a2"]);
+    expect(parseItems("junk")).toEqual([]);
+  });
+
+  it("keeps at most 50 lines", () => {
+    const many = Array.from({ length: 60 }, (_, i) => item({ id: `i${i}` }));
+    expect(parseItems(many)).toHaveLength(50);
+  });
+
+  it("strips unknown config fields", () => {
+    const parsed = parseItem(
+      item({ config: { ...sheet.config, priceMxn: 1 } }),
+    );
+    expect(parsed?.config).toEqual(sheet.config);
+  });
+});

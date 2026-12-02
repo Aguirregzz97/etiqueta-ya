@@ -1,0 +1,47 @@
+// Cart item shape shared by the browser (guest cart in localStorage), the
+// server (cart_item rows) and, later, orders and saved designs. An item
+// stores what the customer chose, never a price: prices are computed from
+// `config` whenever the cart is shown.
+import type { z } from "zod";
+
+export const ITEM_KINDS = ["catalog", "digital-label"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+export const MAX_LINES = 50;
+export const MAX_QUANTITY = 999;
+
+export interface CartItem<C = unknown> {
+  id: string;
+  kind: ItemKind;
+  config: C;
+  quantity: number;
+  /** ISO timestamp. */
+  addedAt: string;
+}
+
+export interface NewCartItem<C = unknown> {
+  kind: ItemKind;
+  config: C;
+  quantity: number;
+}
+
+export interface PriceContext {
+  mxnPerUsd: number;
+}
+
+export interface LineDescription {
+  title: string;
+  details: string[];
+  /** Where the customer can see or change the product. */
+  href?: string;
+}
+
+/** One product type. Method syntax keeps modules assignable to KindModule<unknown>. */
+export interface KindModule<C> {
+  schema: z.ZodType<C>;
+  describe(config: C): LineDescription;
+  /** Unit price in MXN with IVA, or null for "Precio por confirmar". */
+  price(config: C, ctx: PriceContext): number | null;
+  /** Whether adding `b` should raise the quantity of the existing line `a`. */
+  sameLine(a: C, b: C): boolean;
+}

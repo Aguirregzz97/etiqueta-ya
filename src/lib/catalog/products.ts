@@ -7,8 +7,14 @@ import {
   type LaserFormatId,
 } from "@/lib/laser/formats";
 
-export type ProductSlug =
-  "hojas-laser" | "rollos-termicos" | "impresoras" | "software";
+export const PRODUCT_SLUGS = [
+  "hojas-laser",
+  "rollos-termicos",
+  "impresoras",
+  "software",
+] as const;
+
+export type ProductSlug = (typeof PRODUCT_SLUGS)[number];
 
 export type ProductArtKind = "sheet" | "roll" | "printer" | "software";
 
