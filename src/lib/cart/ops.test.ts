@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import { PRODUCTS } from "@/lib/catalog/products";
+import {
+  addLine,
+  cartCount,
+  cartTotals,
+  clampQuantity,
+  diffLines,
+  mergeLines,
+  removeLine,
+  setLineQuantity,
+  type LineMaker,
+} from "./ops";
+import type { CartItem, NewCartItem } from "./types";
+
+function maker(): LineMaker {
+  let n = 0;
+  return { id: () => `new${++n}`, now: () => "2026-12-02T00:00:00.000Z" };
+}
+
+const variants = PRODUCTS[0].variants;
+const sheet = (variant = 0, quantity = 1): NewCartItem => ({
+  kind: "catalog",
+  config: { slug: "hojas-laser", variantId: variants[variant].id },
+  quantity,
+});
+const label = (): NewCartItem => ({
+  kind: "digital-label",
+  config: {
+    material: "satin-gloss",
+    laminate: "none",
+    shape: "rounded",
+    widthIn: 3,
+    heightIn: 2,
+    marginIn: 0,
+    unit: "in",
+    labels: 1008,
+    design: {
+      pathname: "designs/a.pdf",
+      fileName: "a.pdf",
+      format: "pdf",
+      sizeBytes: 10,
+    },
+  },
+  quantity: 1,
+});
+const line = (id: string, input: NewCartItem): CartItem => ({
+  ...input,
+  id,
+  addedAt: "2026-12-01T00:00:00.000Z",
+});
+
+describe("clampQuantity", () => {
+  it("rounds and keeps 1–999", () => {
+    expect(clampQuantity(0)).toBe(1);
+    expect(clampQuantity(2.6)).toBe(3);
+    expect(clampQuantity(5000)).toBe(999);
+    expect(clampQuantity(Number.NaN)).toBe(1);
+  });
+});
+
+describe("addLine", () => {
+  it("appends a new line", () => {
+    const r = addLine([], sheet(), maker());
+    expect(r).toEqual({
+      ok: true,
+      lineId: "new1",
+      items: [line("new1", sheet())].map((i) => ({
+        ...i,
+        addedAt: "2026-12-02T00:00:00.000Z",
+      })),
+    });
+  });
+
+  it("adds to the quantity of the same catalog variant, capped at 999", () => {
+    const items = [line("a", sheet(0, 998))];
+    const r = addLine(items, sheet(0, 5), maker());
+    expect(r.ok && r.items).toEqual([{ ...items[0], quantity: 999 }]);
+    expect(r.ok && r.lineId).toBe("a");
+  });
+
+  it("keeps different variants and every label on separate lines", () => {
+    let items: CartItem[] = [];
+    const make = maker();
+    for (const input of [sheet(0), sheet(1), label(), label()]) {
+      const r = addLine(items, input, make);
+      if (!r.ok) throw new Error("unexpected");
+      items = r.items;
+    }
+    expect(items).toHaveLength(4);
+  });
+
+  it("refuses a 51st line", () => {
+    const items = Array.from({ length: 50 }, (_, i) => line(`l${i}`, label()));
+    expect(addLine(items, label(), maker())).toEqual({
+      ok: false,
+      error: "full",
+    });
+    // Raising an existing line still works when full.
+    const full = [...items.slice(1), line("s", sheet())];
+    expect(addLine(full, sheet(), maker()).ok).toBe(true);
+  });
+});
+
+describe("setLineQuantity / removeLine", () => {
+  const items = [line("a", sheet()), line("b", label())];
+  it("sets a clamped quantity on one line", () => {
+    expect(setLineQuantity(items, "a", 1200).map((i) => i.quantity)).toEqual([
+      999, 1,
+    ]);
+    expect(setLineQuantity(items, "missing", 3)).toEqual(items);
+  });
+  it("removes one line", () => {
+    expect(removeLine(items, "a").map((i) => i.id)).toEqual(["b"]);
+  });
+});
+
+describe("mergeLines", () => {
+  it("adds guest lines into the account cart with the same-line rule", () => {
+    const base = [line("acc", sheet(0, 2))];
+    const incoming = [line("g1", sheet(0, 3)), line("g2", label())];
+    const r = mergeLines(base, incoming, maker());
+    expect(r.dropped).toBe(0);
+    expect(r.items.map((i) => [i.id, i.quantity])).toEqual([
+      ["acc", 5],
+      ["new1", 1],
+    ]);
+  });
+
+  it("drops what doesn't fit in 50 lines", () => {
+    const base = Array.from({ length: 49 }, (_, i) => line(`b${i}`, label()));
+    const r = mergeLines(
+      base,
+      [line("g1", label()), line("g2", label())],
+      maker(),
+    );
+    expect(r.items).toHaveLength(50);
+    expect(r.dropped).toBe(1);
+  });
+});
+
+describe("diffLines", () => {
+  it("lists inserts, quantity updates and deletes", () => {
+    const before = [line("a", sheet()), line("b", label())];
+    const after = [{ ...before[0], quantity: 4 }, line("c", sheet(1))];
+    expect(diffLines(before, after)).toEqual({
+      inserts: [after[1]],
+      updates: [{ id: "a", quantity: 4 }],
+      deletes: ["b"],
+    });
+  });
+});
+
+describe("cartCount / cartTotals", () => {
+  it("counts quantities", () => {
+    expect(cartCount([line("a", sheet(0, 2)), line("b", label())])).toBe(3);
+  });
+
+  it("totals priced lines and counts unpriced ones", () => {
+    const items = [line("a", sheet(0, 2)), line("b", label())];
+    const totals = cartTotals(items, { mxnPerUsd: 20 });
+    expect(totals.lines[0].unitPrice).toBeNull(); // catalog prices are unset
+    expect(totals.lines[0].lineTotal).toBeNull();
+    expect(totals.unpricedCount).toBe(1);
+    expect(totals.lines[1].lineTotal).toBe(totals.lines[1].unitPrice);
+    expect(totals.subtotal).toBe(totals.lines[1].lineTotal);
+    expect(totals.lines[1].description.title).toBe(
+      "Etiquetas digitales personalizadas",
+    );
+  });
+});
