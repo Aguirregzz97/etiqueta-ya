@@ -27,3 +27,13 @@ test.describe("on a phone", () => {
     ).toBeVisible();
   });
 });
+
+test("signed out, /cuenta sends you home with a sign-in prompt", async ({
+  page,
+}) => {
+  await page.goto("/cuenta");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId("auth-notice")).toContainText(
+    "Inicia sesión para ver tu cuenta.",
+  );
+});
