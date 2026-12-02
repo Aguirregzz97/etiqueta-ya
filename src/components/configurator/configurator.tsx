@@ -6,7 +6,8 @@ import {
   AddFeedback,
   type AddFeedbackState,
 } from "@/components/cart/add-feedback";
-import { useCart } from "@/components/cart/cart-provider";
+import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
+import { MAX_LINES } from "@/lib/cart/types";
 import { uploadDesign } from "@/lib/cart/design-upload";
 import type { DesignRef } from "@/lib/cart/kinds/digital-label";
 import type { ExchangeRate } from "@/lib/fx/banxico";
@@ -36,7 +37,7 @@ export function Configurator({
   const { state, dispatch, uploadFile, quote, file } = useConfigurator(
     fx.mxnPerUsd,
   );
-  const { add } = useCart();
+  const { add, items, status } = useCart();
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
 
@@ -46,6 +47,15 @@ export function Configurator({
       setFeedback({
         kind: "error",
         message: "Sube tu diseño para agregarlo al carrito.",
+      });
+      return;
+    }
+    // Check the add can succeed before uploading, so no blob is orphaned.
+    if (status !== "ready" || items.length >= MAX_LINES) {
+      setFeedback({
+        kind: "error",
+        message:
+          status !== "ready" ? CART_MESSAGES.loading : CART_MESSAGES.full,
       });
       return;
     }
@@ -119,6 +129,7 @@ export function Configurator({
           quote={quote}
           onAdd={() => void addToCart()}
           busyLabel={busyLabel}
+          disabled={status === "loading"}
           footer={<AddFeedback state={feedback} />}
         />
       </div>
@@ -136,6 +147,7 @@ export function Configurator({
           quote={quote}
           onAdd={() => void addToCart()}
           busyLabel={busyLabel}
+          disabled={status === "loading"}
           footer={<AddFeedback state={feedback} />}
         />
         {showCosts ? (

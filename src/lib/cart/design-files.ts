@@ -25,6 +25,7 @@ export function designPathname(fileName: string): string {
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^\w.-]+/g, "-")
     .replace(/-+/g, "-")
+    .replace(/\.{2,}/g, ".")
     .slice(-MAX_NAME);
   return `${PREFIX}${safe || "diseno"}`;
 }

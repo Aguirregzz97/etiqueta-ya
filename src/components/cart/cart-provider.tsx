@@ -55,7 +55,7 @@ interface CartContextValue {
   remove(id: string): Promise<CartOpResult>;
 }
 
-const MESSAGES: Record<CartError | "loading", string> = {
+export const CART_MESSAGES: Record<CartError | "loading", string> = {
   full: `Tu carrito ya tiene ${MAX_LINES} productos. Quita alguno para agregar más.`,
   invalid: "No pudimos agregar este producto.",
   unauthorized: "Tu sesión terminó. Vuelve a iniciar sesión.",
@@ -120,6 +120,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
   // Queued operations (add/set/remove) that haven't finished yet.
   const pendingRef = useRef(0);
+  // Last items the server confirmed; what a failed change rolls back to.
+  const confirmedRef = useRef<CartItem[]>([]);
 
   const commitAccount = useCallback((next: AccountCart) => {
     accountRef.current = next;
@@ -145,10 +147,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // Clear even if this effect was cancelled: the server already has them.
       if (result.ok && local.length > 0) clearGuestCart();
       if (cancelled) return;
+      confirmedRef.current = result.ok ? result.items : [];
       commitAccount(
         result.ok
           ? { userId, items: result.items, loadError: null }
-          : { userId, items: [], loadError: MESSAGES[result.error] },
+          : { userId, items: [], loadError: CART_MESSAGES[result.error] },
       );
     });
     return () => {
@@ -156,11 +159,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
   }, [userId, enqueue, commitAccount]);
 
-  const mode: "loading" | "guest" | "account" = isPending
-    ? "loading"
-    : userId
-      ? "account"
-      : "guest";
+  // Better Auth sets isPending again on every refetch (tab refocus) while a
+  // guest's data is null, so latch the first resolution instead of following
+  // isPending. State set during render (guarded) is the pattern React lint
+  // accepts here; a ref can't be read during render.
+  const [sessionKnown, setSessionKnown] = useState(false);
+  if (!isPending && !sessionKnown) setSessionKnown(true);
+  const mode: "loading" | "guest" | "account" = userId
+    ? "account"
+    : sessionKnown || !isPending
+      ? "guest"
+      : "loading";
   const ready =
     (mode === "guest" && hydrated) ||
     (mode === "account" && accountCart !== null);
@@ -182,7 +191,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     ): Promise<CartOpResult> => {
       const current = accountRef.current;
       if (!userId || !current || current.userId !== userId)
-        return Promise.resolve({ ok: false, message: MESSAGES.loading });
+        return Promise.resolve({ ok: false, message: CART_MESSAGES.loading });
       commitAccount({
         userId,
         items: transform(current.items),
@@ -194,7 +203,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         // On failure, reconcile with the server instead of restoring a snapshot.
         const settled = result.ok ? result : await call(getCart);
         pendingRef.current--;
+        if (settled.ok) confirmedRef.current = settled.items;
         const latest = accountRef.current;
+        if (
+          !settled.ok &&
+          pendingRef.current === 0 &&
+          latest?.userId === userId
+        ) {
+          // Neither the change nor a refresh worked: roll back.
+          commitAccount({ ...latest, items: confirmedRef.current });
+        }
         if (
           settled.ok &&
           pendingRef.current === 0 &&
@@ -204,7 +222,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
         return result.ok
           ? { ok: true }
-          : { ok: false, message: MESSAGES[result.error] };
+          : { ok: false, message: CART_MESSAGES[result.error] };
       });
     },
     [userId, enqueue, commitAccount],
@@ -212,19 +230,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const add = useCallback(
     async (input: NewCartItem): Promise<CartOpResult> => {
-      if (!ready) return { ok: false, message: MESSAGES.loading };
+      if (!ready) return { ok: false, message: CART_MESSAGES.loading };
       if (mode === "guest") {
         const result = addLine(
           parseStoredCart(readGuestCartRaw()),
           input,
           make,
         );
-        if (!result.ok) return { ok: false, message: MESSAGES[result.error] };
+        if (!result.ok)
+          return { ok: false, message: CART_MESSAGES[result.error] };
         writeGuestCart(result.items);
         return { ok: true };
       }
       const check = addLine(accountRef.current?.items ?? [], input, make);
-      if (!check.ok) return { ok: false, message: MESSAGES[check.error] };
+      if (!check.ok) return { ok: false, message: CART_MESSAGES[check.error] };
       return runAccount(
         (items) => {
           const r = addLine(items, input, make);
@@ -238,7 +257,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const setQuantity = useCallback(
     async (id: string, quantity: number): Promise<CartOpResult> => {
-      if (!ready) return { ok: false, message: MESSAGES.loading };
+      if (!ready) return { ok: false, message: CART_MESSAGES.loading };
       if (mode === "guest") {
         writeGuestCart(
           setLineQuantity(parseStoredCart(readGuestCartRaw()), id, quantity),
@@ -255,7 +274,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const remove = useCallback(
     async (id: string): Promise<CartOpResult> => {
-      if (!ready) return { ok: false, message: MESSAGES.loading };
+      if (!ready) return { ok: false, message: CART_MESSAGES.loading };
       if (mode === "guest") {
         writeGuestCart(removeLine(parseStoredCart(readGuestCartRaw()), id));
         return { ok: true };

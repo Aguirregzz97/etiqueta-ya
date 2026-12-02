@@ -64,7 +64,7 @@ export function ProductPage({
     setSelectedId(findVariant(product, variantId).id);
   }
   const variant = findVariant(product, selectedId);
-  const { add } = useCart();
+  const { add, status } = useCart();
   const [adding, setAdding] = useState(false);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
 
@@ -159,7 +159,7 @@ export function ProductPage({
           <Button
             size="lg"
             className="w-full"
-            disabled={adding}
+            disabled={adding || status === "loading"}
             onClick={() => void addToCart()}
           >
             Agregar al carrito

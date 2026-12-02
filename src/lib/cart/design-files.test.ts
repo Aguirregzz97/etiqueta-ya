@@ -12,6 +12,12 @@ describe("designPathname", () => {
     );
     expect(designPathname("diseño.png")).toBe("designs/diseno.png");
   });
+  it("collapses dot runs so the route accepts the name", () => {
+    expect(designPathname("logo final..pdf")).toBe("designs/logo-final.pdf");
+    const path = designPathname("a...b....pdf");
+    expect(path).toBe("designs/a.b.pdf");
+    expect(isDesignPathname(designPathname("logo final..pdf"))).toBe(true);
+  });
   it("keeps the extension of very long names", () => {
     const path = designPathname(`${"a".repeat(300)}.svg`);
     expect(path.endsWith(".svg")).toBe(true);
