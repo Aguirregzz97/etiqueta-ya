@@ -30,6 +30,19 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # Fails if src/lib/db/schema.ts changed without `pnpm db:generate`.
+      - name: Check database migrations are up to date
+        # A schema change that looks like a rename makes drizzle-kit prompt;
+        # with no input it fails instead of waiting.
+        timeout-minutes: 5
+        run: |
+          pnpm db:generate < /dev/null
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            git status --porcelain drizzle
+            echo "::error::Schema changed without a migration. Run 'pnpm db:generate' and commit drizzle/."
+            exit 1
+          fi
+
       - name: Check formatting
         run: pnpm format:check
 

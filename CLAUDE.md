@@ -76,6 +76,7 @@ pnpm test:e2e      # playwright end-to-end tests (e2e/)
 pnpm db:check      # verify the database connection
 pnpm db:generate   # generate a migration from src/lib/db/schema.ts into drizzle/
 pnpm db:migrate    # apply pending migrations
+pnpm db:migrate:deploy  # production deploys only: runs after `next build` (vercel.ts)
 pnpm db:studio     # browse the database in Drizzle Studio
 ```
 
@@ -98,9 +99,19 @@ Neon branches per Vercel environment:
 | Preview            | `staging`   | Project env vars set by hand from `neonctl`       |
 | Development        | `staging`   | Same; `vercel env pull` puts them in `.env.local` |
 
-So `pnpm db:migrate` locally migrates **staging**. Production migrations need
-the production `DATABASE_URL_UNPOOLED` explicitly. Reset staging to a fresh
-copy of production with
+So `pnpm db:migrate` locally migrates **staging**. Production is migrated
+automatically: `vercel.ts` makes the Vercel build run `pnpm db:migrate:deploy`
+(production only) after a successful `next build` and before the deploy goes
+live, so a failed migration fails the deploy.
+Workflow: edit `src/lib/db/schema.ts` → `pnpm db:generate` → review the SQL →
+`pnpm db:migrate` (staging) → commit schema + `drizzle/` together. CI fails if
+the schema changed without a generated migration. Keep migrations compatible
+with the code already live (add first; drop or rename in a later deploy).
+An Instant Rollback reuses an old build and never reverts the schema, which is
+another reason migrations must stay backward-compatible. Migrations aren't
+locked: fine while the Hobby plan runs one build at a time; add a
+`pg_advisory_lock` before allowing concurrent production builds.
+Reset staging to a fresh copy of production with
 `npx neonctl branches reset staging --parent --project-id $NEON_PROJECT_ID`.
 
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
@@ -202,6 +213,7 @@ src/lib/site.ts     # navigation groups and contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)
 drizzle/            # generated SQL migrations (commit them)
-scripts/            # one-off Node scripts (db-check.mts)
-.github/workflows/  # CI: install → lint → typecheck → format:check → unit tests → build → e2e
+scripts/            # Node scripts: db-check.mts, migrate-deploy.mts (runs on every production deploy)
+vercel.ts           # Vercel config: build command (build, then migrate production)
+.github/workflows/  # CI: install → lint → typecheck → migration check → format:check → unit tests → build → e2e
 ```
