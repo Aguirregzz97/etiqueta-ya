@@ -14,6 +14,10 @@ import type {
   ConfiguratorAction,
   ConfiguratorState,
 } from "@/lib/configurator/state";
+import {
+  DEFAULT_CONTAINER,
+  type Container,
+} from "@/lib/configurator/containers";
 import type { SheetLayout } from "@/lib/configurator/sheet-layout";
 import { cn } from "@/lib/utils";
 import { PreviewStage } from "./preview-stage";
@@ -46,6 +50,8 @@ export function PreviewPanel({
 }: PreviewPanelProps) {
   const { config } = state;
   const [open3d, setOpen3d] = useState(false);
+  // Kept here so the chosen container survives closing the 3D dialog.
+  const [container, setContainer] = useState<Container>(DEFAULT_CONTAINER);
   const [mode, setMode] = useState<"label" | "sheet">("label");
   const webgl = useSyncExternalStore(
     noopSubscribe,
@@ -134,7 +140,12 @@ export function PreviewPanel({
             </DialogDescription>
           </DialogHeader>
           {open3d ? (
-            <Preview3D config={config} asset={state.asset} layout={layout} />
+            <Preview3D
+              config={config}
+              asset={state.asset}
+              container={container}
+              onContainerChange={setContainer}
+            />
           ) : null}
         </DialogContent>
       </Dialog>
