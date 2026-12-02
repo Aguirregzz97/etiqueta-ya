@@ -19,6 +19,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:deploy": "node scripts/migrate-deploy.mts",
     "db:studio": "drizzle-kit studio",
+    "auth:set-role": "node --env-file-if-exists=.env.local scripts/set-role.mts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
