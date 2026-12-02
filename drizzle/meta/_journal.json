@@ -15,6 +15,13 @@
       "when": 1796244355418,
       "tag": "0001_glamorous_robin_chapel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796252950666,
+      "tag": "0002_cloudy_onslaught",
+      "breakpoints": true
     }
   ]
 }

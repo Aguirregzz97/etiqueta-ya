@@ -5,3 +5,6 @@
 // `npx -y auth@1.7.25 generate` (see scripts/auth-cli.config.ts); regenerate
 // rather than hand-edit when auth options change.
 export * from "./auth-schema";
+
+// Signed-in carts (src/lib/cart).
+export * from "./cart-schema";
