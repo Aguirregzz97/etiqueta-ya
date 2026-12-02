@@ -261,3 +261,61 @@
     transform: none !important;
   }
 }
+
+/* ---- Theme toggle: sun ↔ moon (see components/mode-toggle.tsx) ----
+   Resting state comes from the .dark class; the keyframes only run once the
+   button has been clicked ([data-animate]). Each keyframe animates *from* the
+   other state, so swapping the animation name on .dark replays it. */
+.theme-icon-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0);
+}
+.dark .theme-icon-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0);
+}
+.dark .theme-icon-moon {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes theme-icon-hide {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes theme-icon-show-sun {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0);
+  }
+}
+@keyframes theme-icon-show-moon {
+  from {
+    opacity: 0;
+    transform: rotate(90deg) scale(0);
+  }
+}
+
+[data-animate] > .theme-icon-sun {
+  animation: theme-icon-show-sun 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[data-animate] > .theme-icon-moon {
+  animation: theme-icon-hide 250ms ease-in;
+}
+.dark [data-animate] > .theme-icon-sun {
+  animation: theme-icon-hide 250ms ease-in;
+}
+.dark [data-animate] > .theme-icon-moon {
+  animation: theme-icon-show-moon 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-animate] > .theme-icon-sun,
+  [data-animate] > .theme-icon-moon,
+  .dark [data-animate] > .theme-icon-sun,
+  .dark [data-animate] > .theme-icon-moon {
+    animation: none;
+  }
+}
