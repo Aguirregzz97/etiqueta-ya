@@ -72,15 +72,9 @@ function palette(
   };
 }
 
+// Grouped by family: warm (A–C), blue (D–F), green (G–H), red (I–K), then
+// the shipped theme for comparison.
 export const PALETTES: readonly Palette[] = [
-  {
-    id: "actual",
-    name: "Actual",
-    description: "Lo que hay hoy: grises neutros, acento naranja.",
-    swatch: ["oklch(0.72 0.18 42)", "oklch(0.145 0 0)"],
-    light: {},
-    dark: {},
-  },
   palette(
     {
       id: "calido",
@@ -104,8 +98,52 @@ export const PALETTES: readonly Palette[] = [
   ),
   palette(
     {
+      id: "terracota",
+      name: "B · Terracota",
+      description:
+        "Barro cocido con grises arena. Más sobrio y artesanal que el coral.",
+      swatch: ["oklch(0.6 0.14 38)", "oklch(0.25 0.02 60)"],
+    },
+    neutrals(70, 0.014),
+    {
+      primary: "oklch(0.3 0.03 50)",
+      ring: "oklch(0.66 0.1 38)",
+      brand: "oklch(0.6 0.14 38)",
+      "brand-2": "oklch(0.8 0.08 75)",
+      "brand-ink": "oklch(0.5 0.13 36)",
+    },
+    {
+      ring: "oklch(0.62 0.11 38)",
+      brand: "oklch(0.68 0.13 40)",
+      "brand-2": "oklch(0.8 0.08 75)",
+      "brand-ink": "oklch(0.76 0.11 42)",
+    },
+  ),
+  palette(
+    {
+      id: "miel",
+      name: "C · Miel",
+      description: "Ámbar dorado con grises cálidos. Luminoso y amigable.",
+      swatch: ["oklch(0.72 0.15 65)", "oklch(0.24 0.02 60)"],
+    },
+    neutrals(65, 0.01),
+    {
+      ring: "oklch(0.74 0.12 65)",
+      brand: "oklch(0.7 0.15 62)",
+      "brand-2": "oklch(0.86 0.12 95)",
+      "brand-ink": "oklch(0.5 0.12 55)",
+    },
+    {
+      ring: "oklch(0.66 0.12 65)",
+      brand: "oklch(0.76 0.15 68)",
+      "brand-2": "oklch(0.86 0.11 95)",
+      "brand-ink": "oklch(0.8 0.13 70)",
+    },
+  ),
+  palette(
+    {
       id: "confianza",
-      name: "B · Confianza",
+      name: "D · Confianza",
       description: "Azul índigo con grises fríos (slate). Botones en azul.",
       swatch: ["oklch(0.55 0.2 265)", "oklch(0.24 0.03 260)"],
     },
@@ -129,8 +167,85 @@ export const PALETTES: readonly Palette[] = [
   ),
   palette(
     {
+      id: "marino",
+      name: "E1 · Marino + cielo",
+      description:
+        "Botones azul marino con acento azul cielo. Sobrio y profesional.",
+      swatch: ["oklch(0.62 0.15 245)", "oklch(0.32 0.09 262)"],
+    },
+    neutrals(255, 0.012),
+    {
+      primary: "oklch(0.32 0.09 262)",
+      "primary-foreground": "oklch(0.99 0 0)",
+      ring: "oklch(0.55 0.12 262)",
+      brand: "oklch(0.62 0.15 245)",
+      "brand-2": "oklch(0.82 0.1 215)",
+      "brand-ink": "oklch(0.47 0.14 250)",
+    },
+    {
+      primary: "oklch(0.72 0.12 255)",
+      "primary-foreground": "oklch(0.18 0.03 262)",
+      ring: "oklch(0.6 0.12 255)",
+      brand: "oklch(0.7 0.13 240)",
+      "brand-2": "oklch(0.82 0.09 215)",
+      "brand-ink": "oklch(0.8 0.1 235)",
+    },
+  ),
+  palette(
+    {
+      id: "marino-oro",
+      name: "E2 · Marino + oro",
+      description:
+        "Botones azul marino con acento dorado suave. Elegante y clásico.",
+      swatch: ["oklch(0.74 0.11 82)", "oklch(0.32 0.09 262)"],
+    },
+    neutrals(255, 0.012),
+    {
+      primary: "oklch(0.32 0.09 262)",
+      "primary-foreground": "oklch(0.99 0 0)",
+      ring: "oklch(0.55 0.12 262)",
+      brand: "oklch(0.72 0.11 80)",
+      "brand-2": "oklch(0.86 0.08 90)",
+      "brand-ink": "oklch(0.5 0.09 75)",
+    },
+    {
+      primary: "oklch(0.72 0.12 255)",
+      "primary-foreground": "oklch(0.18 0.03 262)",
+      ring: "oklch(0.6 0.12 255)",
+      brand: "oklch(0.8 0.11 85)",
+      "brand-2": "oklch(0.86 0.07 95)",
+      "brand-ink": "oklch(0.84 0.1 88)",
+    },
+  ),
+  palette(
+    {
+      id: "petroleo",
+      name: "F · Petróleo",
+      description: "Azul verdoso (teal) con grises fríos. Técnico y tranquilo.",
+      swatch: ["oklch(0.56 0.1 205)", "oklch(0.24 0.02 220)"],
+    },
+    neutrals(220, 0.012),
+    {
+      primary: "oklch(0.45 0.09 210)",
+      "primary-foreground": "oklch(0.99 0 0)",
+      ring: "oklch(0.6 0.09 205)",
+      brand: "oklch(0.58 0.11 200)",
+      "brand-2": "oklch(0.82 0.11 170)",
+      "brand-ink": "oklch(0.47 0.09 205)",
+    },
+    {
+      primary: "oklch(0.72 0.1 200)",
+      "primary-foreground": "oklch(0.18 0.02 215)",
+      ring: "oklch(0.6 0.09 200)",
+      brand: "oklch(0.7 0.11 198)",
+      "brand-2": "oklch(0.82 0.1 170)",
+      "brand-ink": "oklch(0.8 0.1 195)",
+    },
+  ),
+  palette(
+    {
       id: "fresco",
-      name: "C · Fresco",
+      name: "G · Fresco",
       description: "Verde esmeralda con grises neutros (zinc).",
       swatch: ["oklch(0.62 0.15 160)", "oklch(0.24 0.01 170)"],
     },
@@ -150,26 +265,112 @@ export const PALETTES: readonly Palette[] = [
   ),
   palette(
     {
-      id: "imprenta",
-      name: "D · Imprenta",
-      description: "Magenta y cian, guiño a las tintas CMYK.",
-      swatch: ["oklch(0.6 0.24 350)", "oklch(0.24 0.01 330)"],
+      id: "bosque",
+      name: "H · Bosque",
+      description:
+        "Botones verde bosque sobre grises arena. Natural, ideal para productos artesanales.",
+      swatch: ["oklch(0.58 0.13 150)", "oklch(0.33 0.06 155)"],
     },
-    neutrals(330, 0.006),
+    neutrals(85, 0.012),
     {
-      ring: "oklch(0.62 0.18 350)",
-      brand: "oklch(0.6 0.24 350)",
-      "brand-2": "oklch(0.78 0.13 215)",
-      "brand-ink": "oklch(0.5 0.22 350)",
+      primary: "oklch(0.36 0.07 155)",
+      "primary-foreground": "oklch(0.99 0 0)",
+      ring: "oklch(0.58 0.1 150)",
+      brand: "oklch(0.58 0.13 150)",
+      "brand-2": "oklch(0.84 0.12 100)",
+      "brand-ink": "oklch(0.45 0.11 150)",
     },
     {
-      ring: "oklch(0.62 0.18 350)",
-      brand: "oklch(0.7 0.2 350)",
-      "brand-2": "oklch(0.8 0.12 215)",
-      "brand-ink": "oklch(0.78 0.16 350)",
+      primary: "oklch(0.74 0.12 150)",
+      "primary-foreground": "oklch(0.18 0.03 155)",
+      ring: "oklch(0.6 0.1 150)",
+      brand: "oklch(0.7 0.13 150)",
+      "brand-2": "oklch(0.84 0.11 100)",
+      "brand-ink": "oklch(0.78 0.12 150)",
     },
   ),
+  palette(
+    {
+      id: "carmin",
+      name: "I · Carmín",
+      description: "Rojo carmín con grises cálidos. Intenso pero elegante.",
+      swatch: ["oklch(0.56 0.2 22)", "oklch(0.25 0.015 40)"],
+    },
+    neutrals(40, 0.008),
+    {
+      ring: "oklch(0.62 0.15 22)",
+      brand: "oklch(0.56 0.2 22)",
+      "brand-2": "oklch(0.8 0.1 40)",
+      "brand-ink": "oklch(0.5 0.19 22)",
+    },
+    {
+      ring: "oklch(0.6 0.15 22)",
+      brand: "oklch(0.66 0.19 22)",
+      "brand-2": "oklch(0.8 0.09 40)",
+      "brand-ink": "oklch(0.76 0.14 22)",
+    },
+  ),
+  palette(
+    {
+      id: "borgona",
+      name: "J · Borgoña",
+      description:
+        "Botones color vino con acento rosado y grises arena. Cálido y premium.",
+      swatch: ["oklch(0.62 0.14 10)", "oklch(0.36 0.11 12)"],
+    },
+    neutrals(60, 0.012),
+    {
+      primary: "oklch(0.36 0.11 12)",
+      "primary-foreground": "oklch(0.99 0 0)",
+      ring: "oklch(0.55 0.12 12)",
+      brand: "oklch(0.6 0.15 10)",
+      "brand-2": "oklch(0.84 0.07 20)",
+      "brand-ink": "oklch(0.46 0.14 12)",
+    },
+    {
+      primary: "oklch(0.74 0.11 12)",
+      "primary-foreground": "oklch(0.18 0.03 12)",
+      ring: "oklch(0.6 0.11 12)",
+      brand: "oklch(0.7 0.13 12)",
+      "brand-2": "oklch(0.84 0.06 20)",
+      "brand-ink": "oklch(0.8 0.1 12)",
+    },
+  ),
+  palette(
+    {
+      id: "senal",
+      name: "K · Señal",
+      description:
+        "Rojo vivo con botones grafito y grises neutros (zinc). Directo y moderno.",
+      swatch: ["oklch(0.6 0.22 28)", "oklch(0.25 0.005 260)"],
+    },
+    neutrals(260, 0.004),
+    {
+      primary: "oklch(0.25 0.005 260)",
+      ring: "oklch(0.64 0.16 28)",
+      brand: "oklch(0.6 0.22 28)",
+      "brand-2": "oklch(0.8 0.12 55)",
+      "brand-ink": "oklch(0.52 0.2 27)",
+    },
+    {
+      ring: "oklch(0.62 0.16 28)",
+      brand: "oklch(0.67 0.2 28)",
+      "brand-2": "oklch(0.8 0.11 55)",
+      "brand-ink": "oklch(0.76 0.15 30)",
+    },
+  ),
+  {
+    id: "actual",
+    name: "Tema actual (sin paleta)",
+    description: "El tema que hoy ve el sitio publicado, para comparar.",
+    swatch: ["oklch(0.72 0.18 42)", "oklch(0.145 0 0)"],
+    light: {},
+    dark: {},
+  },
 ];
+
+/** The shipped theme: no overrides, so <html> carries no data-palette. */
+export const BASELINE_ID = "actual";
 
 const decls = (tokens: Tokens) =>
   Object.entries(tokens)
@@ -178,7 +379,7 @@ const decls = (tokens: Tokens) =>
 
 /** CSS for every palette, scoped to <html data-palette="…">. */
 export function paletteCss(): string {
-  return PALETTES.filter((p) => Object.keys(p.light).length > 0)
+  return PALETTES.filter((p) => p.id !== BASELINE_ID)
     .map(
       (p) =>
         `html[data-palette="${p.id}"]:not(.dark) { ${decls(p.light)} }\n` +

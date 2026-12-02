@@ -9,17 +9,18 @@ import { MoonIcon, PaletteIcon, SunIcon, XIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
-import { PALETTES, paletteCss } from "./theme-palettes";
+import { BASELINE_ID, PALETTES, paletteCss } from "./theme-palettes";
 
 const STORAGE_KEY = "theme-lab-palette";
+const DEFAULT_PALETTE = PALETTES[0].id;
 const noopSubscribe = () => () => {};
 
 function readStored(): string {
   try {
     const id = window.localStorage.getItem(STORAGE_KEY);
-    return PALETTES.some((p) => p.id === id) ? (id as string) : "actual";
+    return PALETTES.some((p) => p.id === id) ? (id as string) : DEFAULT_PALETTE;
   } catch {
-    return "actual";
+    return DEFAULT_PALETTE;
   }
 }
 
@@ -31,7 +32,7 @@ export function ThemeLab() {
   );
   const [open, setOpen] = useState(false);
   const [paletteId, setPaletteId] = useState(() =>
-    typeof window === "undefined" ? "actual" : readStored(),
+    typeof window === "undefined" ? DEFAULT_PALETTE : readStored(),
   );
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -39,7 +40,7 @@ export function ThemeLab() {
   useEffect(() => {
     if (navigator.webdriver) return; // keep e2e runs on the real theme
     const root = document.documentElement;
-    if (paletteId === "actual") delete root.dataset.palette;
+    if (paletteId === BASELINE_ID) delete root.dataset.palette;
     else root.dataset.palette = paletteId;
     try {
       window.localStorage.setItem(STORAGE_KEY, paletteId);
