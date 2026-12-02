@@ -4,6 +4,11 @@ import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
 import { useState } from "react";
+import {
+  AddFeedback,
+  type AddFeedbackState,
+} from "@/components/cart/add-feedback";
+import { useCart } from "@/components/cart/cart-provider";
 import { ChoiceGroup } from "@/components/configurator/choice-group";
 import { ProductArt } from "@/components/site/product-art";
 import { RollDiagram } from "@/components/site/roll-diagram";
@@ -59,8 +64,27 @@ export function ProductPage({
     setSelectedId(findVariant(product, variantId).id);
   }
   const variant = findVariant(product, selectedId);
+  const { add } = useCart();
+  const [adding, setAdding] = useState(false);
+  const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
+
+  const addToCart = async () => {
+    setAdding(true);
+    const result = await add({
+      kind: "catalog",
+      config: { slug: product.slug, variantId: variant.id },
+      quantity: 1,
+    });
+    setAdding(false);
+    setFeedback(
+      result.ok
+        ? { kind: "added" }
+        : { kind: "error", message: result.message },
+    );
+  };
 
   const select = (id: string) => {
+    setFeedback({ kind: "idle" });
     setSelectedId(id);
     // Keep any other query params (e.g. utm_*); change only the variant.
     const params = new URLSearchParams(window.location.search);
@@ -132,9 +156,15 @@ export function ProductPage({
               {variant.priceMxn !== null ? " · IVA incluido" : ""}
             </p>
           </div>
-          <Button size="lg" className="w-full" disabled>
-            Agregar al carrito · Próximamente
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={adding}
+            onClick={() => void addToCart()}
+          >
+            Agregar al carrito
           </Button>
+          <AddFeedback state={feedback} />
         </div>
 
         <section className="space-y-3">

@@ -78,7 +78,9 @@ for (const [path, name] of [
   ["/impresoras", "Impresoras térmicas"],
   ["/software", "DinLabel"],
 ] as const) {
-  test(`${path}: price placeholder and disabled cart`, async ({ page }) => {
+  test(`${path}: price placeholder and enabled add to cart`, async ({
+    page,
+  }) => {
     await page.goto(path);
     await expect(
       page.getByRole("heading", { level: 1, name, exact: true }),
@@ -87,8 +89,8 @@ for (const [path, name] of [
       "Precio por confirmar",
     );
     await expect(
-      page.getByRole("button", { name: "Agregar al carrito · Próximamente" }),
-    ).toBeDisabled();
+      page.getByRole("button", { name: "Agregar al carrito", exact: true }),
+    ).toBeEnabled();
   });
 }
 
