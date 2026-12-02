@@ -3,7 +3,7 @@
 import { LogInIcon, LogOutIcon, UserIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -41,6 +41,7 @@ function initials(name: string) {
 export function UserMenu() {
   const { data: session, isPending, error } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
 
   // Keep the slot's width stable while the session loads.
   if (isPending) return <div aria-hidden className="size-9" />;
@@ -104,7 +105,14 @@ export function UserMenu() {
         <DropdownMenuItem
           onClick={() =>
             void signOut({
-              fetchOptions: { onSuccess: () => router.refresh() },
+              fetchOptions: {
+                onSuccess: () => {
+                  // /cuenta would redirect to /?auth=required, which reads as
+                  // a nag right after a deliberate sign-out.
+                  if (pathname === "/cuenta") router.replace("/");
+                  else router.refresh();
+                },
+              },
             })
           }
         >

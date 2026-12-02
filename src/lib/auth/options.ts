@@ -25,11 +25,13 @@ export function createAuth(db: DrizzleDb, schema?: Record<string, unknown>) {
         prompt: "select_account",
       },
     },
+    // Encrypt the stored Google access/refresh/id tokens.
+    account: { encryptOAuthTokens: true },
     user: {
       additionalFields: {
         role: {
           type: "string",
-          required: false,
+          required: true,
           defaultValue: DEFAULT_ROLE,
           input: false,
         },

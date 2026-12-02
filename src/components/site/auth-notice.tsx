@@ -35,7 +35,7 @@ export function AuthNotice() {
     window.history.replaceState(
       window.history.state,
       "",
-      withoutAuthNotice(`${path}${search}${hash}`),
+      withoutAuthNotice(`${path}${search}${hash}`, found),
     );
   }, [pathname]);
 

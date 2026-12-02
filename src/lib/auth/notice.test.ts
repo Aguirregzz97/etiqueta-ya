@@ -26,4 +26,14 @@ describe("auth notice param", () => {
       "/hojas-laser?formato=6#specs",
     );
   });
+
+  it("also strips Better Auth's error code for the error notice", () => {
+    const href = "/hojas-laser?formato=6&error=access_denied&auth=error#specs";
+    expect(withoutAuthNotice(href, "error")).toBe(
+      "/hojas-laser?formato=6#specs",
+    );
+    expect(withoutAuthNotice(href)).toBe(
+      "/hojas-laser?formato=6&error=access_denied#specs",
+    );
+  });
 });

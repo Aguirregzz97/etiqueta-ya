@@ -23,8 +23,11 @@ export function readAuthNotice(search: string): AuthNotice | null {
   return NOTICES.find((notice) => notice === value) ?? null;
 }
 
-export function withoutAuthNotice(href: string): string {
+// Better Auth appends ?error=<code> to the error callback URL; drop it too
+// when the notice being cleared is the sign-in error.
+export function withoutAuthNotice(href: string, notice?: AuthNotice): string {
   const url = new URL(href, BASE);
   url.searchParams.delete(AUTH_NOTICE_PARAM);
+  if (notice === "error") url.searchParams.delete("error");
   return relative(url);
 }
