@@ -4,6 +4,7 @@ import { MenuIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { CartButton } from "@/components/cart/cart-button";
 import { ModeToggle } from "@/components/mode-toggle";
 import { UserMenu } from "@/components/site/user-menu";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,7 @@ export function SiteHeader() {
         </NavigationMenu>
 
         <div className="ml-auto flex items-center gap-2.5">
+          <CartButton />
           <UserMenu />
           <ModeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
