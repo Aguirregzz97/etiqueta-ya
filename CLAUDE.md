@@ -73,12 +73,22 @@ pnpm format:check  # prettier --check .
 npx tsc --noEmit   # type-check only (no dedicated package script)
 pnpm test          # vitest unit tests (src/**/*.test.ts)
 pnpm test:e2e      # playwright end-to-end tests (e2e/)
+pnpm db:check      # verify the database connection
+pnpm db:generate   # generate a migration from src/lib/db/schema.ts into drizzle/
+pnpm db:migrate    # apply pending migrations
+pnpm db:studio     # browse the database in Drizzle Studio
 ```
 
 `/etiquetas-digitales` converts USD costs to MXN with Banxico's FIX rate. Put
 `BANXICO_TOKEN=<token>` in `.env.local` (free token:
 https://www.banxico.org.mx/SieAPIRest/service/v1/token). Without it the page
 uses `FALLBACK_MXN_PER_USD` from `pricing-config.ts`.
+
+The database is **Neon Postgres**, provisioned through the Vercel Marketplace
+and accessed with **Drizzle** (`src/lib/db`, server-only; use `getDb()`).
+`vercel env pull` writes `DATABASE_URL` (pooled, used by the app) and
+`DATABASE_URL_UNPOOLED` (direct, used by drizzle-kit for migrations) into
+`.env.local`.
 
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
@@ -177,5 +187,8 @@ src/lib/laser/      # US Letter laser sheet formats (single source of label size
 src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar")
 src/lib/site.ts     # navigation groups and contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
+src/lib/db/         # Drizzle client (getDb) and schema (server-only)
+drizzle/            # generated SQL migrations (commit them)
+scripts/            # one-off Node scripts (db-check.mts)
 .github/workflows/  # CI: install → lint → typecheck → format:check → unit tests → build → e2e
 ```
