@@ -86,6 +86,15 @@ pnpm auth:set-role <email> <role>  # customer|staff|owner (DB that DATABASE_URL 
 https://www.banxico.org.mx/SieAPIRest/service/v1/token). Without it the page
 uses `FALLBACK_MXN_PER_USD` from `pricing-config.ts`.
 
+Design-file uploads go to a private **Vercel Blob** store. Production uses
+`ETIQUETA_YA_DESIGNS_READ_WRITE_TOKEN` (store `etiqueta-ya-designs`, read only
+when `VERCEL_ENV=production`); Preview and local dev use
+`ETIQUETA_YA_DESIGNS_STAGING_READ_WRITE_TOKEN` (store
+`etiqueta-ya-designs-staging`), which must be in `.env.local`. Both are
+connected to Production and Preview in Vercel. Vercel "Secret" variables can't
+be pulled with `vercel env pull`, so copy the staging token from the Blob
+store page in the dashboard.
+
 The database is **Neon Postgres**, provisioned through the Vercel Marketplace
 and accessed with **Drizzle** (`src/lib/db`, server-only; use `getDb()`).
 `vercel env pull` writes `DATABASE_URL` (pooled, used by the app) and
@@ -128,6 +137,25 @@ Env: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`,
 `etiqueta-ya.vercel.app` only, so Google sign-in doesn't work on preview
 URLs. `BETTER_AUTH_URL` is `https://etiqueta-ya.vercel.app`, so Google sign-in
 only works from that address (not per-deployment or `-git-` aliases).
+
+**Cart** (`src/lib/cart/`, `src/components/cart/`, `/carrito`). Guests keep
+their cart in localStorage under `etiquetaya:cart:v1`; signed-in customers
+keep it in the `cart_item` table (`src/lib/db/cart-schema.ts`, migration
+`drizzle/0002_*`). On sign-in a guest cart merges into the account through
+`mergeGuestCart` (`src/lib/cart/actions.ts`). `CartProvider` sends signed-in
+changes to the server one at a time through a queue.
+
+- Items are `{ id, kind, config, quantity, addedAt }`. Prices are never
+  stored: they're computed from `config` (catalog price, or the configurator
+  quote at the current exchange rate). Unpriced lines show "Precio por
+  confirmar". Limits: 50 lines, quantity 1–999.
+- Adding a product type: create `src/lib/cart/kinds/<kind>.ts` (schema,
+  describe, price, sameLine), add the kind to `ITEM_KINDS` in
+  `src/lib/cart/types.ts` and to `KINDS` in `src/lib/cart/kinds/index.ts`,
+  and add tests.
+- Design files upload from the browser to `designs/` in the private Blob
+  store via `/api/designs/upload`. Files are not cleaned up when never
+  ordered.
 
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
@@ -228,6 +256,10 @@ src/lib/site.ts     # navigation groups and contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)
 src/lib/auth/       # Better Auth config, server/client helpers, roles
+src/lib/cart/       # cart items, guest storage, server actions, item kinds (kinds/), design-file upload
+src/components/cart/  # header cart button, CartProvider, cart view
+src/app/carrito/    # cart page
+src/app/api/designs/upload/  # Vercel Blob client-upload token route for design files
 src/app/cuenta/     # account page (sign-in required)
 drizzle/            # generated SQL migrations (commit them)
 scripts/            # Node scripts: db-check.mts, migrate-deploy.mts (runs on every production deploy),
