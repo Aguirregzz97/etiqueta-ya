@@ -19,6 +19,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:deploy": "node scripts/migrate-deploy.mts",
     "db:studio": "drizzle-kit studio",
+    "auth:set-role": "node --env-file-if-exists=.env.local scripts/set-role.mts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -28,6 +29,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "better-auth": "1.7.25",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",

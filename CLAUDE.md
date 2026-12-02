@@ -78,6 +78,7 @@ pnpm db:generate   # generate a migration from src/lib/db/schema.ts into drizzle
 pnpm db:migrate    # apply pending migrations
 pnpm db:migrate:deploy  # production deploys only: runs after `next build` (vercel.ts)
 pnpm db:studio     # browse the database in Drizzle Studio
+pnpm auth:set-role <email> <role>  # customer|staff|owner (DB that DATABASE_URL points at)
 ```
 
 `/etiquetas-digitales` converts USD costs to MXN with Banxico's FIX rate. Put
@@ -113,6 +114,20 @@ locked: fine while the Hobby plan runs one build at a time; add a
 `pg_advisory_lock` before allowing concurrent production builds.
 Reset staging to a fresh copy of production with
 `npx neonctl branches reset staging --parent --project-id $NEON_PROJECT_ID`.
+
+**Auth** is Better Auth (`better-auth`, pinned) with Google only, stored in
+Neon via Drizzle. Signing in is always optional; only `/cuenta` requires it.
+Config: `src/lib/auth/options.ts`; server access via `getSession()` in
+`src/lib/auth/server.ts` (server-only); browser via `src/lib/auth/client.ts`.
+The header reads the session client-side so pages stay static. Auth tables
+live in `src/lib/db/auth-schema.ts`, generated with
+`npx -y auth@1.7.25 generate --config scripts/auth-cli.config.ts --output src/lib/db/auth-schema.ts --yes`
+(regenerate after changing auth options, then `pnpm db:generate`).
+Env: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`,
+`BETTER_AUTH_URL`. Google redirect URIs are registered for localhost and
+`etiqueta-ya.vercel.app` only, so Google sign-in doesn't work on preview
+URLs. `BETTER_AUTH_URL` is `https://etiqueta-ya.vercel.app`, so Google sign-in
+only works from that address (not per-deployment or `-git-` aliases).
 
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
@@ -212,8 +227,11 @@ src/lib/catalog/    # catalog products, variants and prices (null = "Precio por 
 src/lib/site.ts     # navigation groups and contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)
+src/lib/auth/       # Better Auth config, server/client helpers, roles
+src/app/cuenta/     # account page (sign-in required)
 drizzle/            # generated SQL migrations (commit them)
-scripts/            # Node scripts: db-check.mts, migrate-deploy.mts (runs on every production deploy)
+scripts/            # Node scripts: db-check.mts, migrate-deploy.mts (runs on every production deploy),
+                    # set-role.mts, auth-cli.config.ts (Better Auth CLI entry)
 vercel.ts           # Vercel config: build command (build, then migrate production)
 .github/workflows/  # CI: install → lint → typecheck → migration check → format:check → unit tests → build → e2e
 ```

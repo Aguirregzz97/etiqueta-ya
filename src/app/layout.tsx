@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeLab } from "@/components/dev/theme-lab";
+import { AuthNotice } from "@/components/site/auth-notice";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -41,6 +42,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <SiteHeader />
+          <AuthNotice />
           <div className="flex flex-1 flex-col">{children}</div>
           <SiteFooter />
           {/* Palette switcher for `pnpm dev` and Vercel preview deploys (so the
