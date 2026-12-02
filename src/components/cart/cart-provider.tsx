@@ -11,6 +11,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -113,11 +114,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const [account, setAccount] = useState<AccountCart | null>(null);
   const accountCart = account && account.userId === userId ? account : null;
+  // Latest account state, readable synchronously from event handlers.
+  const accountRef = useRef<AccountCart | null>(null);
+  // Every signed-in server call runs through this queue, one at a time.
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  // Queued operations (add/set/remove) that haven't finished yet.
+  const pendingRef = useRef(0);
+
+  const commitAccount = useCallback((next: AccountCart) => {
+    accountRef.current = next;
+    setAccount(next);
+  }, []);
+
+  const enqueue = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
+    const run = queueRef.current.then(job, job);
+    queueRef.current = run.catch(() => {});
+    return run;
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    void (async () => {
+    void enqueue(async () => {
+      // Read inside the job: a repeated effect run (StrictMode) finds the guest
+      // cart already cleared and only loads the account cart.
       const local = parseStoredCart(readGuestCartRaw());
       const result = await call(() =>
         local.length > 0 ? mergeGuestCart(local) : getCart(),
@@ -125,16 +145,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // Clear even if this effect was cancelled: the server already has them.
       if (result.ok && local.length > 0) clearGuestCart();
       if (cancelled) return;
-      setAccount(
+      commitAccount(
         result.ok
           ? { userId, items: result.items, loadError: null }
           : { userId, items: [], loadError: MESSAGES[result.error] },
       );
-    })();
+    });
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, enqueue, commitAccount]);
 
   const mode: "loading" | "guest" | "account" = isPending
     ? "loading"
@@ -154,44 +174,66 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [mode, guestItems, accountCart],
   );
 
+  /** Optimistic update on the current state, then a queued server call. */
   const runAccount = useCallback(
-    async (
-      optimistic: CartItem[],
+    (
+      transform: (items: CartItem[]) => CartItem[],
       action: () => Promise<CartActionResult>,
     ): Promise<CartOpResult> => {
-      if (!userId || !accountCart)
-        return { ok: false, message: MESSAGES.loading };
-      const before = accountCart.items;
-      setAccount({ userId, items: optimistic, loadError: null });
-      const result = await call(action);
-      setAccount((current) =>
-        current?.userId === userId
-          ? { ...current, items: result.ok ? result.items : before }
-          : current,
-      );
-      return result.ok
-        ? { ok: true }
-        : { ok: false, message: MESSAGES[result.error] };
+      const current = accountRef.current;
+      if (!userId || !current || current.userId !== userId)
+        return Promise.resolve({ ok: false, message: MESSAGES.loading });
+      commitAccount({
+        userId,
+        items: transform(current.items),
+        loadError: null,
+      });
+      pendingRef.current++;
+      return enqueue(async (): Promise<CartOpResult> => {
+        const result = await call(action);
+        // On failure, reconcile with the server instead of restoring a snapshot.
+        const settled = result.ok ? result : await call(getCart);
+        pendingRef.current--;
+        const latest = accountRef.current;
+        if (
+          settled.ok &&
+          pendingRef.current === 0 &&
+          latest?.userId === userId
+        ) {
+          commitAccount({ ...latest, items: settled.items });
+        }
+        return result.ok
+          ? { ok: true }
+          : { ok: false, message: MESSAGES[result.error] };
+      });
     },
-    [userId, accountCart],
+    [userId, enqueue, commitAccount],
   );
 
   const add = useCallback(
     async (input: NewCartItem): Promise<CartOpResult> => {
       if (!ready) return { ok: false, message: MESSAGES.loading };
-      const current =
-        mode === "guest"
-          ? parseStoredCart(readGuestCartRaw())
-          : (accountCart?.items ?? []);
-      const result = addLine(current, input, make);
-      if (!result.ok) return { ok: false, message: MESSAGES[result.error] };
       if (mode === "guest") {
+        const result = addLine(
+          parseStoredCart(readGuestCartRaw()),
+          input,
+          make,
+        );
+        if (!result.ok) return { ok: false, message: MESSAGES[result.error] };
         writeGuestCart(result.items);
         return { ok: true };
       }
-      return runAccount(result.items, () => addCartItem(input));
+      const check = addLine(accountRef.current?.items ?? [], input, make);
+      if (!check.ok) return { ok: false, message: MESSAGES[check.error] };
+      return runAccount(
+        (items) => {
+          const r = addLine(items, input, make);
+          return r.ok ? r.items : items;
+        },
+        () => addCartItem(input),
+      );
     },
-    [ready, mode, accountCart, runAccount],
+    [ready, mode, runAccount],
   );
 
   const setQuantity = useCallback(
@@ -204,11 +246,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       }
       return runAccount(
-        setLineQuantity(accountCart?.items ?? [], id, quantity),
+        (items) => setLineQuantity(items, id, quantity),
         () => setCartItemQuantity(id, quantity),
       );
     },
-    [ready, mode, accountCart, runAccount],
+    [ready, mode, runAccount],
   );
 
   const remove = useCallback(
@@ -218,11 +260,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         writeGuestCart(removeLine(parseStoredCart(readGuestCartRaw()), id));
         return { ok: true };
       }
-      return runAccount(removeLine(accountCart?.items ?? [], id), () =>
-        removeCartItem(id),
+      return runAccount(
+        (items) => removeLine(items, id),
+        () => removeCartItem(id),
       );
     },
-    [ready, mode, accountCart, runAccount],
+    [ready, mode, runAccount],
   );
 
   const value = useMemo<CartContextValue>(
