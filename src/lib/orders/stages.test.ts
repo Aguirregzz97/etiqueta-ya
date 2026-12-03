@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import {
+  MAIN_STAGES,
+  STAGES,
+  STAGE_LABEL,
+  canRefund,
+  isStage,
+  nextStage,
+  sendsEmail,
+  undoTarget,
+} from "./stages";
+
+describe("nextStage", () => {
+  it("walks the main stages in order and stops at the end", () => {
+    expect(nextStage("new")).toBe("in_production");
+    expect(nextStage("in_production")).toBe("ready");
+    expect(nextStage("ready")).toBe("delivered");
+    expect(nextStage("delivered")).toBeNull();
+    expect(nextStage("refunded")).toBeNull();
+  });
+});
+
+describe("undoTarget", () => {
+  it("goes back one main stage", () => {
+    expect(undoTarget("new", null)).toBeNull();
+    expect(undoTarget("in_production", null)).toBe("new");
+    expect(undoTarget("ready", null)).toBe("in_production");
+    expect(undoTarget("delivered", null)).toBe("ready");
+  });
+  it("returns a refunded order to where it was refunded from", () => {
+    for (const from of MAIN_STAGES) {
+      expect(undoTarget("refunded", from)).toBe(from);
+    }
+    expect(undoTarget("refunded", null)).toBeNull();
+    expect(undoTarget("refunded", "refunded")).toBeNull();
+  });
+});
+
+describe("canRefund", () => {
+  it("allows every stage except refunded", () => {
+    for (const s of MAIN_STAGES) expect(canRefund(s)).toBe(true);
+    expect(canRefund("refunded")).toBe(false);
+  });
+});
+
+describe("sendsEmail", () => {
+  it("only paid and advance events email the customer", () => {
+    expect(sendsEmail("paid")).toBe(true);
+    expect(sendsEmail("advance")).toBe(true);
+    expect(sendsEmail("undo")).toBe(false);
+    expect(sendsEmail("refund")).toBe(false);
+  });
+});
+
+describe("labels", () => {
+  it("has a Spanish label for every stage", () => {
+    expect(STAGE_LABEL).toEqual({
+      new: "Nuevo",
+      in_production: "En producción",
+      ready: "Listo para recoger",
+      delivered: "Entregado",
+      refunded: "Reembolsado",
+    });
+    expect(STAGES.every(isStage)).toBe(true);
+    expect(isStage("paid")).toBe(false);
+  });
+});
