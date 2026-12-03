@@ -15,7 +15,7 @@ export const designFile = pgTable(
   {
     id: text("id").primaryKey(),
     ownerUserId: text("owner_user_id").references(() => user.id, {
-      onDelete: "cascade",
+      onDelete: "set null",
     }),
     ownerGuestId: text("owner_guest_id"),
     /** designs/<id>.<ext> in the private Blob store. */
@@ -34,9 +34,11 @@ export const designFile = pgTable(
   (table) => [
     index("design_file_owner_user_id_idx").on(table.ownerUserId),
     index("design_file_owner_guest_id_idx").on(table.ownerGuestId),
+    // A deleted user's files stay (ordered ones are still needed by staff),
+    // ownerless. A file never has two owners.
     check(
-      "design_file_one_owner",
-      sql`(${table.ownerUserId} is null) <> (${table.ownerGuestId} is null)`,
+      "design_file_not_two_owners",
+      sql`not (${table.ownerUserId} is not null and ${table.ownerGuestId} is not null)`,
     ),
   ],
 );

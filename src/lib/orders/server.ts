@@ -6,6 +6,7 @@ import { cartItem, order, orderLine } from "@/lib/db/schema";
 import { canUseDesignFile, type Requester } from "@/lib/design-files/access";
 import { parseItems } from "@/lib/cart/kinds";
 import { paidCartLineIds, type PaidLine } from "./match";
+import { isStage } from "./stages";
 import type { OrderLineDraft, OrderRecord, OrderStatus } from "./types";
 import type { WebhookDeps } from "./webhook";
 
@@ -67,6 +68,7 @@ export async function getOrder(id: string): Promise<OrderRecord | null> {
     id: row.id,
     number: row.number,
     status: row.status as OrderStatus,
+    stage: isStage(row.stage) ? row.stage : "new",
     ownerUserId: row.ownerUserId,
     ownerGuestId: row.ownerGuestId,
     email: row.email,

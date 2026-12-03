@@ -6,6 +6,7 @@ const order: OrderRecord = {
   id: "o1",
   number: 1042,
   status: "paid",
+  stage: "new",
   ownerUserId: null,
   ownerGuestId: "g1",
   email: "cliente@example.com",

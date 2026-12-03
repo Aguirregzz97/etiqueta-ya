@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 import { designFile } from "./design-file-schema";
@@ -33,6 +34,8 @@ export const order = pgTable(
     totalCentavos: integer("total_centavos").notNull(),
     currency: text("currency").default("mxn").notNull(),
     fulfillment: text("fulfillment").default("pickup").notNull(),
+    /** Work stage once paid (src/lib/orders/stages.ts). */
+    stage: text("stage").default("new").notNull(),
     stripeSessionId: text("stripe_session_id").unique(),
     stripePaymentIntentId: text("stripe_payment_intent_id"),
     /** The shop email was sent. */
@@ -44,6 +47,11 @@ export const order = pgTable(
     index("order_owner_user_id_idx").on(table.ownerUserId),
     index("order_owner_guest_id_idx").on(table.ownerGuestId),
     index("order_status_idx").on(table.status),
+    index("order_stage_idx").on(table.stage),
+    check(
+      "order_stage_valid",
+      sql`${table.stage} in ('new', 'in_production', 'ready', 'delivered', 'refunded')`,
+    ),
     check(
       "order_status_valid",
       sql`${table.status} in ('pending', 'awaiting_payment', 'paid', 'canceled')`,
@@ -77,5 +85,44 @@ export const orderLine = pgTable(
   (table) => [
     index("order_line_order_id_idx").on(table.orderId),
     index("order_line_design_file_id_idx").on(table.designFileId),
+  ],
+);
+
+/** One stage change of a paid order, and whether its customer email went out. */
+export const orderEvent = pgTable(
+  "order_event",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => order.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    /** The stage the order moved to. */
+    stage: text("stage").notNull(),
+    /** The stage it left (null for the paid event). */
+    fromStage: text("from_stage"),
+    /** Null when the system wrote it (payment). */
+    byUserId: text("by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    emailSentAt: timestamp("email_sent_at"),
+    /** Short error message only. */
+    emailError: text("email_error"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("order_event_order_id_idx").on(table.orderId),
+    // At most one paid event per order, so webhook retries can't add more.
+    uniqueIndex("order_event_one_paid_idx")
+      .on(table.orderId)
+      .where(sql`${table.kind} = 'paid'`),
+    check(
+      "order_event_kind_valid",
+      sql`${table.kind} in ('paid', 'advance', 'undo', 'refund')`,
+    ),
+    check(
+      "order_event_stage_valid",
+      sql`${table.stage} in ('new', 'in_production', 'ready', 'delivered', 'refunded')`,
+    ),
   ],
 );

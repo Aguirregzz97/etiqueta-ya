@@ -12,6 +12,7 @@ function makeOrder(status: OrderStatus, extra: Partial<OrderRecord> = {}) {
     id: "o1",
     number: 1001,
     status,
+    stage: "new",
     ownerUserId: "u1",
     ownerGuestId: null,
     email: null,

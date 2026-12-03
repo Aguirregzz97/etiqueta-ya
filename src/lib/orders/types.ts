@@ -1,6 +1,8 @@
 // Order shapes shared by the server, the webhook handler and the order page.
 // Pure: no server-only imports.
 
+import type { Stage } from "./stages";
+
 export const ORDER_STATUSES = [
   "pending",
   "awaiting_payment",
@@ -34,6 +36,7 @@ export interface OrderRecord {
   id: string;
   number: number;
   status: OrderStatus;
+  stage: Stage;
   ownerUserId: string | null;
   ownerGuestId: string | null;
   email: string | null;
