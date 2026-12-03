@@ -1,56 +1,34 @@
 export interface NavLink {
   href: string;
   label: string;
+  /** One line under the link in the phone menu. */
   description: string;
+  /** Small tag next to the label (e.g. "Pronto"). */
+  tag?: string;
 }
 
-export interface NavGroup {
-  label: string;
-  links: NavLink[];
-}
-
-export const NAV_GROUPS: readonly NavGroup[] = [
+/** The navbar: two ways to create a label, and the shop. */
+export const NAV_LINKS: readonly NavLink[] = [
   {
-    label: "Etiquetas personalizadas",
-    links: [
-      {
-        href: "/etiquetas-digitales",
-        label: "Digitales",
-        description: "Satín o BOPP, laminado, cualquier forma y tamaño.",
-      },
-      {
-        href: "/etiquetas-laser",
-        label: "Láser",
-        description: "Papel en 6 formatos carta, blanco y negro o color.",
-      },
-    ],
+    href: "/etiquetas-digitales",
+    label: "Etiqueta digital",
+    description: "Cualquier forma y tamaño, resistente.",
   },
   {
-    label: "Para imprimir tú mismo",
-    links: [
-      {
-        href: "/hojas-laser",
-        label: "Hojas láser",
-        description: "Hojas carta en blanco, paquetes de 100.",
-      },
-      {
-        href: "/rollos-termicos",
-        label: "Rollos térmicos",
-        description: "4×6, 4×4, 4×2 y 4×1 in · 500 por rollo.",
-      },
-      {
-        href: "/impresoras",
-        label: "Impresoras",
-        description: "Térmicas compactas de hasta 4 in.",
-      },
-      {
-        href: "/software",
-        label: "Software",
-        description: "DinLabel para diseñar e imprimir etiquetas.",
-      },
-    ],
+    href: "/etiquetas-laser",
+    label: "Etiqueta láser",
+    description: "Más económica, en hojas carta.",
+    tag: "Pronto",
+  },
+  {
+    href: "/tienda",
+    label: "Tienda",
+    description: "Hojas, impresoras, rollos, ribbons y DinLabel.",
   },
 ];
+
+/** Where "Crear etiqueta" goes. */
+export const CREATE_LABEL_HREF = "/etiquetas-digitales";
 
 /** Shown in the footer; null values are not rendered. */
 export const CONTACT: { email: string | null; whatsapp: string | null } = {

@@ -8,17 +8,27 @@ test("the old configurator address redirects", async ({ page }) => {
   ).toBeAttached();
 });
 
-test("the desktop menu lists both groups", async ({ page }) => {
+test("the desktop navbar has the three links and Crear etiqueta", async ({
+  page,
+}) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Para imprimir tú mismo" }).click();
-  // Scope to menu items; the home catalog and footer repeat these links.
-  const items = page.locator('[data-slot="navigation-menu-link"]');
+  const nav = page.getByRole("navigation", { name: "Principal" });
   await expect(
-    items.filter({ hasText: /Hojas carta en blanco/ }),
+    nav.getByRole("link", { name: "Etiqueta digital" }),
   ).toBeVisible();
-  await expect(
-    items.filter({ hasText: /DinLabel para diseñar/ }),
-  ).toBeVisible();
+  await expect(nav.getByRole("link", { name: /Etiqueta láser/ })).toContainText(
+    "Pronto",
+  );
+  // /tienda arrives in a later task; assert the link, not the page.
+  await expect(nav.getByRole("link", { name: "Tienda" })).toHaveAttribute(
+    "href",
+    "/tienda",
+  );
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Crear etiqueta" })
+    .click();
+  await expect(page).toHaveURL(/\/etiquetas-digitales$/);
 });
 
 test.describe("on a phone", () => {
@@ -31,8 +41,11 @@ test.describe("on a phone", () => {
     await expect(
       menu.getByRole("button", { name: "Cerrar menú" }),
     ).toBeVisible();
-    await menu.getByRole("link", { name: /Hojas láser/ }).click();
-    await expect(page).toHaveURL(/\/hojas-laser$/);
+    await expect(
+      menu.getByRole("link", { name: "Crear etiqueta" }),
+    ).toBeVisible();
+    await menu.getByRole("link", { name: /Etiqueta digital/ }).click();
+    await expect(page).toHaveURL(/\/etiquetas-digitales$/);
     await expect(menu).toBeHidden();
   });
 });
@@ -110,8 +123,10 @@ test("laser sheets: same-route navigation without a query resets the format", as
 }) => {
   await page.goto("/hojas-laser?formato=84");
   await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(84);
-  await page.getByRole("button", { name: "Para imprimir tú mismo" }).click();
-  await page.getByRole("link", { name: /Hojas carta en blanco/ }).click();
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Hojas de etiquetas láser" })
+    .click();
   await expect(page).toHaveURL(/\/hojas-laser$/);
   await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(4);
 });
@@ -146,17 +161,6 @@ test("Ver productos scrolls to the catalog", async ({ page }) => {
   await page.getByRole("link", { name: "Ver productos" }).click();
   await expect(page).toHaveURL(/#productos$/);
   await expect(page.locator("#productos")).toBeInViewport();
-});
-
-test("a desktop menu closes after following a link", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Para imprimir tú mismo" }).click();
-  const item = page
-    .locator('[data-slot="navigation-menu-link"]')
-    .filter({ hasText: "Hojas carta en blanco" });
-  await item.click();
-  await expect(page).toHaveURL(/\/hojas-laser$/);
-  await expect(item).toBeHidden();
 });
 
 test("choosing a variant keeps other query params", async ({ page }) => {

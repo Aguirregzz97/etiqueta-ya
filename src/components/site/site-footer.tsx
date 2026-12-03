@@ -1,12 +1,33 @@
 import Link from "next/link";
-import { CONTACT, NAV_GROUPS } from "@/lib/site";
+import { PRODUCTS } from "@/lib/catalog/products";
+import { CONTACT, NAV_LINKS } from "@/lib/site";
+
+const linkClass =
+  "text-muted-foreground hover:text-foreground transition-colors";
+
+const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: "Crea tu etiqueta",
+    links: NAV_LINKS.filter((l) => l.href !== "/tienda"),
+  },
+  {
+    title: "Tienda",
+    links: PRODUCTS.map((p) => ({ href: `/${p.slug}`, label: p.name })),
+  },
+  {
+    title: "Mi cuenta",
+    links: [{ href: "/cuenta#pedidos", label: "Mis pedidos" }],
+  },
+];
 
 export function SiteFooter() {
   return (
     <footer className="border-t">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-3 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div className="space-y-2">
-          <p className="font-semibold">EtiquetaYa</p>
+          <p className="font-semibold">
+            Etiqueta<span className="text-brand-ink">Ya</span>
+          </p>
           <p className="text-muted-foreground">Monterrey, Nuevo León</p>
           {CONTACT.email ? (
             <p className="text-muted-foreground">{CONTACT.email}</p>
@@ -15,16 +36,13 @@ export function SiteFooter() {
             <p className="text-muted-foreground">WhatsApp {CONTACT.whatsapp}</p>
           ) : null}
         </div>
-        {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="space-y-2">
-            <p className="font-semibold">{group.label}</p>
+        {COLUMNS.map((col) => (
+          <div key={col.title} className="space-y-2">
+            <p className="font-semibold">{col.title}</p>
             <ul className="space-y-1">
-              {group.links.map((link) => (
+              {col.links.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
+                  <Link href={link.href} className={linkClass}>
                     {link.label}
                   </Link>
                 </li>
