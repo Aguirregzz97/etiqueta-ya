@@ -12,7 +12,10 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   },
   {
     title: "Tienda",
-    links: PRODUCTS.map((p) => ({ href: `/${p.slug}`, label: p.name })),
+    links: [
+      { href: "/tienda", label: "Ver toda la tienda" },
+      ...PRODUCTS.map((p) => ({ href: `/${p.slug}`, label: p.name })),
+    ],
   },
   {
     title: "Mi cuenta",

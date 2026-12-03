@@ -44,7 +44,7 @@ export function SiteHeader() {
           Etiqueta<span className="text-brand-ink">Ya</span>
         </Link>
 
-        <nav aria-label="Principal" className="hidden md:block">
+        <nav aria-label="Principal" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((link) => {
               const active = isActive(pathname, link.href);
@@ -77,7 +77,7 @@ export function SiteHeader() {
           <ModeToggle />
           <Link
             href={CREATE_LABEL_HREF}
-            className={cn(buttonVariants(), "hidden md:inline-flex")}
+            className={cn(buttonVariants(), "hidden lg:inline-flex")}
           >
             Crear etiqueta
           </Link>
@@ -87,7 +87,7 @@ export function SiteHeader() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="md:hidden"
+                  className="lg:hidden"
                   aria-label="Abrir menú"
                 />
               }

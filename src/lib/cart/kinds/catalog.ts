@@ -21,7 +21,7 @@ function find(
   return product && variant ? { product, variant } : null;
 }
 
-/** Ready-made products from the catalog (sheets, rolls, printers, software). */
+/** Ready-made products from the catalog (sheets, rolls, ribbons, printers, software). */
 export const catalogKind: KindModule<CatalogConfig> = {
   schema: z
     .object({ slug: z.enum(PRODUCT_SLUGS), variantId: z.string() })

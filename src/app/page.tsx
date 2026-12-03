@@ -242,8 +242,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Shop */}
-      <section className="bg-muted/40 border-y">
+      {/* Shop (keeps the old #productos anchor working) */}
+      <section
+        id="productos"
+        className="bg-muted/40 scroll-mt-(--header-h) border-y"
+      >
         <div className="mx-auto max-w-7xl space-y-8 px-4 py-14 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2">

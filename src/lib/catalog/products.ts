@@ -122,7 +122,7 @@ export const PRODUCTS: readonly Product[] = [
     highlights: [
       "Para impresoras térmicas de transferencia",
       "Compatibles con nuestros rollos térmicos",
-      "Medidas y tipos por confirmar",
+      "Medidas y tipo por confirmar",
     ],
     variants: [
       {

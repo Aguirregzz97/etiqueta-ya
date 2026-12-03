@@ -4,7 +4,7 @@ import { SheetDiagram } from "@/components/site/sheet-diagram";
 import type { Product, Variant } from "@/lib/catalog/products";
 import { findLaserFormat } from "@/lib/laser/formats";
 
-/** The drawing for a product variant: sheet, roll, printer or software. */
+/** The drawing for a product variant: sheet, roll, ribbon, printer or software. */
 export function ProductArtwork({
   product,
   variant,
