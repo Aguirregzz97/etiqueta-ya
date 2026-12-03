@@ -131,6 +131,7 @@ test("laser sheets: same-route navigation without a query resets the format", as
 const ROUTES = [
   "/etiquetas-digitales",
   "/etiquetas-laser",
+  "/tienda",
   "/hojas-laser",
   "/rollos-termicos",
   "/ribbons",
@@ -151,13 +152,6 @@ test("home links to every page, and each page has a heading", async ({
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
   }
-});
-
-test("Ver productos scrolls to the catalog", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Ver productos" }).click();
-  await expect(page).toHaveURL(/#productos$/);
-  await expect(page.locator("#productos")).toBeInViewport();
 });
 
 test("choosing a variant keeps other query params", async ({ page }) => {

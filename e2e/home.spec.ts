@@ -25,3 +25,47 @@ test("the Tienda lists every standalone product", async ({ page }) => {
     }),
   ).toBeVisible();
 });
+
+test("the hero explains the two kinds of label", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Tus etiquetas, con tu diseño",
+    }),
+  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 2, name: "Etiqueta digital" }),
+  ).toBeVisible();
+  await expect(main.getByText("Próximamente · Más económica")).toBeVisible();
+  await main.getByRole("link", { name: "Crear etiqueta digital" }).click();
+  await expect(page).toHaveURL(/\/etiquetas-digitales$/);
+  await page.goto("/");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Ver formatos" })
+    .click();
+  await expect(page).toHaveURL(/\/etiquetas-laser$/);
+});
+
+test("the homepage links to the Tienda", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Ver tienda" })
+    .click();
+  await expect(page).toHaveURL(/\/tienda$/);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the homepage does not scroll sideways", async ({ page }) => {
+    await page.goto("/");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
