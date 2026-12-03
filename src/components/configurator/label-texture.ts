@@ -5,7 +5,7 @@ import type { DesignAsset } from "@/lib/design-file/types";
 
 const PX_PER_IN = 200;
 
-const BASE_COLORS: Record<MaterialId, string> = {
+export const MATERIAL_COLORS: Record<MaterialId, string> = {
   "satin-gloss": "#fbfaf6",
   "bopp-white": "#ffffff",
 };
@@ -35,7 +35,7 @@ export async function renderLabelTexture(
 
   ctx.scale(PX_PER_IN, PX_PER_IN);
   ctx.clip(new Path2D(shapePath(config.shape, w, h)));
-  ctx.fillStyle = BASE_COLORS[config.material];
+  ctx.fillStyle = MATERIAL_COLORS[config.material];
   ctx.fillRect(0, 0, w, h);
 
   // The artwork sits inside the margin; the border stays the material colour.

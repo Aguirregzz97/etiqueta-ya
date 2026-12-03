@@ -63,6 +63,17 @@ export function setLineQuantity(
   );
 }
 
+/** Swaps a line's product (kind + config) in place; id, position, addedAt and quantity stay. */
+export function replaceLine(
+  items: CartItem[],
+  id: string,
+  input: NewCartItem,
+): CartItem[] {
+  return items.map((item) =>
+    item.id === id ? { ...item, kind: input.kind, config: input.config } : item,
+  );
+}
+
 export function removeLine(items: CartItem[], id: string): CartItem[] {
   return items.filter((item) => item.id !== id);
 }
@@ -92,9 +103,19 @@ export function diffLines(before: CartItem[], after: CartItem[]) {
     updates: after
       .filter((item) => {
         const old = beforeById.get(item.id);
-        return old !== undefined && old.quantity !== item.quantity;
+        return (
+          old !== undefined &&
+          (old.quantity !== item.quantity ||
+            old.kind !== item.kind ||
+            JSON.stringify(old.config) !== JSON.stringify(item.config))
+        );
       })
-      .map(({ id, quantity }) => ({ id, quantity })),
+      .map(({ id, quantity, kind, config }) => ({
+        id,
+        quantity,
+        kind,
+        config,
+      })),
     deletes: before
       .filter((item) => !afterIds.has(item.id))
       .map((item) => item.id),

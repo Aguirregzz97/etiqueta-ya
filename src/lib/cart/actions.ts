@@ -7,15 +7,22 @@ import { and, asc, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
-import { getSession } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
 import { cartItem } from "@/lib/db/schema";
+import type { Requester } from "@/lib/design-files/access";
+import {
+  claimGuestDesignFiles,
+  getRequester,
+  usableDesignFileIds,
+} from "@/lib/design-files/server";
+import { designFileIdOf } from "./kinds/digital-label";
 import { parseItems, parseNewItem } from "./kinds";
 import {
   addLine,
   diffLines,
   mergeLines,
   removeLine,
+  replaceLine,
   setLineQuantity,
   type LineMaker,
 } from "./ops";
@@ -65,8 +72,8 @@ async function save(userId: string, before: CartItem[], after: CartItem[]) {
         createdAt: new Date(item.addedAt),
       }),
     ),
-    ...updates.map(({ id, quantity }) =>
-      db.update(cartItem).set({ quantity }).where(mine(id)),
+    ...updates.map(({ id, quantity, kind, config }) =>
+      db.update(cartItem).set({ quantity, kind, config }).where(mine(id)),
     ),
     ...deletes.map((id) => db.delete(cartItem).where(mine(id))),
   ];
@@ -75,18 +82,26 @@ async function save(userId: string, before: CartItem[], after: CartItem[]) {
   }
 }
 
+type ChangeResult =
+  { ok: true; items: CartItem[] } | { ok: false; error: CartError };
+
 async function mutate(
   change: (
     items: CartItem[],
-  ) => { ok: true; items: CartItem[] } | { ok: false; error: CartError },
+    who: Requester,
+  ) => Promise<ChangeResult> | ChangeResult,
+  options: { claimGuestDesigns?: boolean } = {},
 ): Promise<CartActionResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "unauthorized" };
+  const who = await getRequester();
+  if (!who.userId) return { ok: false, error: "unauthorized" };
   try {
-    const before = await load(session.user.id);
-    const result = change(before);
+    if (options.claimGuestDesigns) {
+      await claimGuestDesignFiles(who.userId, who.guestId);
+    }
+    const before = await load(who.userId);
+    const result = await change(before, who);
     if (!result.ok) return result;
-    await save(session.user.id, before, result.items);
+    await save(who.userId, before, result.items);
     return { ok: true, items: result.items };
   } catch (error) {
     unstable_rethrow(error);
@@ -95,8 +110,23 @@ async function mutate(
   }
 }
 
+/** Whether every item's design file (if any) may be used by `who`. */
+async function designsUsable(
+  items: { kind: string; config: unknown }[],
+  who: Requester,
+) {
+  const ids = items
+    .map(designFileIdOf)
+    .filter((id): id is string => id !== null);
+  const usable = await usableDesignFileIds(ids, who);
+  return (item: { kind: string; config: unknown }) => {
+    const id = designFileIdOf(item);
+    return id === null || usable.has(id);
+  };
+}
+
 export async function getCart(): Promise<CartActionResult> {
-  return mutate((items) => ({ ok: true, items }));
+  return mutate((items) => ({ ok: true, items }), { claimGuestDesigns: true });
 }
 
 export async function addCartItem(
@@ -117,7 +147,11 @@ export async function addCartItem(
       return id;
     },
   };
-  return mutate((items) => addLine(items, item, maker));
+  return mutate(async (items, who) =>
+    (await designsUsable([item], who))(item)
+      ? addLine(items, item, maker)
+      : { ok: false, error: "invalid" },
+  );
 }
 
 export async function setCartItemQuantity(
@@ -138,13 +172,38 @@ export async function removeCartItem(id: string): Promise<CartActionResult> {
   return mutate((items) => ({ ok: true, items: removeLine(items, id) }));
 }
 
+export async function replaceCartItem(
+  lineId: unknown,
+  input: unknown,
+): Promise<CartActionResult> {
+  const item = parseNewItem(input);
+  if (typeof lineId !== "string" || !item) {
+    return { ok: false, error: "invalid" };
+  }
+  return mutate(async (items, who) => {
+    if (!items.some((line) => line.id === lineId)) {
+      return { ok: false, error: "invalid" };
+    }
+    if (!(await designsUsable([item], who))(item)) {
+      return { ok: false, error: "invalid" };
+    }
+    return { ok: true, items: replaceLine(items, lineId, item) };
+  });
+}
+
 /** Moves a guest cart into the account cart (same-line rule, 50-line cap). */
 export async function mergeGuestCart(
   guestItems: unknown,
 ): Promise<CartActionResult> {
   const incoming = parseItems(guestItems);
-  return mutate((items) => ({
-    ok: true,
-    items: mergeLines(items, incoming, make).items,
-  }));
+  return mutate(
+    async (items, who) => {
+      const usable = await designsUsable(incoming, who);
+      return {
+        ok: true,
+        items: mergeLines(items, incoming.filter(usable), make).items,
+      };
+    },
+    { claimGuestDesigns: true },
+  );
 }

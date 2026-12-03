@@ -9,9 +9,8 @@ import {
 import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
 import { cn } from "@/lib/utils";
 import { MAX_LINES } from "@/lib/cart/types";
-import { uploadDesign } from "@/lib/cart/design-upload";
-import { makeLabelThumbnail } from "@/lib/cart/label-thumbnail";
-import type { DesignRef } from "@/lib/cart/kinds/digital-label";
+import type { DesignFileRef } from "@/lib/cart/kinds/digital-label";
+import { uploadDesignFile } from "@/lib/design-files/upload";
 import type { ExchangeRate } from "@/lib/fx/banxico";
 import { OptionsPanel } from "./options-panel";
 import { PreviewPanel } from "./preview-panel";
@@ -66,24 +65,13 @@ export function Configurator({
     setFeedback({ kind: "idle" });
     setBusyLabel("Subiendo diseño…");
     try {
-      const [pathname, thumbnail] = await Promise.all([
-        uploadDesign(file, asset.format, (pct) =>
-          setBusyLabel(`Subiendo diseño… ${Math.round(pct)}%`),
-        ),
-        makeLabelThumbnail(state.config, asset),
-      ]);
-      const design: DesignRef = {
-        pathname,
+      const designFileId = await uploadDesignFile(file, asset, (pct) =>
+        setBusyLabel(`Subiendo diseño… ${Math.round(pct)}%`),
+      );
+      const design: DesignFileRef = {
+        designFileId,
         fileName: asset.fileName,
         format: asset.format,
-        sizeBytes: file.size,
-        ...(asset.kind === "image"
-          ? {
-              widthPx: Math.round(asset.widthPx),
-              heightPx: Math.round(asset.heightPx),
-            }
-          : {}),
-        ...(thumbnail ? { thumbnail } : {}),
       };
       const result = await add({
         kind: "digital-label",

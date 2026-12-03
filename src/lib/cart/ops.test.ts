@@ -8,6 +8,7 @@ import {
   diffLines,
   mergeLines,
   removeLine,
+  replaceLine,
   setLineQuantity,
   type LineMaker,
 } from "./ops";
@@ -145,9 +146,20 @@ describe("diffLines", () => {
     const after = [{ ...before[0], quantity: 4 }, line("c", sheet(1))];
     expect(diffLines(before, after)).toEqual({
       inserts: [after[1]],
-      updates: [{ id: "a", quantity: 4 }],
+      updates: [
+        { id: "a", quantity: 4, kind: "catalog", config: before[0].config },
+      ],
       deletes: ["b"],
     });
+  });
+  it("reports config changes as updates", () => {
+    const before = [line("a", label())];
+    const after = [
+      { ...before[0], config: { ...(before[0].config as object), widthIn: 4 } },
+    ];
+    expect(diffLines(before, after).updates).toEqual([
+      { id: "a", quantity: 1, kind: "digital-label", config: after[0].config },
+    ]);
   });
 });
 
@@ -167,5 +179,24 @@ describe("cartCount / cartTotals", () => {
     expect(totals.lines[1].description.title).toBe(
       "Etiquetas digitales personalizadas",
     );
+  });
+});
+
+describe("replaceLine", () => {
+  it("keeps id, position, addedAt and quantity; swaps kind and config", () => {
+    const items = [line("a", sheet()), line("b", label()), line("c", sheet(1))];
+    items[1] = { ...items[1], quantity: 3 };
+    const next = replaceLine(items, "b", {
+      ...label(),
+      config: { ...(label().config as object), widthIn: 4 },
+    });
+    expect(next.map((i) => i.id)).toEqual(["a", "b", "c"]);
+    expect(next[1].quantity).toBe(3);
+    expect(next[1].addedAt).toBe(items[1].addedAt);
+    expect((next[1].config as { widthIn: number }).widthIn).toBe(4);
+  });
+  it("leaves the list alone when the id is unknown", () => {
+    const items = [line("a", sheet())];
+    expect(replaceLine(items, "zz", label())).toEqual(items);
   });
 });

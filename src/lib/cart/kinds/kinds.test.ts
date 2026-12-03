@@ -249,3 +249,53 @@ describe("parseItem / parseItems", () => {
     expect(parsed?.config).toEqual(sheet.config);
   });
 });
+
+const fileRef = {
+  designFileId: "6f1c1b2e-6a0d-4d7e-9a43-0b8f0c3f8a11",
+  fileName: "logo.pdf",
+  format: "pdf",
+} as const;
+const newLabel = {
+  kind: "digital-label",
+  config: { ...labelConfig, design: fileRef },
+} as const;
+
+describe("digital-label with a design file", () => {
+  it("accepts the new shape and strips extras", () => {
+    const parsed = parseNewItem({
+      ...newLabel,
+      config: { ...newLabel.config, design: { ...fileRef, thumbnail: "x" } },
+      quantity: 1,
+    });
+    expect(parsed?.config).toEqual(newLabel.config);
+  });
+  it("rejects a non-UUID design file id", () => {
+    expect(
+      parseNewItem({
+        ...newLabel,
+        config: {
+          ...newLabel.config,
+          design: { ...fileRef, designFileId: "x" },
+        },
+        quantity: 1,
+      }),
+    ).toBeNull();
+  });
+  it("draws the label around the stored artwork and is editable", () => {
+    const d = describeItem(newLabel);
+    expect(d.editable).toBe(true);
+    expect(d.image).toEqual({
+      kind: "label-art",
+      designFileId: fileRef.designFileId,
+      shape: labelConfig.shape,
+      material: labelConfig.material,
+      widthIn: labelConfig.widthIn,
+      heightIn: labelConfig.heightIn,
+      marginIn: labelConfig.marginIn,
+      badge: "PDF",
+    });
+  });
+  it("legacy items are not editable", () => {
+    expect(describeItem(label).editable).toBeFalsy();
+  });
+});

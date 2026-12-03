@@ -16,19 +16,6 @@ export const DESIGN_CONTENT_TYPES: Record<DesignFormat, string> = {
 };
 
 const PREFIX = "designs/";
-const MAX_NAME = 100;
-
-/** designs/<ascii-safe name>; Blob adds a random suffix. */
-export function designPathname(fileName: string): string {
-  const safe = fileName
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^\w.-]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/\.{2,}/g, ".")
-    .slice(-MAX_NAME);
-  return `${PREFIX}${safe || "diseno"}`;
-}
 
 /** A pathname the upload route accepts: directly under designs/, known format. */
 export function isDesignPathname(pathname: string): boolean {

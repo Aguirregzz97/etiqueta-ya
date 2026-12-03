@@ -1,6 +1,11 @@
+"use client";
+
+import { useId, useState } from "react";
 import { ProductArtwork } from "@/components/catalog/product-artwork";
 import { PRODUCTS } from "@/lib/catalog/products";
 import type { LineImage } from "@/lib/cart/types";
+import { MATERIAL_COLORS } from "@/components/configurator/label-texture";
+import { artBox, artPath } from "@/lib/configurator/margin";
 import { shapePath } from "@/lib/configurator/shape-path";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +43,7 @@ function Picture({ image }: { image: LineImage }) {
       />
     );
   }
+  if (image.kind === "label-art") return <LabelArt image={image} />;
   if (image.kind === "label-shape") {
     const { widthIn: w, heightIn: h } = image;
     const pad = 0.02 * Math.max(w, h);
@@ -74,5 +80,59 @@ function Picture({ image }: { image: LineImage }) {
       variant={variant}
       className="max-h-full max-w-full"
     />
+  );
+}
+
+function LabelArt({
+  image,
+}: {
+  image: Extract<LineImage, { kind: "label-art" }>;
+}) {
+  const clipId = `art-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [failed, setFailed] = useState(false);
+  const { widthIn: w, heightIn: h, marginIn: m } = image;
+  const box = artBox(w, h, m);
+  const pad = 0.02 * Math.max(w, h);
+  return (
+    <svg
+      viewBox={`${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}`}
+      className="size-full"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={artPath(image.shape, w, h, m)} />
+        </clipPath>
+      </defs>
+      <path
+        d={shapePath(image.shape, w, h)}
+        fill={MATERIAL_COLORS[image.material]}
+        className="stroke-border"
+        strokeWidth={1.5}
+        vectorEffect="non-scaling-stroke"
+      />
+      {failed ? (
+        <text
+          x={w / 2}
+          y={h / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className="fill-muted-foreground font-semibold"
+          style={{ fontSize: Math.min(w, h) * 0.3 }}
+        >
+          {image.badge}
+        </text>
+      ) : (
+        <image
+          href={`/api/design-files/${image.designFileId}/thumbnail`}
+          x={box.x}
+          y={box.y}
+          width={box.w}
+          height={box.h}
+          preserveAspectRatio="xMidYMid slice"
+          clipPath={`url(#${clipId})`}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </svg>
   );
 }

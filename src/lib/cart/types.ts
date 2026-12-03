@@ -4,7 +4,7 @@
 // `config` whenever the cart is shown.
 import type { z } from "zod";
 import type { ProductSlug } from "@/lib/catalog/products";
-import type { ShapeId } from "@/lib/configurator/types";
+import type { MaterialId, ShapeId } from "@/lib/configurator/types";
 
 export const ITEM_KINDS = ["catalog", "digital-label"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
@@ -43,6 +43,16 @@ export type LineImage =
       heightIn: number;
       badge: string;
     }
+  | {
+      kind: "label-art";
+      designFileId: string;
+      shape: ShapeId;
+      material: MaterialId;
+      widthIn: number;
+      heightIn: number;
+      marginIn: number;
+      badge: string;
+    }
   | { kind: "catalog"; slug: ProductSlug; variantId: string };
 
 export interface LineDescription {
@@ -51,6 +61,8 @@ export interface LineDescription {
   details: string[];
   /** Where the customer can see or change the product. */
   href?: string;
+  /** The configurator can reopen this line ("Editar"). */
+  editable?: boolean;
 }
 
 /** One product type. Method syntax keeps modules assignable to KindModule<unknown>. */

@@ -19,33 +19,63 @@ import type {
 import { isDesignPathname } from "@/lib/cart/design-files";
 import { formatLength } from "@/lib/configurator/units";
 import type { DesignFormat } from "@/lib/design-file/types";
-import { MAX_THUMBNAIL_CHARS, type KindModule } from "../types";
+import { MAX_THUMBNAIL_CHARS, type KindModule, type LineImage } from "../types";
 
-/** The uploaded file, stored in the private Blob store under designs/. */
-export interface DesignRef {
+/** A design_file row (new items). fileName/format avoid a lookup for the line text. */
+export interface DesignFileRef {
+  designFileId: string;
+  fileName: string;
+  format: DesignFormat;
+}
+
+/** Items added before design_file existed: the blob pathname and an inline thumbnail. */
+export interface LegacyDesignRef {
   pathname: string;
   fileName: string;
   format: DesignFormat;
   sizeBytes: number;
   widthPx?: number;
   heightPx?: number;
-  /** Small data URL of the label as designed; made in the browser on add. */
   thumbnail?: string;
+}
+
+export type DesignRef = DesignFileRef | LegacyDesignRef;
+
+export function isDesignFileRef(design: DesignRef): design is DesignFileRef {
+  return "designFileId" in design;
+}
+
+/** The design file a cart item uses, for server ownership checks. */
+export function designFileIdOf(item: {
+  kind: string;
+  config: unknown;
+}): string | null {
+  if (item.kind !== "digital-label") return null;
+  const design = (item.config as { design?: DesignRef }).design;
+  return design && isDesignFileRef(design) ? design.designFileId : null;
 }
 
 export type DigitalLabelConfig = LabelConfig & { design: DesignRef };
 
-const designSchema = z.object({
+const formatSchema = z.enum([
+  "pdf",
+  "ai",
+  "png",
+  "jpg",
+  "svg",
+  "cdr",
+] satisfies DesignFormat[]);
+
+const designFileRefSchema = z.object({
+  designFileId: z.uuid(),
+  fileName: z.string().min(1).max(255),
+  format: formatSchema,
+});
+
+const legacyDesignSchema = z.object({
   pathname: z.string().max(500).refine(isDesignPathname),
   fileName: z.string().min(1).max(255),
-  format: z.enum([
-    "pdf",
-    "ai",
-    "png",
-    "jpg",
-    "svg",
-    "cdr",
-  ] satisfies DesignFormat[]),
+  format: formatSchema,
   sizeBytes: z.number().int().positive().max(MAX_FILE_BYTES),
   widthPx: z.number().int().positive().optional(),
   heightPx: z.number().int().positive().optional(),
@@ -55,6 +85,8 @@ const designSchema = z.object({
     .max(MAX_THUMBNAIL_CHARS)
     .optional(),
 });
+
+const designSchema = z.union([designFileRefSchema, legacyDesignSchema]);
 
 const lengthIn = z.number().min(SIZE_LIMITS_IN.min).max(SIZE_LIMITS_IN.maxLong);
 
@@ -81,9 +113,18 @@ export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
   describe(config) {
     const size = `${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`;
     const { design } = config;
-    return {
-      title: "Etiquetas digitales personalizadas",
-      image: design.thumbnail
+    const image: LineImage = isDesignFileRef(design)
+      ? {
+          kind: "label-art",
+          designFileId: design.designFileId,
+          shape: config.shape,
+          material: config.material,
+          widthIn: config.widthIn,
+          heightIn: config.heightIn,
+          marginIn: config.marginIn,
+          badge: design.format.toUpperCase(),
+        }
+      : design.thumbnail
         ? { kind: "thumbnail", src: design.thumbnail }
         : {
             kind: "label-shape",
@@ -91,13 +132,17 @@ export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
             widthIn: config.widthIn,
             heightIn: config.heightIn,
             badge: design.format.toUpperCase(),
-          },
+          };
+    return {
+      title: "Etiquetas digitales personalizadas",
+      image,
       details: [
         `${findChoice(MATERIALS, config.material).label} · ${findChoice(LAMINATES, config.laminate).label}`,
         `${findChoice(SHAPES, config.shape).label} · ${size}`,
         `${count(config.labels)} etiquetas`,
         `Archivo: ${config.design.fileName}`,
       ],
+      editable: isDesignFileRef(design),
     };
   },
   price(config, ctx) {
