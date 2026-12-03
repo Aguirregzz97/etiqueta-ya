@@ -1,10 +1,10 @@
 // US Letter laser label sheets. The single source of truth for label sizes,
 // used by /hojas-laser, /etiquetas-laser and the laser configurator.
 
-export type LaserFormatId = "4" | "6" | "14" | "20" | "80" | "84";
+export type LaserFormatId = "1" | "2" | "30" | "50" | "80";
 
 export interface LaserFormat {
-  /** Labels per sheet as a string; used in URLs (?formato=20). */
+  /** Labels per sheet as a string; used in URLs (?formato=30). */
   id: LaserFormatId;
   perSheet: number;
   cols: number;
@@ -21,25 +21,47 @@ export interface LaserFormat {
   gapYIn: number;
   /** 0 = square corners. */
   cornerRadiusIn: number;
-  /** Owner's catalog model number, e.g. "003". */
+  /** Owner's catalog model number, e.g. "0530". */
   model: string;
   reference?: string;
 }
 
 export const LETTER_IN = { width: 8.5, height: 11 } as const;
 
-// Label sizes and grids are the owner's models 003, 004, 007, 008, 013, 014
-// (EtiquetaYa catalog, 2026-12-01). TODO(owner): confirm sheet margins and
-// gaps. Where a model matches an Avery layout we use its margins; otherwise
-// the grid is centered on the sheet with no gap and square corners.
+export const LASER_FORMAT_IDS = [
+  "1",
+  "2",
+  "30",
+  "50",
+  "80",
+] as const satisfies readonly LaserFormatId[];
+
+// The owner's best-selling adhesive laser formats (2026 price lists, Grupo
+// Empresarial CT). TODO(owner): sheet margins and gaps are not in the lists;
+// 30 and 80 use the matching Avery layouts (5160, 5167), 1 and 2 have none,
+// 50 is centered with no gap.
 export const LASER_FORMATS: readonly LaserFormat[] = [
   {
-    id: "4",
-    model: "003",
-    perSheet: 4,
-    cols: 2,
+    id: "1",
+    model: "2537",
+    perSheet: 1,
+    cols: 1,
+    rows: 1,
+    labelWidthIn: 8.5,
+    labelHeightIn: 11,
+    marginTopIn: 0,
+    marginLeftIn: 0,
+    gapXIn: 0,
+    gapYIn: 0,
+    cornerRadiusIn: 0,
+  },
+  {
+    id: "2",
+    model: "2539",
+    perSheet: 2,
+    cols: 1,
     rows: 2,
-    labelWidthIn: 4.25,
+    labelWidthIn: 8.5,
     labelHeightIn: 5.5,
     marginTopIn: 0,
     marginLeftIn: 0,
@@ -48,52 +70,37 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
     cornerRadiusIn: 0,
   },
   {
-    id: "6",
-    model: "004",
-    perSheet: 6,
-    cols: 2,
-    rows: 3,
-    labelWidthIn: 4,
-    labelHeightIn: 10 / 3,
+    id: "30",
+    model: "0530",
+    perSheet: 30,
+    cols: 3,
+    rows: 10,
+    labelWidthIn: 2.625,
+    labelHeightIn: 1,
     marginTopIn: 0.5,
-    marginLeftIn: 0.15625,
-    gapXIn: 0.1875,
+    marginLeftIn: 0.1875,
+    gapXIn: 0.125,
     gapYIn: 0,
-    cornerRadiusIn: 0.125,
-    reference: "Avery 5164",
+    cornerRadiusIn: 0.0625,
+    reference: "Avery 5160",
   },
   {
-    id: "14",
-    model: "007",
-    perSheet: 14,
-    cols: 2,
-    rows: 7,
-    labelWidthIn: 4,
-    labelHeightIn: 1 + 7 / 16,
-    marginTopIn: (11 - 7 * (1 + 7 / 16)) / 2,
-    marginLeftIn: (8.5 - 2 * 4) / 2,
+    id: "50",
+    model: "5030",
+    perSheet: 50,
+    cols: 5,
+    rows: 10,
+    labelWidthIn: 1.5,
+    labelHeightIn: 1,
+    marginTopIn: 0.5,
+    marginLeftIn: 0.5,
     gapXIn: 0,
     gapYIn: 0,
     cornerRadiusIn: 0,
   },
   {
-    id: "20",
-    model: "008",
-    perSheet: 20,
-    cols: 2,
-    rows: 10,
-    labelWidthIn: 4,
-    labelHeightIn: 1,
-    marginTopIn: 0.5,
-    marginLeftIn: 0.15625,
-    gapXIn: 0.1875,
-    gapYIn: 0,
-    cornerRadiusIn: 0.0625,
-    reference: "Avery 5161",
-  },
-  {
     id: "80",
-    model: "013",
+    model: "2538",
     perSheet: 80,
     cols: 4,
     rows: 20,
@@ -105,20 +112,6 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
     gapYIn: 0,
     cornerRadiusIn: 0.0625,
     reference: "Avery 5167",
-  },
-  {
-    id: "84",
-    model: "014",
-    perSheet: 84,
-    cols: 6,
-    rows: 14,
-    labelWidthIn: 1.25,
-    labelHeightIn: 0.75,
-    marginTopIn: (11 - 14 * 0.75) / 2,
-    marginLeftIn: (8.5 - 6 * 1.25) / 2,
-    gapXIn: 0,
-    gapYIn: 0,
-    cornerRadiusIn: 0,
   },
 ];
 

@@ -86,7 +86,7 @@ export const PRODUCTS: readonly Product[] = [
       "Elige cuántas etiquetas quieres por hoja. Imprime desde Word, Canva o DinLabel en tu propia impresora.",
     highlights: [
       "Papel blanco autoadherible",
-      "Seis formatos, de 4 a 84 etiquetas por hoja",
+      "Cinco formatos, de 1 a 80 etiquetas por hoja",
       "Paquetes de 100 hojas",
       "Algunos formatos equivalentes a plantillas Avery",
     ],

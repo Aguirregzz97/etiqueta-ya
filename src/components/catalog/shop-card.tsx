@@ -21,7 +21,7 @@ export function ShopCard({
   // The sheet product shows a mid-size format; others their first variant.
   const variant = findVariant(
     product,
-    product.art === "sheet" ? "20" : undefined,
+    product.art === "sheet" ? "30" : undefined,
   );
   return (
     <Link

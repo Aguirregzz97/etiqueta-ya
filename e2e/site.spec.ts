@@ -56,14 +56,14 @@ test.describe("on a phone", () => {
   });
 });
 
-test("the laser page previews all six formats", async ({ page }) => {
+test("the laser page previews all five formats", async ({ page }) => {
   await page.goto("/etiquetas-laser");
   await expect(
     page.getByRole("heading", { level: 1, name: /etiquetas láser/i }),
   ).toBeVisible();
-  await expect(page.getByTestId("sheet-diagram")).toHaveCount(6);
-  // 4 + 6 + 14 + 20 + 80 + 84
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(208);
+  await expect(page.getByTestId("sheet-diagram")).toHaveCount(5);
+  // 1 + 2 + 30 + 50 + 80
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(163);
   await expect(
     page.getByRole("link", { name: /hojas láser en blanco/i }),
   ).toHaveAttribute("href", "/hojas-laser");
@@ -73,22 +73,22 @@ test("laser sheets: choosing a format updates the drawing and URL", async ({
   page,
 }) => {
   await page.goto("/hojas-laser");
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(4);
-  await page.getByRole("button", { name: "84 por hoja", exact: true }).click();
-  await expect(page).toHaveURL(/\/hojas-laser\?formato=84$/);
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(84);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
+  await page.getByRole("button", { name: "80 por hoja", exact: true }).click();
+  await expect(page).toHaveURL(/\/hojas-laser\?formato=80$/);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(80);
   await expect(page.getByTestId("variant-specs")).toContainText(
-    "84 etiquetas de 1 1/4 × 3/4 in",
+    "80 etiquetas de 1 3/4 × 1/2 in",
   );
 });
 
 test("laser sheets: the URL picks the format, unknown falls back", async ({
   page,
 }) => {
-  await page.goto("/hojas-laser?formato=14");
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(14);
+  await page.goto("/hojas-laser?formato=30");
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(30);
   await page.goto("/hojas-laser?formato=999");
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(4);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
 });
 
 for (const [path, name] of [
@@ -127,14 +127,14 @@ test("thermal rolls: choosing a size updates the URL", async ({ page }) => {
 test("laser sheets: same-route navigation without a query resets the format", async ({
   page,
 }) => {
-  await page.goto("/hojas-laser?formato=84");
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(84);
+  await page.goto("/hojas-laser?formato=80");
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(80);
   await page
     .getByRole("contentinfo")
     .getByRole("link", { name: "Hojas de etiquetas láser" })
     .click();
   await expect(page).toHaveURL(/\/hojas-laser$/);
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(4);
+  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
 });
 
 const ROUTES = [

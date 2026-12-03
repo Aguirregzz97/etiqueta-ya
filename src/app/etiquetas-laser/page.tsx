@@ -9,7 +9,7 @@ import { LASER_FORMATS, formatInches } from "@/lib/laser/formats";
 export const metadata: Metadata = {
   title: "Etiquetas láser personalizadas · EtiquetaYa",
   description:
-    "Etiquetas de papel impresas en 6 formatos carta, en blanco y negro o a color. Ideales para códigos de barras y etiquetas de regalo.",
+    "Etiquetas de papel impresas en 5 formatos carta, en blanco y negro o a color. Ideales para códigos de barras y etiquetas de regalo.",
 };
 
 export default function EtiquetasLaserPage() {
@@ -33,7 +33,7 @@ export default function EtiquetasLaserPage() {
           Ideales para códigos de barras, inventario y etiquetas de regalo.
         </p>
       </header>
-      <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
         {LASER_FORMATS.map((f) => (
           <li key={f.id} className="reveal space-y-2 text-center">
             <SheetDiagram format={f} />

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LASER_FORMATS,
+  LASER_FORMAT_IDS,
   LETTER_IN,
   findLaserFormat,
   formatInches,
@@ -11,14 +12,26 @@ import {
 const EPS = 1e-9;
 
 describe("LASER_FORMATS", () => {
-  it("lists the six formats in order", () => {
+  it("lists the owner's five formats in order", () => {
     expect(LASER_FORMATS.map((f) => f.id)).toEqual([
-      "4",
-      "6",
-      "14",
-      "20",
+      "1",
+      "2",
+      "30",
+      "50",
       "80",
-      "84",
+    ]);
+    expect(LASER_FORMAT_IDS).toEqual(["1", "2", "30", "50", "80"]);
+  });
+
+  it("has the owner's label sizes", () => {
+    expect(
+      LASER_FORMATS.map((f) => [f.id, f.labelWidthIn, f.labelHeightIn]),
+    ).toEqual([
+      ["1", 8.5, 11],
+      ["2", 8.5, 5.5],
+      ["30", 2.625, 1],
+      ["50", 1.5, 1],
+      ["80", 1.75, 0.5],
     ]);
   });
 
@@ -59,19 +72,18 @@ describe("LASER_FORMATS", () => {
 
   it("uses the owner's model numbers", () => {
     expect(LASER_FORMATS.map((f) => f.model)).toEqual([
-      "003",
-      "004",
-      "007",
-      "008",
-      "013",
-      "014",
+      "2537",
+      "2539",
+      "0530",
+      "5030",
+      "2538",
     ]);
   });
 });
 
 describe("findLaserFormat", () => {
   it("finds by id and returns undefined otherwise", () => {
-    expect(findLaserFormat("20")?.perSheet).toBe(20);
+    expect(findLaserFormat("30")?.perSheet).toBe(30);
     expect(findLaserFormat("7")).toBeUndefined();
   });
 });

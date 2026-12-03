@@ -139,7 +139,7 @@ export default function Home() {
           <article className="bg-card flex flex-col gap-5 rounded-3xl border p-6 sm:p-8">
             <div className="bg-muted/50 flex h-40 items-center justify-center rounded-2xl">
               <SheetDiagram
-                format={findLaserFormat("20")!}
+                format={findLaserFormat("30")!}
                 className="max-h-32 max-w-24"
               />
             </div>
