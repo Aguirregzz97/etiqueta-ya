@@ -16,11 +16,21 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { PRODUCTS } from "@/lib/catalog/products";
 import { CREATE_LABEL_HREF, NAV_LINKS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-function isActive(pathname: string, href: string) {
+function matches(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The shop link also covers every product page. */
+function isActive(pathname: string, href: string) {
+  if (matches(pathname, href)) return true;
+  return (
+    href === "/tienda" &&
+    PRODUCTS.some((product) => matches(pathname, `/${product.slug}`))
+  );
 }
 
 export function SiteHeader() {

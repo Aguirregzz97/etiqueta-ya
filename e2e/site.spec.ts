@@ -28,6 +28,15 @@ test("the desktop navbar has the three links and Crear etiqueta", async ({
   await expect(page).toHaveURL(/\/etiquetas-digitales$/);
 });
 
+test("Tienda is the current page on a product page", async ({ page }) => {
+  await page.goto("/ribbons");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("link", { name: "Tienda" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

@@ -275,6 +275,7 @@ export default function Home() {
 
       {/* Trust */}
       <section className="mx-auto max-w-7xl px-4 py-14 lg:px-8">
+        <h2 className="sr-only">Por qué EtiquetaYa</h2>
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {TRUST.map(({ icon: Icon, title, text }) => (
             <li key={title} className="reveal flex gap-3">
