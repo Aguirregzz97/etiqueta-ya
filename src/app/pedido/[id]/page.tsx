@@ -41,7 +41,6 @@ export default async function OrderPage({
   const placed = order.status === "paid" || order.status === "awaiting_payment";
   return (
     <main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 lg:px-8">
-      <RefreshWhilePending pending={order.status === "pending"} />
       {placed && order.ownerGuestId ? (
         <ForgetOrderedLines lineIds={order.lines.map((l) => l.cartLineId)} />
       ) : null}
@@ -54,6 +53,7 @@ export default async function OrderPage({
         <p role="status" data-testid="order-status">
           {STATUS_TEXT[order.status]}
         </p>
+        <RefreshWhilePending pending={order.status === "pending"} />
       </div>
       <ul className="divide-y rounded-2xl border">
         {order.lines.map((line) => (
