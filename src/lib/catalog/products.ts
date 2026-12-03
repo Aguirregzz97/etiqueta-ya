@@ -10,13 +10,15 @@ import {
 export const PRODUCT_SLUGS = [
   "hojas-laser",
   "rollos-termicos",
+  "ribbons",
   "impresoras",
   "software",
 ] as const;
 
 export type ProductSlug = (typeof PRODUCT_SLUGS)[number];
 
-export type ProductArtKind = "sheet" | "roll" | "printer" | "software";
+export type ProductArtKind =
+  "sheet" | "roll" | "ribbon" | "printer" | "software";
 
 export interface Variant {
   /** Unique within its product; used in the URL. */
@@ -109,6 +111,34 @@ export const PRODUCTS: readonly Product[] = [
     variantParam: "variante",
     variantTitle: "Tamaño",
     art: "roll",
+  },
+  {
+    slug: "ribbons",
+    name: "Ribbons para impresoras térmicas",
+    tagline:
+      "Cinta de transferencia térmica para imprimir en rollos de etiquetas.",
+    description:
+      "El ribbon transfiere la tinta a la etiqueta en impresoras térmicas de transferencia. Pronto tendremos las medidas y tipos disponibles.",
+    highlights: [
+      "Para impresoras térmicas de transferencia",
+      "Compatibles con nuestros rollos térmicos",
+      "Medidas y tipos por confirmar",
+    ],
+    variants: [
+      {
+        id: "estandar",
+        label: "Ribbon",
+        specs: [
+          "Ribbon de transferencia térmica",
+          "Medidas y tipo por confirmar",
+        ],
+        sellingUnit: "Pieza",
+        priceMxn: null,
+      },
+    ],
+    variantParam: "variante",
+    variantTitle: "Tipo",
+    art: "ribbon",
   },
   {
     slug: "impresoras",

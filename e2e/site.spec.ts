@@ -75,6 +75,7 @@ test("laser sheets: the URL picks the format, unknown falls back", async ({
 for (const [path, name] of [
   ["/hojas-laser", "Hojas de etiquetas láser"],
   ["/rollos-termicos", "Rollos de etiquetas térmicas"],
+  ["/ribbons", "Ribbons para impresoras térmicas"],
   ["/impresoras", "Impresoras térmicas"],
   ["/software", "DinLabel"],
 ] as const) {
@@ -120,6 +121,7 @@ const ROUTES = [
   "/etiquetas-laser",
   "/hojas-laser",
   "/rollos-termicos",
+  "/ribbons",
   "/impresoras",
   "/software",
 ];

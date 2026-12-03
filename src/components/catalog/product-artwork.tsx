@@ -31,7 +31,13 @@ export function ProductArtwork({
   }
   return (
     <ProductArt
-      kind={product.art === "software" ? "software" : "printer"}
+      kind={
+        product.art === "software"
+          ? "software"
+          : product.art === "ribbon"
+            ? "ribbon"
+            : "printer"
+      }
       className={className}
     />
   );

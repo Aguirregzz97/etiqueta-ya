@@ -5,9 +5,48 @@ export function ProductArt({
   kind,
   className,
 }: {
-  kind: "printer" | "software";
+  kind: "printer" | "software" | "ribbon";
   className?: string;
 }) {
+  if (kind === "ribbon") {
+    return (
+      <svg
+        viewBox="0 0 240 200"
+        role="img"
+        aria-label="Ribbon de transferencia térmica"
+        className={cn("h-auto w-full max-w-xs", className)}
+      >
+        {/* Two spools joined by the ink ribbon. */}
+        <rect
+          x={40}
+          y={92}
+          width={160}
+          height={16}
+          rx={3}
+          className="fill-foreground/80"
+        />
+        {[60, 180].map((cx) => (
+          <g key={cx}>
+            <circle
+              cx={cx}
+              cy={100}
+              r={42}
+              className="fill-card stroke-border"
+              strokeWidth={2}
+            />
+            <circle cx={cx} cy={100} r={30} className="fill-foreground/80" />
+            <circle
+              cx={cx}
+              cy={100}
+              r={12}
+              className="fill-brand/20 stroke-brand"
+              strokeWidth={2}
+            />
+          </g>
+        ))}
+      </svg>
+    );
+  }
   if (kind === "printer") {
     return (
       <svg
