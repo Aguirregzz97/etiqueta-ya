@@ -15,6 +15,14 @@ export const DESIGN_CONTENT_TYPES: Record<DesignFormat, string> = {
   cdr: "application/x-cdr",
 };
 
+/**
+ * Whether a stored blob's content type is the expected one, ignoring case and
+ * parameters such as `; charset=utf-8` that storage may add.
+ */
+export function mediaTypeMatches(actual: string, expected: string): boolean {
+  return actual.split(";")[0].trim().toLowerCase() === expected.toLowerCase();
+}
+
 const PREFIX = "designs/";
 
 /** A pathname the upload route accepts: directly under designs/, known format. */

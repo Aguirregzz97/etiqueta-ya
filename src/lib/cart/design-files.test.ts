@@ -3,6 +3,7 @@ import {
   DESIGN_CONTENT_TYPES,
   isDesignFilePathname,
   isDesignPathname,
+  mediaTypeMatches,
 } from "./design-files";
 
 describe("isDesignPathname", () => {
@@ -39,5 +40,19 @@ describe("isDesignFilePathname", () => {
       true,
     );
     expect(isDesignFilePathname("designs/logo-AbC123.pdf")).toBe(false);
+  });
+});
+
+describe("mediaTypeMatches", () => {
+  it("ignores parameters and case", () => {
+    expect(mediaTypeMatches("application/pdf", "application/pdf")).toBe(true);
+    expect(
+      mediaTypeMatches("application/pdf; charset=utf-8", "application/pdf"),
+    ).toBe(true);
+    expect(mediaTypeMatches("Image/PNG", "image/png")).toBe(true);
+  });
+  it("rejects a different type", () => {
+    expect(mediaTypeMatches("image/svg+xml", "image/png")).toBe(false);
+    expect(mediaTypeMatches("", "application/pdf")).toBe(false);
   });
 });

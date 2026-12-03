@@ -6,7 +6,10 @@
 import { head } from "@vercel/blob";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { DESIGN_CONTENT_TYPES } from "@/lib/cart/design-files";
+import {
+  DESIGN_CONTENT_TYPES,
+  mediaTypeMatches,
+} from "@/lib/cart/design-files";
 import { MAX_THUMBNAIL_CHARS } from "@/lib/cart/types";
 import { MAX_FILE_BYTES } from "@/lib/configurator/options";
 import { getDb } from "@/lib/db";
@@ -88,7 +91,10 @@ export async function finishDesignUpload(
     const blob = await head(row.pathname, { token });
     if (
       blob.size !== row.sizeBytes ||
-      blob.contentType !== DESIGN_CONTENT_TYPES[row.format as DesignFormat]
+      !mediaTypeMatches(
+        blob.contentType,
+        DESIGN_CONTENT_TYPES[row.format as DesignFormat],
+      )
     ) {
       console.error("designs: uploaded blob does not match its row:", row.id);
       return { ok: false };

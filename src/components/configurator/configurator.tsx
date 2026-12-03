@@ -1,9 +1,10 @@
 "use client";
 
+import { Loader2Icon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AddFeedback,
   type AddFeedbackState,
@@ -55,6 +56,14 @@ export function Configurator({
     uploadLabel ?? (edit.status === "loading" ? "Cargando tu diseño…" : null);
   const busy = busyLabel !== null;
   const editing = edit.status === "ready";
+  // While a cart line's file downloads, the configurator still holds the
+  // sample design and default price: cover them instead of showing them.
+  const loadingEdit = edit.status === "loading";
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
 
   const addToCart = async () => {
     const asset = state.asset;
@@ -135,31 +144,35 @@ export function Configurator({
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:gap-8 lg:p-8">
       {intro ? <div className="lg:col-start-2">{intro}</div> : null}
-      <div className="flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-2xl lg:border">
-        <PreviewPanel
-          state={state}
-          dispatch={dispatch}
-          layout={quote.layout}
-          className="h-[45vh] lg:h-auto lg:min-h-0 lg:flex-1 lg:rounded-none lg:border-0"
-        />
-        <PriceSummary
-          variant="bar"
-          className="hidden border-t lg:flex"
-          quote={quote}
-          onAdd={() => void addToCart()}
-          busyLabel={busyLabel}
-          actionLabel={editing ? "Actualizar carrito" : undefined}
-          disabled={status === "loading"}
-          footer={<AddFeedback state={feedback} />}
-        />
+      <div className="relative flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-2xl lg:border">
+        {/* Under the loading cover nothing may take focus (e.g. "Ver en 3D"). */}
+        <div className="contents" inert={loadingEdit}>
+          <PreviewPanel
+            state={state}
+            dispatch={dispatch}
+            layout={quote.layout}
+            className="h-[45vh] lg:h-auto lg:min-h-0 lg:flex-1 lg:rounded-none lg:border-0"
+          />
+          <PriceSummary
+            variant="bar"
+            className="hidden border-t lg:flex"
+            quote={quote}
+            onAdd={() => void addToCart()}
+            busyLabel={busyLabel}
+            actionLabel={editing ? "Actualizar carrito" : undefined}
+            disabled={status === "loading"}
+            footer={<AddFeedback state={feedback} />}
+          />
+        </div>
+        {loadingEdit ? <EditLoadingOverlay /> : null}
       </div>
       <div className="flex flex-col gap-4 lg:col-start-2">
-        {edit.status === "loading" ? (
-          <p role="status" className="text-muted-foreground text-sm">
-            Cargando tu diseño…
-          </p>
-        ) : null}
-        {edit.status === "ready" ? (
+        {/* Always mounted, filled after hydration, so screen readers
+            announce the change. */}
+        <p role="status" className="sr-only">
+          {hydrated && loadingEdit ? "Cargando tu diseño…" : ""}
+        </p>
+        {loadingEdit || editing ? (
           <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
             <span>Editando un producto de tu carrito</span>
             <Link
@@ -170,6 +183,7 @@ export function Configurator({
             </Link>
           </div>
         ) : null}
+        {loadingEdit ? <EditLoadingSkeleton /> : null}
         {edit.status === "missing" ? (
           <div role="status" className="rounded-lg border px-3 py-2 text-sm">
             No encontramos este diseño en tu carrito.{" "}
@@ -185,6 +199,7 @@ export function Configurator({
             would no longer match what the customer sees. */}
         <fieldset
           disabled={busy}
+          hidden={loadingEdit}
           className={cn("min-w-0 transition-opacity", busy && "opacity-60")}
         >
           <OptionsPanel
@@ -199,7 +214,7 @@ export function Configurator({
         <PriceSummary
           ref={cardRef}
           variant="card"
-          className="lg:hidden"
+          className={cn("lg:hidden", loadingEdit && "hidden")}
           quote={quote}
           onAdd={() => void addToCart()}
           busyLabel={busyLabel}
@@ -207,12 +222,12 @@ export function Configurator({
           disabled={status === "loading"}
           footer={<AddFeedback state={feedback} />}
         />
-        {showCosts ? (
+        {showCosts && !loadingEdit ? (
           <CostBreakdown config={state.config} quote={quote} fx={fx} />
         ) : null}
       </div>
       <PricePill
-        className="lg:hidden"
+        className={cn("lg:hidden", loadingEdit && "hidden")}
         quote={quote}
         visible={!cardInView}
         onClick={() =>
@@ -222,6 +237,44 @@ export function Configurator({
           })
         }
       />
+    </div>
+  );
+}
+
+const noopSubscribe = () => () => {};
+
+/** Covers the preview (and the desktop price bar) while a design loads. */
+function EditLoadingOverlay() {
+  return (
+    <div
+      aria-hidden
+      className="bg-background absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-2xl p-6 text-center lg:rounded-none"
+    >
+      <Loader2Icon
+        aria-hidden
+        className="text-muted-foreground size-8 motion-safe:animate-spin"
+      />
+      <p className="font-medium">Cargando tu diseño…</p>
+      <p className="text-muted-foreground max-w-xs text-sm">
+        Los archivos grandes pueden tardar unos segundos.
+      </p>
+    </div>
+  );
+}
+
+/** Stands in for the options and price while a design loads. */
+function EditLoadingSkeleton() {
+  return (
+    <div aria-hidden className="space-y-4">
+      {["h-28", "h-20", "h-20", "h-24", "h-16"].map((height, i) => (
+        <div
+          key={i}
+          className={cn(
+            "bg-muted rounded-xl motion-safe:animate-pulse",
+            height,
+          )}
+        />
+      ))}
     </div>
   );
 }
