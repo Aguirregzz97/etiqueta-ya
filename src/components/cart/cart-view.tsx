@@ -1,9 +1,10 @@
 "use client";
 
-import { MinusIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { MinusIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { cartTotals } from "@/lib/cart/ops";
 import { MAX_QUANTITY } from "@/lib/cart/types";
 import { CartLineImage } from "./cart-line-image";
@@ -87,7 +88,7 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
               {/* Phones: controls and price share a row under the details.
                   Wider screens: controls under the details, price on the right. */}
               <div className="col-span-2 flex items-center justify-between gap-4 sm:contents">
-                <div className="flex items-center gap-1 sm:col-start-2 sm:row-start-2">
+                <div className="flex flex-wrap items-center gap-1 sm:col-start-2 sm:row-start-2">
                   <Button
                     variant="outline"
                     size="icon-sm"
@@ -116,6 +117,18 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
                   >
                     <PlusIcon />
                   </Button>
+                  {description.editable ? (
+                    <Link
+                      href={`/etiquetas-digitales?editar=${item.id}`}
+                      className={cn(
+                        buttonVariants({ variant: "ghost", size: "sm" }),
+                        "text-muted-foreground ml-2",
+                      )}
+                    >
+                      <PencilIcon aria-hidden />
+                      Editar
+                    </Link>
+                  ) : null}
                   <Button
                     variant="ghost"
                     size="sm"

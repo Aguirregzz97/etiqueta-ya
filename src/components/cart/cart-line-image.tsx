@@ -43,7 +43,8 @@ function Picture({ image }: { image: LineImage }) {
       />
     );
   }
-  if (image.kind === "label-art") return <LabelArt image={image} />;
+  if (image.kind === "label-art")
+    return <LabelArt key={image.designFileId} image={image} />;
   if (image.kind === "label-shape") {
     const { widthIn: w, heightIn: h } = image;
     const pad = 0.02 * Math.max(w, h);

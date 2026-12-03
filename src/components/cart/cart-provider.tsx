@@ -21,6 +21,7 @@ import {
   getCart,
   mergeGuestCart,
   removeCartItem,
+  replaceCartItem,
   setCartItemQuantity,
   type CartActionResult,
   type CartError,
@@ -29,6 +30,7 @@ import {
   addLine,
   cartCount,
   removeLine,
+  replaceLine,
   setLineQuantity,
   type LineMaker,
 } from "@/lib/cart/ops";
@@ -54,6 +56,7 @@ interface CartContextValue {
   add(input: NewCartItem): Promise<CartOpResult>;
   setQuantity(id: string, quantity: number): Promise<CartOpResult>;
   remove(id: string): Promise<CartOpResult>;
+  replace(lineId: string, input: NewCartItem): Promise<CartOpResult>;
 }
 
 export const CART_MESSAGES: Record<
@@ -312,6 +315,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [ready, mode, runAccount],
   );
 
+  const replace = useCallback(
+    async (lineId: string, input: NewCartItem): Promise<CartOpResult> => {
+      if (!ready) return { ok: false, message: CART_MESSAGES.loading };
+      if (mode === "guest") {
+        const item = parseNewItem(input);
+        if (!item) return { ok: false, message: CART_MESSAGES.invalid };
+        const current = parseStoredCart(readGuestCartRaw());
+        if (!current.some((line) => line.id === lineId))
+          return { ok: false, message: CART_MESSAGES.invalid };
+        return writeGuestCart(replaceLine(current, lineId, item))
+          ? { ok: true }
+          : { ok: false, message: CART_MESSAGES.storageFull };
+      }
+      return runAccount(
+        (items) => replaceLine(items, lineId, input),
+        () => replaceCartItem(lineId, input),
+      );
+    },
+    [ready, mode, runAccount],
+  );
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -321,8 +345,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       add,
       setQuantity,
       remove,
+      replace,
     }),
-    [items, ready, mode, accountCart, add, setQuantity, remove],
+    [items, ready, mode, accountCart, add, setQuantity, remove, replace],
   );
 
   return <CartContext value={value}>{children}</CartContext>;
