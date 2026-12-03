@@ -1,6 +1,11 @@
 "use client";
 
-import { LogInIcon, LogOutIcon, UserIcon } from "lucide-react";
+import {
+  ClipboardListIcon,
+  LogInIcon,
+  LogOutIcon,
+  UserIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -16,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { signIn, signOut, useSession } from "@/lib/auth/client";
 import { withAuthNotice, withoutAuthNotice } from "@/lib/auth/notice";
+import { isStaffRole } from "@/lib/design-files/access";
 
 /** Starts Google sign-in and comes back to the current page. */
 export function startGoogleSignIn() {
@@ -102,6 +108,12 @@ export function UserMenu() {
           <UserIcon />
           Mi cuenta
         </DropdownMenuItem>
+        {isStaffRole((session.user as { role?: unknown }).role) ? (
+          <DropdownMenuItem render={<Link href="/admin/pedidos" />}>
+            <ClipboardListIcon />
+            Pedidos (admin)
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           onClick={() =>
             void signOut({
