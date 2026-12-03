@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
+import { StageStepper } from "@/components/orders/stage-stepper";
 import { SyncCartAfterPayment } from "@/components/orders/sync-cart-after-payment";
 import { getRequester } from "@/lib/design-files/server";
 import { formatCentavos } from "@/lib/orders/email";
 import { findOrderForRequester, getPaidLines } from "@/lib/orders/server";
+import type { Stage } from "@/lib/orders/stages";
 import { orderLabel, type OrderStatus } from "@/lib/orders/types";
 
 export const metadata: Metadata = {
@@ -20,8 +22,16 @@ const STATUS_TEXT: Record<OrderStatus, string> = {
   pending: "Confirmando tu pago…",
   awaiting_payment:
     "Tu pago está en proceso. Te avisaremos cuando se confirme.",
-  paid: "Pago recibido. Te contactaremos para coordinar la entrega.",
+  paid: "Pago recibido.",
   canceled: "Este pedido se canceló.",
+};
+
+const STAGE_TEXT: Record<Stage, string> = {
+  new: "Pago recibido. Te avisaremos cuando tu pedido entre a producción.",
+  in_production: "Tu pedido está en producción.",
+  ready: "Tu pedido está listo. Te contactaremos para coordinar la entrega.",
+  delivered: "Tu pedido fue entregado. ¡Gracias por tu compra!",
+  refunded: "Este pedido fue reembolsado.",
 };
 
 export default async function OrderPage({
@@ -51,13 +61,18 @@ export default async function OrderPage({
       {placed ? <SyncCartAfterPayment lines={paidLines} /> : null}
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">
-          {order.status === "canceled"
+          {order.status === "canceled" || order.stage === "refunded"
             ? `Pedido ${orderLabel(order.number)}`
             : `¡Gracias! Pedido ${orderLabel(order.number)}`}
         </h1>
         <p role="status" data-testid="order-status">
-          {STATUS_TEXT[order.status]}
+          {order.status === "paid"
+            ? STAGE_TEXT[order.stage]
+            : STATUS_TEXT[order.status]}
         </p>
+        {order.status === "paid" && order.stage !== "refunded" ? (
+          <StageStepper stage={order.stage} />
+        ) : null}
         <RefreshWhilePending pending={order.status === "pending"} />
       </div>
       <ul className="divide-y rounded-2xl border">
