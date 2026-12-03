@@ -42,7 +42,7 @@ const COMPARISON: { row: string; digital: string; laser: string }[] = [
   {
     row: "Forma y tamaño",
     digital: "La que quieras",
-    laser: "6 tamaños estándar en hoja carta",
+    laser: "5 tamaños estándar en hoja carta",
   },
   {
     row: "Resistencia",
@@ -149,7 +149,7 @@ export default function Home() {
                 Etiqueta láser
               </h2>
               <p className="text-muted-foreground text-pretty">
-                En hojas tamaño carta, en 6 tamaños estándar. A color o blanco y
+                En hojas tamaño carta, en 5 tamaños estándar. A color o blanco y
                 negro.
               </p>
               <p className="flex items-start gap-2 text-sm">
