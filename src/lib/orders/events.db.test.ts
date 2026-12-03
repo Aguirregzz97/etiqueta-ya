@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db";
-import { order, orderEvent, user } from "@/lib/db/schema";
+import { order, orderEvent, orderLine, user } from "@/lib/db/schema";
 import { listAdminOrders } from "./admin";
 import {
   ensurePaidEvent,
@@ -168,5 +168,40 @@ describe.skipIf(!hasDb)("order events (database)", () => {
     });
     expect(await isResendableEvent(paid.id)).toBe(true);
     expect(await emailProblemFor(id)).toBe(true);
+  });
+});
+
+describe.skipIf(!hasDb)("admin order list (database)", () => {
+  afterAll(async () => {
+    for (const id of orderIds) {
+      await getDb().delete(order).where(eq(order.id, id));
+    }
+  });
+
+  it("counts each order's own lines", async () => {
+    const id = await makeOrder();
+    await getDb()
+      .insert(orderLine)
+      .values(
+        [0, 1].map((position) => ({
+          id: crypto.randomUUID(),
+          orderId: id,
+          position,
+          cartLineId: crypto.randomUUID(),
+          kind: "digital-label",
+          config: {},
+          title: "Etiquetas",
+          details: [],
+          quantity: 1,
+          unitCentavos: 500,
+        })),
+      );
+    const [row] = await getDb().select().from(order).where(eq(order.id, id));
+    const rows = await listAdminOrders({
+      stage: "new",
+      q: String(row.number),
+      limit: 5,
+    });
+    expect(rows.find((r) => r.id === id)?.lineCount).toBe(2);
   });
 });

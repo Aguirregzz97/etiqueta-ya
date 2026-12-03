@@ -56,6 +56,31 @@ describe("renderCustomerEmail", () => {
     expect(text).toContain(url);
   });
 
+  it("shows the order's progress like the admin status card", () => {
+    const { html, text } = renderCustomerEmail(order, "ready", opts);
+    for (const label of [
+      "Nuevo",
+      "En producción",
+      "Listo para recoger",
+      "Entregado",
+    ]) {
+      expect(html).toContain(label);
+    }
+    expect(text).toContain(
+      "✓ Nuevo  →  ✓ En producción  →  ● Listo para recoger  →  ○ Entregado",
+    );
+  });
+
+  it("signs the order link when given a token", () => {
+    const { html, text } = renderCustomerEmail(order, "ready", {
+      ...opts,
+      token: "abc_123-XYZ",
+    });
+    const url = `https://etiquetaya.example/pedido/${order.id}?t=abc_123-XYZ`;
+    expect(html).toContain(`href="${url}"`);
+    expect(text).toContain(url);
+  });
+
   it("lists the lines and total only in the confirmation", () => {
     const confirmation = renderCustomerEmail(order, "new", opts);
     expect(confirmation.html).toContain("$1,234.00");

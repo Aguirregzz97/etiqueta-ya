@@ -233,7 +233,14 @@ queue.
   after payment) go out after the change, best effort; failures are stored on
   the event and can be resent from the panel. With `onboarding@resend.dev`
   they only reach the Resend account's own address until a domain is
-  verified. DB-level tests: `pnpm test:db` (local, against staging via
+  verified. The emails' "Ver mi pedido" link carries `?t=<token>`, an HMAC of
+  the order id with `BETTER_AUTH_SECRET` (`src/lib/orders/order-token.ts`), so
+  it opens `/pedido/[id]` on any device (paid orders only); rotating that
+  secret breaks links in emails already sent. Emails sent from the panel link
+  to `BETTER_AUTH_URL` in Production (the request's origin elsewhere).
+  Status changes happen in the status card: one button for the next step, an
+  undo toast right after, and a ⋯ menu to go back or mark a refund.
+  DB-level tests: `pnpm test:db` (local, against staging via
   `.env.local`; `*.db.test.ts`, excluded from `pnpm test` and CI). Deleting a
   user keeps their design files (owner set to null) so paid orders keep their
   artwork. The e2e spec `e2e/admin.spec.ts` seeds and deletes its own rows in

@@ -25,3 +25,20 @@ export async function requestOrigin(): Promise<string> {
     (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
+
+/**
+ * Where links in emails point. In Production that is the canonical site
+ * (BETTER_AUTH_URL), whatever address staff happened to use; elsewhere it is
+ * this request's origin, so previews and localhost link to themselves.
+ */
+export async function siteOrigin(): Promise<string> {
+  const canonical = process.env.BETTER_AUTH_URL;
+  if (process.env.VERCEL_ENV === "production" && canonical) {
+    try {
+      return new URL(canonical).origin;
+    } catch {
+      // Malformed: fall back to the request.
+    }
+  }
+  return requestOrigin();
+}

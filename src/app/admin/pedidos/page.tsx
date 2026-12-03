@@ -17,6 +17,7 @@ const TAB_LABEL: Record<Stage, string> = {
   refunded: "Reembolsados",
 };
 const PAGE = 50;
+const MAX_ROWS = 500;
 
 const dateFormat = new Intl.DateTimeFormat("es-MX", {
   dateStyle: "medium",
@@ -33,7 +34,7 @@ export default async function AdminOrdersPage({
   const params = await searchParams;
   const stage: Stage = isStage(params.etapa) ? params.etapa : "new";
   const q = params.q?.trim() || undefined;
-  const limit = Math.min(Math.max(Number(params.n) || PAGE, PAGE), 500);
+  const limit = Math.min(Math.max(Number(params.n) || PAGE, PAGE), MAX_ROWS);
   const [counts, rows] = await Promise.all([
     stageCounts(),
     listAdminOrders({ stage, q, limit }),
@@ -114,7 +115,7 @@ export default async function AdminOrdersPage({
           ))}
         </ul>
       )}
-      {rows.length === limit ? (
+      {rows.length === limit && limit < MAX_ROWS ? (
         <Link href={`/admin/pedidos?${more}`} className="text-sm underline">
           Ver más
         </Link>

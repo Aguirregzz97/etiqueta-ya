@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signOrderToken } from "../src/lib/orders/order-token";
 import { cleanup, hasDb, seedPaidOrder, signInAs } from "./fixtures/db";
 
 test("the admin panel is not found for guests", async ({ page }) => {
@@ -45,10 +46,19 @@ test.describe("with the staging database", () => {
       page.getByRole("heading", { name: `EY-${seeded.number}` }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Pasar a En producción" }).click();
-    await expect(
-      page.getByTestId("stage-stepper").locator('[aria-current="step"]'),
-    ).toHaveText(/En producción/);
+    const current = page
+      .getByTestId("stage-stepper")
+      .locator('[aria-current="step"]');
+    const advance = page.getByRole("button", { name: "Pasar a producción" });
+
+    // Undo from the toast shown right after a change.
+    await advance.click();
+    await expect(current).toHaveText(/En producción/);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(current).toHaveText(/Nuevo/);
+
+    await advance.click();
+    await expect(current).toHaveText(/En producción/);
 
     const customer = await browser.newContext();
     await customer.addCookies([
@@ -66,10 +76,30 @@ test.describe("with the staging database", () => {
     );
     await customer.close();
 
-    await page.getByRole("button", { name: "Deshacer" }).click();
-    await page.getByRole("button", { name: "Confirmar" }).click();
-    await expect(
-      page.getByTestId("stage-stepper").locator('[aria-current="step"]'),
-    ).toHaveText(/Nuevo/);
+    // Going back later is in the "more actions" menu.
+    await page.getByRole("button", { name: "Más acciones" }).click();
+    await page.getByRole("menuitem", { name: "Regresar a Nuevo" }).click();
+    await expect(current).toHaveText(/Nuevo/);
+  });
+
+  test("an emailed order link opens on any device, a forged one doesn't", async ({
+    page,
+  }) => {
+    const seeded = await seedPaidOrder();
+    created.orderIds.push(seeded.orderId);
+    const token = signOrderToken(
+      seeded.orderId,
+      process.env.BETTER_AUTH_SECRET!,
+    );
+
+    // No guest cookie and no session: only the signed link opens it.
+    await page.goto(`/pedido/${seeded.orderId}?t=${token}`);
+    await expect(page.getByTestId("order-status")).toHaveText(
+      "Pago recibido. Te avisaremos cuando tu pedido entre a producción.",
+    );
+    const forged = await page.goto(
+      `/pedido/${seeded.orderId}?t=${"x".repeat(token.length)}`,
+    );
+    expect(forged?.status()).toBe(404);
   });
 });

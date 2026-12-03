@@ -2,6 +2,7 @@ import "server-only";
 import { stripeTestMode } from "@/lib/stripe/server";
 import { renderShopEmail } from "./email";
 import { renderCustomerEmail } from "./customer-email";
+import { signOrderToken } from "./order-token";
 import {
   getEvent,
   getPaidEvent,
@@ -63,8 +64,10 @@ export async function sendStageEmail(
     await recordEventEmailError(event.id, "Sin correo del cliente");
     return false;
   }
+  const secret = process.env.BETTER_AUTH_SECRET;
   const { subject, html, text } = renderCustomerEmail(order, event.stage, {
     origin,
+    token: secret ? signOrderToken(order.id, secret) : null,
   });
   const sent = await sendEmail({ to: order.email, subject, html, text });
   if (!sent.ok) {

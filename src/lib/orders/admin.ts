@@ -61,9 +61,9 @@ export async function listAdminOrders(opts: {
       paidAt: order.paidAt,
       totalCentavos: order.totalCentavos,
       stage: order.stage,
-      lineCount: sql<number>`(select count(*)::int from ${orderLine} where ${orderLine.orderId} = ${order.id})`,
-      // Columns are qualified by hand: in a single-table select Drizzle
-      // renders `${order.id}` unqualified, which would bind to `e` below.
+      // The outer order is qualified by hand: in a single-table select Drizzle
+      // renders `${order.id}` unqualified, which would bind to the subquery.
+      lineCount: sql<number>`(select count(*)::int from ${orderLine} l where l.order_id = "order"."id")`,
       emailProblem: sql<boolean>`(${order.notifiedAt} is null
         or exists (
           select 1 from ${orderEvent} e

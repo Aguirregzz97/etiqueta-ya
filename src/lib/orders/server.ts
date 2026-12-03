@@ -6,6 +6,7 @@ import { cartItem, order, orderLine } from "@/lib/db/schema";
 import { canUseDesignFile, type Requester } from "@/lib/design-files/access";
 import { parseItems } from "@/lib/cart/kinds";
 import { paidCartLineIds, type PaidLine } from "./match";
+import { verifyOrderToken } from "./order-token";
 import { isStage } from "./stages";
 import type { OrderLineDraft, OrderRecord, OrderStatus } from "./types";
 import type { WebhookDeps } from "./webhook";
@@ -100,6 +101,22 @@ export async function findOrderForRequester(
   if (typeof id !== "string") return null;
   const found = await getOrder(id);
   return found && canUseDesignFile(found, who) ? found : null;
+}
+
+/**
+ * The order behind a signed email link ("Ver mi pedido"): anyone holding the
+ * email may see that paid order. Null when the token doesn't match.
+ */
+export async function findOrderForLink(
+  id: unknown,
+  token: unknown,
+): Promise<OrderRecord | null> {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (typeof id !== "string" || !secret) return null;
+  if (!idSchema.safeParse(id).success) return null;
+  if (!verifyOrderToken(id, token, secret)) return null;
+  const found = await getOrder(id);
+  return found?.status === "paid" ? found : null;
 }
 
 export const transitionOrder: WebhookDeps["transition"] = async (

@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaff } from "@/lib/admin/staff";
-import { requestOrigin } from "@/lib/stripe/server";
+import { siteOrigin } from "@/lib/stripe/server";
 import { isResendableEvent, latestRefundFrom, moveStage } from "./events";
 import { sendShopEmail, sendStageEmail } from "./notify";
 import { getOrder } from "./server";
@@ -54,7 +54,7 @@ async function move(
   revalidate(orderId);
   if (!eventId) return { ok: false, reason: "stale" };
   if (kind !== "advance") return { ok: true };
-  const sent = await sendStageEmail(eventId, await requestOrigin());
+  const sent = await sendStageEmail(eventId, await siteOrigin());
   return sent ? { ok: true } : { ok: false, reason: "email" };
 }
 
@@ -79,7 +79,7 @@ export async function resendCustomerEmail(
   if (!(await isResendableEvent(parsed.data))) {
     return { ok: false, reason: "invalid" };
   }
-  const sent = await sendStageEmail(parsed.data, await requestOrigin());
+  const sent = await sendStageEmail(parsed.data, await siteOrigin());
   revalidatePath("/admin/pedidos", "layout");
   return sent ? { ok: true } : { ok: false, reason: "email" };
 }
@@ -94,7 +94,7 @@ export async function resendShopEmail(
   if (!found || found.status !== "paid")
     return { ok: false, reason: "invalid" };
   if (found.notifiedAt) return { ok: true };
-  const sent = await sendShopEmail(found, await requestOrigin());
+  const sent = await sendShopEmail(found, await siteOrigin());
   revalidate(found.id);
   return sent ? { ok: true } : { ok: false, reason: "email" };
 }
