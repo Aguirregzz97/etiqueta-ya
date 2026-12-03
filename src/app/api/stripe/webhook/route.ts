@@ -1,7 +1,9 @@
 // Stripe → us. The signature proves the event came from Stripe; the handler
 // decides what it means for the order.
 import { handleCheckoutEvent, verifyStripeEvent } from "@/lib/orders/webhook";
-import { sendShopEmail } from "@/lib/orders/notify";
+import { ensurePaidEvent } from "@/lib/orders/events";
+import { sendPaidConfirmation, sendShopEmail } from "@/lib/orders/notify";
+import { runPaidEffects } from "@/lib/orders/on-paid";
 import {
   getOrder,
   removeOrderedCartLines,
@@ -31,14 +33,16 @@ export async function POST(request: Request): Promise<Response> {
     await handleCheckoutEvent(event, {
       getOrder,
       transition: transitionOrder,
-      onPaid: async (paid) => {
-        await removeOrderedCartLines(paid);
-        // A 500 makes Stripe redeliver; the handler's "paid but not notified"
-        // branch then retries the email.
-        if (!paid.notifiedAt && !(await sendShopEmail(paid, origin))) {
-          throw new Error("orders: shop email not sent");
-        }
-      },
+      // A 500 (the shop email failing) makes Stripe redeliver; the handler's
+      // "paid but not notified" branch then retries the email.
+      onPaid: (paid) =>
+        runPaidEffects(paid, {
+          removeCartLines: removeOrderedCartLines,
+          ensurePaidEvent,
+          sendShopEmail: (o) => sendShopEmail(o, origin),
+          sendConfirmation: (id) => sendPaidConfirmation(id, origin),
+          log: (message, error) => console.error(message, error ?? ""),
+        }),
       log: (message) => console.error(message),
     });
     return new Response(null, { status: 200 });
