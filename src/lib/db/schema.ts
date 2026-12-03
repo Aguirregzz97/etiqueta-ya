@@ -8,3 +8,6 @@ export * from "./auth-schema";
 
 // Signed-in carts (src/lib/cart).
 export * from "./cart-schema";
+
+// Uploaded design files and their owners (src/lib/design-files).
+export * from "./design-file-schema";

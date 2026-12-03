@@ -8,19 +8,9 @@ import {
   isDesignPathname,
 } from "@/lib/cart/design-files";
 import { MAX_FILE_BYTES } from "@/lib/configurator/options";
+import { designsBlobToken } from "@/lib/design-files/server";
 
 class RejectedPathError extends Error {}
-
-/**
- * Production deploys use the production store; everything else (Preview,
- * local dev) uses the staging store. Both tokens may be present on Vercel,
- * so pick by VERCEL_ENV rather than by which one exists.
- */
-function designsToken(): string | undefined {
-  return process.env.VERCEL_ENV === "production"
-    ? process.env.ETIQUETA_YA_DESIGNS_READ_WRITE_TOKEN
-    : process.env.ETIQUETA_YA_DESIGNS_STAGING_READ_WRITE_TOKEN;
-}
 
 export async function POST(request: Request): Promise<NextResponse> {
   let body: HandleUploadBody;
@@ -29,7 +19,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
   }
-  const token = designsToken();
+  const token = designsBlobToken();
   if (!token) {
     console.error(
       "designs upload: the Blob token for this environment is not set.",
