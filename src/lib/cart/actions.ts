@@ -3,7 +3,7 @@
 // Account cart: every action re-checks the session and re-validates input
 // with the kind schemas, applies a pure operation from ./ops to the stored
 // lines, and writes only the rows that changed.
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
@@ -28,6 +28,7 @@ import {
   setLineQuantity,
   type LineMaker,
 } from "./ops";
+import { loadAccountCart } from "./server";
 import type { CartItem } from "./types";
 
 export type CartError = "unauthorized" | "invalid" | "full" | "server";
@@ -45,24 +46,6 @@ const make: LineMaker = {
   id: () => crypto.randomUUID(),
   now: () => new Date().toISOString(),
 };
-
-async function load(userId: string): Promise<CartItem[]> {
-  const rows = await getDb()
-    .select()
-    .from(cartItem)
-    .where(eq(cartItem.userId, userId))
-    .orderBy(asc(cartItem.createdAt));
-  // Rows whose product no longer exists (or no longer validates) are skipped.
-  return parseItems(
-    rows.map((row) => ({
-      id: row.id,
-      kind: row.kind,
-      config: row.config,
-      quantity: row.quantity,
-      addedAt: row.createdAt.toISOString(),
-    })),
-  );
-}
 
 async function save(userId: string, before: CartItem[], after: CartItem[]) {
   const db = getDb();
@@ -104,7 +87,7 @@ async function mutate(
   const who = await getRequester();
   if (!who.userId) return { ok: false, error: "unauthorized" };
   try {
-    const before = await load(who.userId);
+    const before = await loadAccountCart(who.userId);
     const result = await change(before, who);
     if (!result.ok) return result;
     await save(who.userId, before, result.items);
