@@ -89,6 +89,12 @@ async function mutate(
   const who = await getRequester();
   if (!who.userId) return { ok: false, error: "unauthorized" };
   try {
+    // The guest cookie is about to go: move this browser's guest orders to
+    // the account first, or /pedido/<id> would stop working for them. Before
+    // any change, so a failure leaves both the cart and the cookie as they were.
+    if (options.clearGuestCookie && who.guestId) {
+      await claimGuestOrders(who.userId, who.guestId);
+    }
     const before = await loadAccountCart(who.userId);
     const result = await change(before, who);
     if (!result.ok) return result;
@@ -192,9 +198,9 @@ export async function replaceCartItem(
 /**
  * Moves a guest cart into the account cart (same-line rule, 50-line cap).
  *
- * The guest's orders move to the account first (so `/pedido/<id>` keeps
- * working once signed in), and guest lines those orders already paid for are
- * skipped. Only the design files referenced by the incoming guest items are
+ * The guest's orders move to the account first (in `mutate`, as on any
+ * signed-in `getCart`, so `/pedido/<id>` keeps working once signed in), and
+ * guest lines those orders already paid for are skipped. Only the design files referenced by the incoming guest items are
  * claimed (owner_guest_id -> user), so other uploads made from a shared
  * browser are never taken over. Afterwards the `ey_guest` cookie is deleted,
  * so the next anonymous upload in this browser gets a fresh guest id.
@@ -207,7 +213,7 @@ export async function mergeGuestCart(
     async (items, who) => {
       let incoming = parsed;
       if (who.userId && who.guestId) {
-        await claimGuestOrders(who.userId, who.guestId);
+        // mutate already moved the guest's orders to the account.
         const paid = new Set(
           paidCartLineIds(await paidLinesForOwner(who.userId), incoming),
         );

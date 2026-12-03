@@ -146,9 +146,10 @@ only works from that address (not per-deployment or `-git-` aliases).
 their cart in localStorage under `etiquetaya:cart:v1`; signed-in customers
 keep it in the `cart_item` table (`src/lib/db/cart-schema.ts`, migration
 `drizzle/0002_*`). On sign-in a guest cart merges into the account through
-`mergeGuestCart` (`src/lib/cart/actions.ts`), which also moves the guest's
-orders to the account (`claimGuestOrders`, same shared-browser model as the
-design files) and skips guest lines those orders already paid for.
+`mergeGuestCart` (`src/lib/cart/actions.ts`), which skips guest lines already
+paid for. Whenever a signed-in request drops the `ey_guest` cookie (the merge,
+or any signed-in `getCart`), the guest's orders move to the account first
+(`claimGuestOrders`, same shared-browser model as the design files).
 `CartProvider` sends signed-in changes to the server one at a time through a
 queue.
 
