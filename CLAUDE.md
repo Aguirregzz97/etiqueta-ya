@@ -165,7 +165,8 @@ changes to the server one at a time through a queue.
   `/api/designs/upload`, which only issues tokens for a row prepared by that
   user) → finish (`finishDesignUpload`, sets `uploaded_at` and stores a small
   artwork thumbnail). Only the owner can fetch `/api/design-files/[id]` and
-  `/api/design-files/[id]/thumbnail`; anyone else gets a 404. Guest rows move
+  `/api/design-files/[id]/thumbnail`; anyone else gets a 404, except staff on
+  files used by paid or awaiting-payment orders (see Checkout below). Guest rows move
   to the account only in the sign-in merge (`mergeGuestCart`), and only the
   designs of the merged guest items (`claimGuestDesignFiles`); afterwards the `ey_guest` cookie is deleted (`clearGuestId`, also on
   any signed-in `getCart`), so later anonymous uploads in that browser get a
@@ -181,6 +182,32 @@ changes to the server one at a time through a queue.
   that same line (`replaceCartItem`) and returns to `/carrito`.
 - The end-to-end spec `e2e/design-editing.spec.ts` really uploads to the staging
   Blob store, so it runs locally only (skipped when `CI` is set).
+
+- **Checkout and orders** (`src/lib/orders/`, `src/lib/stripe/`, `/pedido/[id]`,
+  `/api/stripe/webhook`). "Pagar" on `/carrito` calls `startCheckout`, which
+  re-validates and re-prices the priced lines (unpriced ones stay in the cart),
+  writes `order` + `order_line` (`src/lib/db/order-schema.ts`; amounts in
+  centavos, IVA included) and redirects to Stripe's hosted Checkout (cards
+  only). The webhook, not the redirect, moves orders `pending` →
+  `paid` / `canceled` (`awaiting_payment` exists for delayed payment methods,
+  which aren't enabled); each transition only applies from the expected status,
+  so retries are harmless. On paid it removes the lines from a signed-in cart
+  (guests: on `/pedido/<id>`) and emails the shop through Resend. Staff
+  (`role` staff/owner) can download design files used by paid (or
+  payment-in-progress) orders. Two concurrent deliveries of the same event can
+  rarely send the shop email twice; accepted.
+
+  Env: `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (test keys in
+  Preview/Development; Production stays empty until the company's live keys),
+  `STRIPE_WEBHOOK_SECRET` (local: from `stripe listen --forward-to
+localhost:3000/api/stripe/webhook`), `RESEND_API_KEY`, `ORDER_NOTIFY_EMAIL`,
+  `ORDER_FROM_EMAIL` (defaults to `onboarding@resend.dev`). Locally, `/carrito`'s
+  Pagar button needs `STRIPE_SECRET_KEY` to start with `sk_test_` (the `mk_…`
+  key ID won't work). Moving to the company's Stripe account: new keys, a
+  webhook endpoint for `https://<domain>/api/stripe/webhook` (events
+  `checkout.session.completed`, `.async_payment_succeeded`,
+  `.async_payment_failed`, `.expired`), and in live mode Settings → Business →
+  Customer emails → "Successful payments" on (the customer receipt).
 
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
@@ -285,7 +312,11 @@ src/lib/cart/       # cart items, guest storage, server actions, item kinds (kin
 src/lib/design-files/  # owned design-file uploads: prepare/finish actions, access rules, thumbnails, server helpers
 src/components/cart/  # header cart button, CartProvider, cart view
 src/app/carrito/    # cart page
-src/app/api/design-files/  # owner-only file and thumbnail routes (/[id], /[id]/thumbnail)
+src/lib/orders/     # checkout (startCheckout), order access rules, paid/canceled transitions
+src/lib/stripe/     # Stripe client and hosted Checkout helpers (server-only)
+src/app/pedido/     # order status page (/pedido/[id])
+src/app/api/stripe/webhook/  # Stripe webhook; the only path that marks an order paid
+src/app/api/design-files/  # owner-only file and thumbnail routes (/[id], /[id]/thumbnail); staff also for ordered files
 src/app/api/designs/upload/  # Vercel Blob client-upload token route (only for prepared rows)
 src/app/cuenta/     # account page (sign-in required)
 drizzle/            # generated SQL migrations (commit them)
