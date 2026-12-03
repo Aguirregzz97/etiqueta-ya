@@ -21,8 +21,8 @@ Mexico. Two product lines:
    thermal transfer rolls (4×6, 4×4, 4×2, 4×1; 500 labels/roll), and blank
    laser label sheets (4, 6, 14, 20, 80, 84 per sheet; packs of 100 sheets).
 
-Started from the `nextjs-ts-shadcn-template` boilerplate; backend, storage,
-payments and file processing are not built yet.
+Started from the `nextjs-ts-shadcn-template` boilerplate; the database, auth,
+cart, design-file storage and Stripe checkout now exist.
 
 ## Audience & language
 
@@ -203,7 +203,14 @@ changes to the server one at a time through a queue.
   `RESEND_API_KEY`, `ORDER_NOTIFY_EMAIL`, `ORDER_FROM_EMAIL` (defaults to
   `onboarding@resend.dev`). Locally, use the test secret key (`sk_test_…`,
   revealed under Developers → API keys); the app doesn't check which kind of key
-  it gets. Moving to the company's Stripe account: new keys, a
+  it gets. When `STRIPE_SECRET_KEY` is unset (Production until the live keys),
+  `/carrito` shows a disabled "Finalizar compra · Próximamente" instead of
+  "Pagar". Preview deployments have no Stripe webhook endpoint, so orders
+  created there stay `pending`; test the full flow locally with `stripe listen`.
+  `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` isn't read by the code yet (hosted
+  Checkout needs only the secret key). When resending a missed event with
+  `stripe events resend`, resend the `checkout.session.completed` one (other
+  event types are ignored). Moving to the company's Stripe account: new keys, a
   webhook endpoint for `https://<domain>/api/stripe/webhook` (events
   `checkout.session.completed`, `.async_payment_succeeded`,
   `.async_payment_failed`, `.expired`), and in live mode Settings → Business →
