@@ -11,3 +11,6 @@ export * from "./cart-schema";
 
 // Uploaded design files and their owners (src/lib/design-files).
 export * from "./design-file-schema";
+
+// Orders from checkout (src/lib/orders).
+export * from "./order-schema";
