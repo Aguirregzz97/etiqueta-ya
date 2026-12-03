@@ -72,6 +72,7 @@ pnpm format        # prettier --write .
 pnpm format:check  # prettier --check .
 npx tsc --noEmit   # type-check only (no dedicated package script)
 pnpm test          # vitest unit tests (src/**/*.test.ts)
+pnpm test:db       # DB-level vitest (*.db.test.ts) against staging via .env.local; local only
 pnpm test:e2e      # playwright end-to-end tests (e2e/)
 pnpm db:check      # verify the database connection
 pnpm db:generate   # generate a migration from src/lib/db/schema.ts into drizzle/
@@ -222,6 +223,22 @@ queue.
   `.async_payment_failed`, `.expired`), and in live mode Settings → Business →
   Customer emails → "Successful payments" on (the customer receipt).
 
+- **Admin panel** (`/admin/pedidos` list by stage with search, and
+  `/admin/pedidos/[id]` detail, actions, history) for `role` staff/owner;
+  everyone else gets 404. Give someone access with
+  `pnpm auth:set-role <email> staff`. `order.stage`
+  (`new → in_production → ready → delivered`, plus `refunded`) is separate
+  from the payment `status`; every change is one guarded SQL statement that
+  also writes `order_event`. Customer emails per stage (and a confirmation
+  after payment) go out after the change, best effort; failures are stored on
+  the event and can be resent from the panel. With `onboarding@resend.dev`
+  they only reach the Resend account's own address until a domain is
+  verified. DB-level tests: `pnpm test:db` (local, against staging via
+  `.env.local`; `*.db.test.ts`, excluded from `pnpm test` and CI). Deleting a
+  user keeps their design files (owner set to null) so paid orders keep their
+  artwork. The e2e spec `e2e/admin.spec.ts` seeds and deletes its own rows in
+  staging (`e2e/fixtures/db.ts`), so it runs locally only.
+
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
 ## Development workflow
@@ -328,6 +345,9 @@ src/app/carrito/    # cart page
 src/lib/orders/     # checkout (startCheckout), order access rules, paid/canceled transitions
 src/lib/stripe/     # Stripe client and hosted Checkout helpers (server-only)
 src/app/pedido/     # order status page (/pedido/[id])
+src/lib/orders/{stages,events,admin,admin-actions,customer-email,mail,on-paid}.ts  # order stages, events, admin queries/actions, customer emails
+src/lib/admin/staff.ts  # staff guard for admin pages and actions
+src/app/admin/      # admin panel (/admin/pedidos)
 src/app/api/stripe/webhook/  # Stripe webhook; the only path that marks an order paid
 src/app/api/design-files/  # owner-only file and thumbnail routes (/[id], /[id]/thumbnail); staff also for ordered files
 src/app/api/designs/upload/  # Vercel Blob client-upload token route (only for prepared rows)
