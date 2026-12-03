@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { order, orderLine } from "@/lib/db/schema";
+import { order, orderEvent, orderLine } from "@/lib/db/schema";
 import { listEvents, type OrderEventRecord } from "./events";
 import { parseOrderSearch } from "./search";
 import { getOrder } from "./server";
@@ -62,11 +62,21 @@ export async function listAdminOrders(opts: {
       totalCentavos: order.totalCentavos,
       stage: order.stage,
       lineCount: sql<number>`(select count(*)::int from ${orderLine} where ${orderLine.orderId} = ${order.id})`,
-      emailProblem: sql<boolean>`(${order.notifiedAt} is null or exists (
-        select 1 from order_event e
-        where e.order_id = ${order.id}
-          and e.kind in ('paid', 'advance')
-          and e.email_sent_at is null))`,
+      // Columns are qualified by hand: in a single-table select Drizzle
+      // renders `${order.id}` unqualified, which would bind to `e` below.
+      emailProblem: sql<boolean>`(${order.notifiedAt} is null
+        or exists (
+          select 1 from ${orderEvent} e
+          where e.order_id = "order"."id" and e.kind = 'paid'
+            and e.email_sent_at is null)
+        or exists (
+          select 1 from ${orderEvent} e
+          where e.order_id = "order"."id" and e.kind = 'advance'
+            and e.email_sent_at is null
+            and not exists (
+              select 1 from ${orderEvent} n
+              where n.order_id = e.order_id
+                and (n.created_at, n.id) > (e.created_at, e.id))))`,
     })
     .from(order)
     .where(and(eq(order.status, "paid"), filter))

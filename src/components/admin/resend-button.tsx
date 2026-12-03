@@ -10,7 +10,9 @@ import {
 
 export function ResendButton({
   target,
+  label,
 }: {
+  label: string;
   target: { eventId: string } | { orderId: string };
 }) {
   const router = useRouter();
@@ -22,6 +24,7 @@ export function ResendButton({
         size="sm"
         variant="outline"
         disabled={pending}
+        aria-label={label}
         onClick={() =>
           start(async () => {
             const result =
@@ -36,7 +39,9 @@ export function ResendButton({
         {pending ? "Enviando…" : "Reenviar"}
       </Button>
       {failed ? (
-        <span className="text-destructive text-xs">No se pudo enviar.</span>
+        <span role="alert" className="text-destructive text-xs">
+          No se pudo enviar.
+        </span>
       ) : null}
     </span>
   );

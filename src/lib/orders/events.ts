@@ -3,7 +3,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { orderEvent, user } from "@/lib/db/schema";
-import { isStage, type EventKind, type Stage } from "./stages";
+import { isStage, sendsEmail, type EventKind, type Stage } from "./stages";
 
 const idSchema = z.uuid();
 
@@ -57,6 +57,24 @@ export async function getEvent(eventId: string) {
   return { ...row, kind: row.kind as EventKind, stage: row.stage };
 }
 
+/**
+ * True when the event's customer email may be (re)sent: the payment
+ * confirmation always, an advance only while it is the order's latest event
+ * (an older one is superseded by an undo or a newer move).
+ */
+export async function isResendableEvent(eventId: string): Promise<boolean> {
+  const event = await getEvent(eventId);
+  if (!event || !sendsEmail(event.kind)) return false;
+  if (event.kind === "paid") return true;
+  const [latest] = await getDb()
+    .select({ id: orderEvent.id })
+    .from(orderEvent)
+    .where(eq(orderEvent.orderId, event.orderId))
+    .orderBy(desc(orderEvent.createdAt), desc(orderEvent.id))
+    .limit(1);
+  return latest?.id === event.id;
+}
+
 export async function listEvents(orderId: string): Promise<OrderEventRecord[]> {
   const rows = await getDb()
     .select({
@@ -72,7 +90,7 @@ export async function listEvents(orderId: string): Promise<OrderEventRecord[]> {
     .from(orderEvent)
     .leftJoin(user, eq(user.id, orderEvent.byUserId))
     .where(eq(orderEvent.orderId, orderId))
-    .orderBy(asc(orderEvent.createdAt));
+    .orderBy(asc(orderEvent.createdAt), asc(orderEvent.id));
   return rows.map((r) => ({
     ...r,
     kind: r.kind as EventKind,

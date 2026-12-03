@@ -181,11 +181,14 @@ export default async function AdminOrderPage({
             ) : (
               <span className="flex items-center gap-2">
                 <span className="text-destructive">No enviado</span>
-                <ResendButton target={{ orderId: order.id }} />
+                <ResendButton
+                  target={{ orderId: order.id }}
+                  label="Reenviar correo a la tienda"
+                />
               </span>
             )}
           </li>
-          {events.map((event) => (
+          {events.map((event, index) => (
             <li
               key={event.id}
               className="flex flex-wrap items-center justify-between gap-2 p-3"
@@ -208,9 +211,19 @@ export default async function AdminOrderPage({
                     className="text-destructive"
                     title={event.emailError ?? undefined}
                   >
-                    No enviado{event.emailError ? ` · ${event.emailError}` : ""}
+                    No enviado
+                    {event.kind === "paid" || index === events.length - 1
+                      ? event.emailError
+                        ? ` · ${event.emailError}`
+                        : ""
+                      : " (superado)"}
                   </span>
-                  <ResendButton target={{ eventId: event.id }} />
+                  {event.kind === "paid" || index === events.length - 1 ? (
+                    <ResendButton
+                      target={{ eventId: event.id }}
+                      label={`Reenviar correo: ${STAGE_LABEL[event.stage]}`}
+                    />
+                  ) : null}
                 </span>
               )}
             </li>

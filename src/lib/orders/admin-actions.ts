@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaff } from "@/lib/admin/staff";
 import { requestOrigin } from "@/lib/stripe/server";
-import { latestRefundFrom, moveStage } from "./events";
+import { isResendableEvent, latestRefundFrom, moveStage } from "./events";
 import { sendShopEmail, sendStageEmail } from "./notify";
 import { getOrder } from "./server";
 import { STAGES, canRefund, nextStage, undoTarget, type Stage } from "./stages";
@@ -76,6 +76,9 @@ export async function resendCustomerEmail(
   await requireStaff();
   const parsed = z.uuid().safeParse(eventId);
   if (!parsed.success) return { ok: false, reason: "invalid" };
+  if (!(await isResendableEvent(parsed.data))) {
+    return { ok: false, reason: "invalid" };
+  }
   const sent = await sendStageEmail(parsed.data, await requestOrigin());
   revalidatePath("/admin/pedidos", "layout");
   return sent ? { ok: true } : { ok: false, reason: "email" };
