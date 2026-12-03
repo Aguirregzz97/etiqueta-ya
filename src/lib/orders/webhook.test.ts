@@ -1,0 +1,178 @@
+import Stripe from "stripe";
+import { describe, expect, it, vi } from "vitest";
+import type { OrderRecord, OrderStatus } from "./types";
+import {
+  handleCheckoutEvent,
+  verifyStripeEvent,
+  type WebhookDeps,
+} from "./webhook";
+
+function makeOrder(status: OrderStatus, extra: Partial<OrderRecord> = {}) {
+  return {
+    id: "o1",
+    number: 1001,
+    status,
+    ownerUserId: "u1",
+    ownerGuestId: null,
+    email: null,
+    name: null,
+    phone: null,
+    totalCentavos: 50000,
+    stripePaymentIntentId: null,
+    notifiedAt: null,
+    createdAt: new Date(),
+    paidAt: null,
+    lines: [],
+    ...extra,
+  } satisfies OrderRecord;
+}
+
+function event(
+  type: string,
+  session: Partial<Stripe.Checkout.Session>,
+): Stripe.Event {
+  return {
+    type,
+    data: {
+      object: {
+        object: "checkout.session",
+        metadata: { orderId: "o1" },
+        amount_total: 50000,
+        currency: "mxn",
+        payment_status: "paid",
+        customer_details: {
+          email: "a@example.com",
+          name: "Ana",
+          phone: "+528100000000",
+        },
+        payment_intent: "pi_1",
+        ...session,
+      },
+    },
+  } as unknown as Stripe.Event;
+}
+
+/** An in-memory order store that applies transitions like the SQL does. */
+function deps(initial: OrderRecord) {
+  let current = initial;
+  const d = {
+    getOrder: vi.fn<WebhookDeps["getOrder"]>(async () => current),
+    transition: vi.fn<WebhookDeps["transition"]>(
+      async (_id, from, to, fields) => {
+        if (current.status !== from) return false;
+        current = { ...current, ...fields, status: to };
+        return true;
+      },
+    ),
+    // Like the real onPaid, a successful run records that the email went out.
+    onPaid: vi.fn<WebhookDeps["onPaid"]>(async () => {
+      current = { ...current, notifiedAt: new Date() };
+    }),
+    log: vi.fn<WebhookDeps["log"]>(),
+  } satisfies WebhookDeps;
+  return { d, now: () => current };
+}
+
+describe("handleCheckoutEvent", () => {
+  it("marks a card payment paid once, even if delivered twice", async () => {
+    const { d, now } = deps(makeOrder("pending"));
+    const e = event("checkout.session.completed", {});
+    await handleCheckoutEvent(e, d);
+    await handleCheckoutEvent(e, d);
+    expect(now().status).toBe("paid");
+    expect(now().email).toBe("a@example.com");
+    expect(now().stripePaymentIntentId).toBe("pi_1");
+    expect(d.onPaid).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries the paid side effects while the email hasn't gone out", async () => {
+    const { d } = deps(makeOrder("paid", { notifiedAt: null }));
+    await handleCheckoutEvent(event("checkout.session.completed", {}), d);
+    expect(d.transition).toHaveBeenCalled();
+    expect(d.onPaid).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not repeat side effects once notified", async () => {
+    const { d } = deps(makeOrder("paid", { notifiedAt: new Date() }));
+    await handleCheckoutEvent(event("checkout.session.completed", {}), d);
+    expect(d.onPaid).not.toHaveBeenCalled();
+  });
+
+  it("waits for OXXO, then settles", async () => {
+    const { d, now } = deps(makeOrder("pending"));
+    await handleCheckoutEvent(
+      event("checkout.session.completed", { payment_status: "unpaid" }),
+      d,
+    );
+    expect(now().status).toBe("awaiting_payment");
+    expect(d.onPaid).not.toHaveBeenCalled();
+    await handleCheckoutEvent(
+      event("checkout.session.async_payment_succeeded", {}),
+      d,
+    );
+    expect(now().status).toBe("paid");
+    expect(d.onPaid).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an amount that doesn't match the order", async () => {
+    const { d, now } = deps(makeOrder("pending"));
+    await handleCheckoutEvent(
+      event("checkout.session.completed", { amount_total: 49999 }),
+      d,
+    );
+    expect(now().status).toBe("pending");
+    expect(d.log).toHaveBeenCalled();
+  });
+
+  it("refuses another currency", async () => {
+    const { d, now } = deps(makeOrder("pending"));
+    await handleCheckoutEvent(
+      event("checkout.session.completed", { currency: "usd" }),
+      d,
+    );
+    expect(now().status).toBe("pending");
+  });
+
+  it("cancels an expired session", async () => {
+    const { d, now } = deps(makeOrder("pending"));
+    await handleCheckoutEvent(
+      event("checkout.session.expired", { payment_status: "unpaid" }),
+      d,
+    );
+    expect(now().status).toBe("canceled");
+  });
+
+  it("ignores unknown orders and other events", async () => {
+    const { d } = deps(makeOrder("pending"));
+    d.getOrder.mockResolvedValueOnce(null);
+    await handleCheckoutEvent(event("checkout.session.completed", {}), d);
+    await handleCheckoutEvent(event("customer.created", {}), d);
+    expect(d.transition).not.toHaveBeenCalled();
+  });
+});
+
+describe("verifyStripeEvent", () => {
+  const stripe = new Stripe("sk_test_unit");
+  const secret = "whsec_unit";
+  const payload = JSON.stringify({
+    id: "evt_1",
+    object: "event",
+    type: "checkout.session.expired",
+    data: { object: {} },
+  });
+
+  it("accepts a correctly signed body", () => {
+    const signature = stripe.webhooks.generateTestHeaderString({
+      payload,
+      secret,
+    });
+    expect(verifyStripeEvent(stripe, payload, signature, secret)?.id).toBe(
+      "evt_1",
+    );
+  });
+
+  it("rejects a bad or missing signature", () => {
+    expect(verifyStripeEvent(stripe, payload, "t=1,v1=bad", secret)).toBeNull();
+    expect(verifyStripeEvent(stripe, payload, null, secret)).toBeNull();
+  });
+});
