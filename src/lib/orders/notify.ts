@@ -35,10 +35,16 @@ export async function sendShopEmail(
       console.error("orders: shop email failed:", error.message);
       return false;
     }
-    await markNotified(paid.id);
-    return true;
   } catch (error) {
     console.error("orders: shop email failed:", error);
     return false;
   }
+  // Sent: never report failure from here on, or the webhook's retry would
+  // send the email again.
+  try {
+    await markNotified(paid.id);
+  } catch (error) {
+    console.error("orders: shop email sent but not marked notified:", error);
+  }
+  return true;
 }
