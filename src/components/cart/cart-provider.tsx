@@ -43,12 +43,24 @@ import {
   writeGuestCart,
 } from "@/lib/cart/storage";
 import { parseNewItem } from "@/lib/cart/kinds";
+import { startCheckout } from "@/lib/orders/actions";
+import type { LineProblem } from "@/lib/orders/build";
 import { MAX_LINES, type CartItem, type NewCartItem } from "@/lib/cart/types";
 
 const DROPPED_NOTICE =
   "Algunos diseños de tu carrito no se pudieron pasar a tu cuenta.";
 
 export type CartOpResult = { ok: true } | { ok: false; message: string };
+
+export type CheckoutOpResult =
+  | { ok: true; url: string }
+  | { ok: false; message: string; problems?: LineProblem[] };
+
+const CHECKOUT_MESSAGES = {
+  empty: "No hay productos con precio para pagar.",
+  problems: "Algunos productos de tu carrito necesitan revisión.",
+  server: "No pudimos iniciar el pago. Intenta de nuevo.",
+} as const;
 
 interface CartContextValue {
   items: CartItem[];
@@ -61,6 +73,7 @@ interface CartContextValue {
   setQuantity(id: string, quantity: number): Promise<CartOpResult>;
   remove(id: string): Promise<CartOpResult>;
   replace(lineId: string, input: NewCartItem): Promise<CartOpResult>;
+  checkout(): Promise<CheckoutOpResult>;
 }
 
 export const CART_MESSAGES: Record<
@@ -346,6 +359,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [ready, mode, runAccount],
   );
 
+  const checkout = useCallback(async (): Promise<CheckoutOpResult> => {
+    if (!ready) return { ok: false, message: CART_MESSAGES.loading };
+    const run = async (): Promise<CheckoutOpResult> => {
+      try {
+        const result = await startCheckout(
+          mode === "guest" ? parseStoredCart(readGuestCartRaw()) : null,
+        );
+        return result.ok
+          ? result
+          : {
+              ok: false,
+              message: CHECKOUT_MESSAGES[result.error],
+              problems: result.problems,
+            };
+      } catch {
+        return { ok: false, message: CHECKOUT_MESSAGES.server };
+      }
+    };
+    // Signed in: the server reads the saved cart, so wait for queued changes.
+    return mode === "guest" ? run() : enqueue(run);
+  }, [ready, mode, enqueue]);
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -356,8 +391,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setQuantity,
       remove,
       replace,
+      checkout,
     }),
-    [items, ready, mode, accountCart, add, setQuantity, remove, replace],
+    [
+      items,
+      ready,
+      mode,
+      accountCart,
+      add,
+      setQuantity,
+      remove,
+      replace,
+      checkout,
+    ],
   );
 
   return <CartContext value={value}>{children}</CartContext>;

@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { cartTotals } from "@/lib/cart/ops";
 import { MAX_QUANTITY } from "@/lib/cart/types";
+import type { LineProblemReason } from "@/lib/orders/build";
 import { CartLineImage } from "./cart-line-image";
 import { useCart, type CartOpResult } from "./cart-provider";
 
@@ -15,9 +16,66 @@ const mxn = new Intl.NumberFormat("es-MX", {
   currency: "MXN",
 });
 
+const PROBLEM_TEXT: Record<LineProblemReason, string> = {
+  unavailable: "Este producto ya no está disponible. Quítalo para continuar.",
+  "legacy-design": "Vuelve a subir este diseño para poder pagarlo.",
+  "design-unavailable":
+    "No encontramos este diseño. Quítalo y vuelve a agregarlo.",
+};
+
+function PayButton({
+  lines,
+  unpricedCount,
+  subtotal,
+  paying,
+  onPay,
+}: {
+  lines: number;
+  unpricedCount: number;
+  subtotal: number;
+  paying: boolean;
+  onPay: () => void;
+}) {
+  const pricedCount = lines - unpricedCount;
+  const label =
+    unpricedCount === 0
+      ? `Pagar ${mxn.format(subtotal)}`
+      : `Pagar ${pricedCount} ${pricedCount === 1 ? "producto" : "productos"}`;
+  return (
+    <Button
+      size="lg"
+      className="w-full"
+      disabled={pricedCount === 0 || paying}
+      onClick={onPay}
+    >
+      {paying ? "Redirigiendo al pago…" : label}
+    </Button>
+  );
+}
+
 export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
-  const { items, status, loadError, setQuantity, remove } = useCart();
+  const { items, status, loadError, setQuantity, remove, checkout } = useCart();
   const [message, setMessage] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [problems, setProblems] = useState<Map<string, string>>(new Map());
+
+  const pay = async () => {
+    setPaying(true);
+    setMessage(null);
+    setProblems(new Map());
+    const result = await checkout();
+    if (result.ok) {
+      window.location.assign(result.url);
+      return; // keep the busy state while the browser leaves
+    }
+    setPaying(false);
+    setMessage(result.message);
+    setProblems(
+      new Map(
+        (result.problems ?? []).map((p) => [p.lineId, PROBLEM_TEXT[p.reason]]),
+      ),
+    );
+  };
 
   const run = async (op: Promise<CartOpResult>) => {
     const result = await op;
@@ -84,6 +142,11 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
                     </li>
                   ))}
                 </ul>
+                {problems.has(item.id) ? (
+                  <p className="text-destructive text-sm">
+                    {problems.get(item.id)}
+                  </p>
+                ) : null}
               </div>
               {/* Phones: controls and price share a row under the details.
                   Wider screens: controls under the details, price on the right. */}
@@ -174,9 +237,22 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
             ? ` No incluye ${unpricedCount} ${unpricedCount === 1 ? "producto" : "productos"} con precio por confirmar.`
             : ""}
         </p>
-        <Button size="lg" className="w-full" disabled>
-          Finalizar compra · Próximamente
-        </Button>
+        <PayButton
+          lines={lines.length}
+          unpricedCount={unpricedCount}
+          subtotal={subtotal}
+          paying={paying}
+          onPay={() => void pay()}
+        />
+        {unpricedCount > 0 && unpricedCount < lines.length ? (
+          <p className="text-muted-foreground text-xs">
+            Los productos con precio por confirmar se quedan en tu carrito.
+          </p>
+        ) : null}
+        <p className="text-muted-foreground text-xs">
+          Recoges tu pedido en Monterrey. Si necesitas envío, escríbenos después
+          de pagar.
+        </p>
       </aside>
     </div>
   );
