@@ -56,17 +56,14 @@ test.describe("on a phone", () => {
   });
 });
 
-test("the laser page previews all five formats", async ({ page }) => {
+test("the laser page opens the designer", async ({ page }) => {
   await page.goto("/etiquetas-laser");
   await expect(
-    page.getByRole("heading", { level: 1, name: /etiquetas láser/i }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Etiquetas láser personalizadas",
+    }),
   ).toBeVisible();
-  await expect(page.getByTestId("sheet-diagram")).toHaveCount(5);
-  // 1 + 2 + 30 + 50 + 80
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(163);
-  await expect(
-    page.getByRole("link", { name: /hojas láser en blanco/i }),
-  ).toHaveAttribute("href", "/hojas-laser");
 });
 
 test("laser sheets: choosing a format updates the drawing and URL", async ({

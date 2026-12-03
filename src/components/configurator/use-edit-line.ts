@@ -7,10 +7,9 @@ import {
   type DigitalLabelConfig,
 } from "@/lib/cart/kinds/digital-label";
 import type { LabelConfig } from "@/lib/configurator/types";
-import { checkFile } from "@/lib/design-file/check-file";
 import { getReorderLine } from "@/lib/orders/reorder-actions";
-import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
+import { fetchDesignAsset } from "@/lib/design-files/fetch-design";
 
 /** What the configurator reopens: a cart line, or a line of a past order. */
 export type EditSource =
@@ -75,17 +74,10 @@ export function useEditLine(
           return;
         }
         const { design, ...labelConfig } = config;
-        const response = await fetch(
-          `/api/design-files/${design.designFileId}`,
-          { signal: controller.signal },
+        const { file, asset } = await fetchDesignAsset(
+          design,
+          controller.signal,
         );
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const file = new File([await response.blob()], design.fileName, {
-          type: response.headers.get("Content-Type") ?? "",
-        });
-        const check = checkFile(file.name, file.size);
-        if (!check.ok) throw new Error(check.error);
-        const asset = await loadDesign(file, check.format);
         if (cancelled) {
           // Unmounted while loading: release the preview, touch nothing.
           if (asset.kind === "image") URL.revokeObjectURL(asset.src);
