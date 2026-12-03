@@ -17,15 +17,18 @@ import {
   findVariant,
   formatPrice,
   getProduct,
+  variantPriceMxn,
   type ProductSlug,
 } from "@/lib/catalog/products";
 
 export function ProductPage({
   slug,
   variantId,
+  mxnPerUsd,
 }: {
   slug: ProductSlug;
   variantId?: string;
+  mxnPerUsd: number;
 }) {
   const product = getProduct(slug);
   const router = useRouter();
@@ -41,6 +44,7 @@ export function ProductPage({
     setSelectedId(findVariant(product, variantId).id);
   }
   const variant = findVariant(product, selectedId);
+  const price = variantPriceMxn(variant, mxnPerUsd);
   const { add, status } = useCart();
   const [adding, setAdding] = useState(false);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
@@ -126,13 +130,18 @@ export function ProductPage({
               className="text-3xl font-semibold tracking-tight tabular-nums"
               data-testid="product-price"
             >
-              {formatPrice(variant.priceMxn)}
+              {formatPrice(price)}
             </p>
             <p className="text-muted-foreground text-sm">
               {variant.sellingUnit}
-              {variant.priceMxn !== null ? " · IVA incluido" : ""}
+              {price !== null ? " · IVA incluido" : ""}
             </p>
           </div>
+          {variant.priceUsd !== undefined ? (
+            <p className="text-muted-foreground -mt-2 text-xs">
+              Precio según el tipo de cambio del día
+            </p>
+          ) : null}
           <Button
             size="lg"
             className="w-full"

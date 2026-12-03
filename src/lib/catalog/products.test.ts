@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { findLaserFormat } from "@/lib/laser/formats";
+import { blankPackListUsd } from "@/lib/laser/pricing";
+import { listPriceMxn } from "@/lib/pricing/list-price";
 import {
   PRODUCTS,
   findVariant,
   formatPrice,
   fromPrice,
   getProduct,
+  variantPriceMxn,
   type Product,
 } from "./products";
 
@@ -39,7 +42,7 @@ describe("PRODUCTS", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("offers every laser format as a pack of 100 sheets", () => {
+  it("offers every laser format as a pack of 250 sheets", () => {
     const sheets = getProduct("hojas-laser");
     expect(sheets.variants.map((v) => v.id)).toEqual([
       "1",
@@ -50,7 +53,7 @@ describe("PRODUCTS", () => {
     ]);
     for (const v of sheets.variants) {
       expect(findLaserFormat(v.laserFormatId ?? "")).toBeDefined();
-      expect(v.sellingUnit).toBe("Paquete de 100 hojas");
+      expect(v.sellingUnit).toBe("Paquete de 250 hojas");
     }
     expect(findVariant(sheets, "30").specs[0]).toBe(
       "30 etiquetas de 2 5/8 × 1 in",
@@ -71,10 +74,33 @@ describe("PRODUCTS", () => {
     });
   });
 
-  it("starts with every price unknown", () => {
-    for (const p of PRODUCTS) {
+  it("starts with every other price unknown", () => {
+    for (const p of PRODUCTS.filter((p) => p.slug !== "hojas-laser")) {
       for (const v of p.variants) expect(v.priceMxn).toBeNull();
     }
+  });
+
+  it("sells blank laser sheets in packs of 250 at a USD list price", () => {
+    const sheets = getProduct("hojas-laser");
+    for (const v of sheets.variants) {
+      expect(v.sellingUnit).toBe("Paquete de 250 hojas");
+      expect(v.priceMxn).toBeNull();
+      expect(v.priceUsd).toBeCloseTo(blankPackListUsd(v.laserFormatId!), 10);
+    }
+  });
+
+  it("prices USD variants at the live rate, fixed MXN variants as is", () => {
+    const pack = findVariant(getProduct("hojas-laser"), "1");
+    expect(variantPriceMxn(pack, 20)).toBe(listPriceMxn(pack.priceUsd!, 20));
+    const printer = findVariant(getProduct("impresoras"), "compacta");
+    expect(variantPriceMxn(printer, 20)).toBeNull();
+    expect(fromPrice(getProduct("hojas-laser"), 20)).toBe(
+      Math.min(
+        ...getProduct("hojas-laser").variants.map((v) =>
+          variantPriceMxn(v, 20)!,
+        ),
+      ),
+    );
   });
 });
 
@@ -100,8 +126,8 @@ describe("price helpers", () => {
   });
 
   it("fromPrice is the cheapest known price", () => {
-    expect(fromPrice(withPrices([null, 320, 250, null]))).toBe(250);
-    expect(fromPrice(withPrices([null, null]))).toBeNull();
+    expect(fromPrice(withPrices([null, 320, 250, null]), 20)).toBe(250);
+    expect(fromPrice(withPrices([null, null]), 20)).toBeNull();
   });
 
   it("formatPrice shows MXN or the placeholder text", () => {

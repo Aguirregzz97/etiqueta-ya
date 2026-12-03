@@ -12,6 +12,7 @@ import { ShopCard } from "@/components/catalog/shop-card";
 import { HeroArt } from "@/components/site/hero-art";
 import { SheetDiagram } from "@/components/site/sheet-diagram";
 import { buttonVariants } from "@/components/ui/button";
+import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { findLaserFormat } from "@/lib/laser/formats";
 import { cn } from "@/lib/utils";
@@ -84,7 +85,10 @@ const eyebrow = "text-brand-ink text-sm font-semibold tracking-wide uppercase";
 const soonTag =
   "bg-muted text-muted-foreground inline-flex rounded-full px-2.5 py-1 text-xs font-semibold";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const fx = await getUsdMxnRate();
   return (
     <main className="flex-1">
       {/* Hero: what you can do, and the two ways to do it */}
@@ -269,7 +273,7 @@ export default function Home() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {PRODUCTS.map((product) => (
               <li key={product.slug}>
-                <ShopCard product={product} compact />
+                <ShopCard product={product} compact mxnPerUsd={fx.mxnPerUsd} />
               </li>
             ))}
           </ul>

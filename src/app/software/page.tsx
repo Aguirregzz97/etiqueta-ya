@@ -6,6 +6,8 @@ import {
 
 export const metadata = productMetadata("software");
 
+export const dynamic = "force-dynamic";
+
 export default function SoftwarePage({
   searchParams,
 }: {

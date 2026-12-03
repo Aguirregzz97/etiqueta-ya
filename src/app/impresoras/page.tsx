@@ -6,6 +6,8 @@ import {
 
 export const metadata = productMetadata("impresoras");
 
+export const dynamic = "force-dynamic";
+
 export default function ImpresorasPage({
   searchParams,
 }: {

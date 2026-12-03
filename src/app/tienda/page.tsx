@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { ShopCard } from "@/components/catalog/shop-card";
+import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { PRODUCTS } from "@/lib/catalog/products";
 
 export const metadata: Metadata = {
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
     "Hojas de etiquetas, impresoras térmicas, rollos, ribbons y el software DinLabel para imprimir etiquetas en tu negocio.",
 };
 
-export default function TiendaPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TiendaPage() {
+  const fx = await getUsdMxnRate();
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-12 lg:px-8 lg:py-16">
       <header className="max-w-2xl space-y-3">
@@ -33,7 +37,7 @@ export default function TiendaPage() {
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {PRODUCTS.map((product) => (
           <li key={product.slug}>
-            <ShopCard product={product} />
+            <ShopCard product={product} mxnPerUsd={fx.mxnPerUsd} />
           </li>
         ))}
       </ul>

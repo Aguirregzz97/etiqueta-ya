@@ -4,6 +4,7 @@ import {
   PRODUCT_SLUGS,
   type Product,
   type ProductSlug,
+  variantPriceMxn,
   type Variant,
 } from "@/lib/catalog/products";
 import type { KindModule } from "../types";
@@ -42,8 +43,9 @@ export const catalogKind: KindModule<CatalogConfig> = {
       href: `/${product.slug}?${product.variantParam}=${variant.id}`,
     };
   },
-  price(config) {
-    return find(config)?.variant.priceMxn ?? null;
+  price(config, ctx) {
+    const found = find(config);
+    return found ? variantPriceMxn(found.variant, ctx.mxnPerUsd) : null;
   },
   sameLine(a, b) {
     return a.slug === b.slug && a.variantId === b.variantId;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { getProduct, type ProductSlug } from "@/lib/catalog/products";
 import { ProductPage } from "./product-page";
 
@@ -20,10 +21,12 @@ export async function ProductRoute({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
+  const fx = await getUsdMxnRate();
   const raw = params[getProduct(slug).variantParam];
   return (
     <ProductPage
       slug={slug}
+      mxnPerUsd={fx.mxnPerUsd}
       variantId={typeof raw === "string" ? raw : undefined}
     />
   );

@@ -6,6 +6,8 @@ import {
 
 export const metadata = productMetadata("ribbons");
 
+export const dynamic = "force-dynamic";
+
 export default function RibbonsPage({
   searchParams,
 }: {

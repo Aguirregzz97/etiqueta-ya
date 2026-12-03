@@ -13,11 +13,13 @@ import { cn } from "@/lib/utils";
 export function ShopCard({
   product,
   compact = false,
+  mxnPerUsd,
 }: {
   product: Product;
   compact?: boolean;
+  mxnPerUsd: number;
 }) {
-  const from = fromPrice(product);
+  const from = fromPrice(product, mxnPerUsd);
   // The sheet product shows a mid-size format; others their first variant.
   const variant = findVariant(
     product,

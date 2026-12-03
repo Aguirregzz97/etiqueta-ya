@@ -6,6 +6,8 @@ import {
   formatInches,
   type LaserFormatId,
 } from "@/lib/laser/formats";
+import { blankPackListUsd } from "@/lib/laser/pricing";
+import { listPriceMxn } from "@/lib/pricing/list-price";
 
 export const PRODUCT_SLUGS = [
   "hojas-laser",
@@ -29,6 +31,8 @@ export interface Variant {
   sellingUnit: string;
   /** MXN, IVA included. null = "Precio por confirmar". */
   priceMxn: number | null;
+  /** List USD per selling unit, before commission, FX and IVA (priced live). */
+  priceUsd?: number;
   laserFormatId?: LaserFormatId;
   rollLabelIn?: { widthIn: number; heightIn: number };
 }
@@ -58,8 +62,9 @@ const laserSheetVariants: Variant[] = LASER_FORMATS.map((f) => ({
     `Modelo ${f.model}`,
     ...(f.reference ? [`Equivalente a ${f.reference}`] : []),
   ],
-  sellingUnit: "Paquete de 100 hojas",
+  sellingUnit: "Paquete de 250 hojas",
   priceMxn: null,
+  priceUsd: blankPackListUsd(f.id),
   laserFormatId: f.id,
 }));
 
@@ -87,7 +92,7 @@ export const PRODUCTS: readonly Product[] = [
     highlights: [
       "Papel blanco autoadherible",
       "Cinco formatos, de 1 a 80 etiquetas por hoja",
-      "Paquetes de 100 hojas",
+      "Paquetes de 250 hojas",
       "Algunos formatos equivalentes a plantillas Avery",
     ],
     variants: laserSheetVariants,
@@ -212,10 +217,21 @@ export function findVariant(product: Product, id: string | undefined): Variant {
   return product.variants.find((v) => v.id === id) ?? product.variants[0];
 }
 
+/** A variant's price in MXN with IVA at this exchange rate; null = "Precio por confirmar". */
+export function variantPriceMxn(
+  variant: Variant,
+  mxnPerUsd: number,
+): number | null {
+  if (variant.priceMxn !== null) return variant.priceMxn;
+  return variant.priceUsd !== undefined
+    ? listPriceMxn(variant.priceUsd, mxnPerUsd)
+    : null;
+}
+
 /** Cheapest known price among the variants; null when none is known. */
-export function fromPrice(product: Product): number | null {
+export function fromPrice(product: Product, mxnPerUsd: number): number | null {
   const known = product.variants
-    .map((v) => v.priceMxn)
+    .map((v) => variantPriceMxn(v, mxnPerUsd))
     .filter((p): p is number => p !== null);
   return known.length > 0 ? Math.min(...known) : null;
 }

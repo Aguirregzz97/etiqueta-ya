@@ -6,6 +6,8 @@ import {
 
 export const metadata = productMetadata("hojas-laser");
 
+export const dynamic = "force-dynamic";
+
 export default function HojasLaserPage({
   searchParams,
 }: {

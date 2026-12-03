@@ -26,6 +26,11 @@ const sheet = (variant = 0, quantity = 1): NewCartItem => ({
   config: { slug: "hojas-laser", variantId: variants[variant].id },
   quantity,
 });
+const roll = (): NewCartItem => ({
+  kind: "catalog",
+  config: { slug: "rollos-termicos", variantId: "4x6" },
+  quantity: 1,
+});
 const label = (): NewCartItem => ({
   kind: "digital-label",
   config: {
@@ -170,9 +175,9 @@ describe("cartCount / cartTotals", () => {
   });
 
   it("totals priced lines and counts unpriced ones", () => {
-    const items = [line("a", sheet(0, 2)), line("b", label())];
+    const items = [line("a", roll()), line("b", label())];
     const totals = cartTotals(items, { mxnPerUsd: 20 });
-    expect(totals.lines[0].unitPrice).toBeNull(); // catalog prices are unset
+    expect(totals.lines[0].unitPrice).toBeNull(); // rolls have no price yet
     expect(totals.lines[0].lineTotal).toBeNull();
     expect(totals.unpricedCount).toBe(1);
     expect(totals.lines[1].lineTotal).toBe(totals.lines[1].unitPrice);

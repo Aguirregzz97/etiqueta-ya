@@ -92,7 +92,6 @@ test("laser sheets: the URL picks the format, unknown falls back", async ({
 });
 
 for (const [path, name] of [
-  ["/hojas-laser", "Hojas de etiquetas láser"],
   ["/rollos-termicos", "Rollos de etiquetas térmicas"],
   ["/ribbons", "Ribbons para impresoras térmicas"],
   ["/impresoras", "Impresoras térmicas"],
@@ -113,6 +112,16 @@ for (const [path, name] of [
     ).toBeEnabled();
   });
 }
+
+test("laser sheets: packs of 250 at a real price", async ({ page }) => {
+  await page.goto("/hojas-laser");
+  await expect(page.getByTestId("product-price")).toHaveText(
+    /^\$[\d,]+\.\d{2}/,
+  );
+  await expect(page.getByText("Paquete de 250 hojas")).toContainText(
+    "IVA incluido",
+  );
+});
 
 test("thermal rolls: choosing a size updates the URL", async ({ page }) => {
   await page.goto("/rollos-termicos");

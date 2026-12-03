@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRODUCTS } from "@/lib/catalog/products";
+import { PRODUCTS, variantPriceMxn } from "@/lib/catalog/products";
 import { LAMINATES, MATERIALS, SHAPES } from "@/lib/configurator/options";
 import { quoteOrder } from "@/lib/configurator/pricing";
 import { MAX_THUMBNAIL_CHARS } from "@/lib/cart/types";
@@ -90,10 +90,20 @@ describe("catalog kind", () => {
     });
   });
 
-  it("prices from the catalog (null while unpriced)", () => {
+  it("prices sheets live from USD and leaves unpriced products null", () => {
     expect(priceItem(sheet, { mxnPerUsd: 20 })).toBe(
-      PRODUCTS[0].variants[0].priceMxn,
+      variantPriceMxn(PRODUCTS[0].variants[0], 20),
     );
+    expect(priceItem(sheet, { mxnPerUsd: 20 })).toBeGreaterThan(0);
+    expect(
+      priceItem(
+        {
+          kind: "catalog",
+          config: { slug: "rollos-termicos", variantId: "4x6" },
+        },
+        { mxnPerUsd: 20 },
+      ),
+    ).toBeNull();
   });
 
   it("shares a line only for the same variant", () => {

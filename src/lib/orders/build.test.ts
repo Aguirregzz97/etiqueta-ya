@@ -13,10 +13,10 @@ const designId = "0b6b2c1e-4f3a-4c2e-9d1a-2f5e6a7b8c9d";
 
 // A catalog variant with a null price ("Precio por confirmar").
 const unpricedProduct = PRODUCTS.find((p) =>
-  p.variants.some((v) => v.priceMxn === null),
+  p.variants.some((v) => v.priceMxn === null && v.priceUsd === undefined),
 )!;
 const unpricedVariant = unpricedProduct.variants.find(
-  (v) => v.priceMxn === null,
+  (v) => v.priceMxn === null && v.priceUsd === undefined,
 )!;
 
 const label = (id: string, design: unknown, quantity = 1): CartItem => ({

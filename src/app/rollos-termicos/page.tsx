@@ -6,6 +6,8 @@ import {
 
 export const metadata = productMetadata("rollos-termicos");
 
+export const dynamic = "force-dynamic";
+
 export default function RollosTermicosPage({
   searchParams,
 }: {
