@@ -1,0 +1,97 @@
+"use server";
+
+// Staff-only order actions. Each one re-checks the role; the client only
+// sends ids and the stage it saw.
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireStaff } from "@/lib/admin/staff";
+import { requestOrigin } from "@/lib/stripe/server";
+import { latestRefundFrom, moveStage } from "./events";
+import { sendShopEmail, sendStageEmail } from "./notify";
+import { getOrder } from "./server";
+import { STAGES, canRefund, nextStage, undoTarget, type Stage } from "./stages";
+
+export type AdminActionResult =
+  { ok: true } | { ok: false; reason: "stale" | "email" | "invalid" };
+
+const moveInput = z.object({ orderId: z.uuid(), expected: z.enum(STAGES) });
+
+function revalidate(orderId: string) {
+  revalidatePath("/admin/pedidos");
+  revalidatePath(`/admin/pedidos/${orderId}`);
+}
+
+async function move(
+  orderIdRaw: unknown,
+  expectedRaw: unknown,
+  kind: "advance" | "undo" | "refund",
+): Promise<AdminActionResult> {
+  const staff = await requireStaff();
+  const parsed = moveInput.safeParse({
+    orderId: orderIdRaw,
+    expected: expectedRaw,
+  });
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const { orderId, expected } = parsed.data;
+
+  let to: Stage | null;
+  if (kind === "advance") to = nextStage(expected);
+  else if (kind === "refund") to = canRefund(expected) ? "refunded" : null;
+  else
+    to = undoTarget(
+      expected,
+      expected === "refunded" ? await latestRefundFrom(orderId) : null,
+    );
+  if (!to) return { ok: false, reason: "invalid" };
+
+  const eventId = await moveStage({
+    orderId,
+    from: expected,
+    to,
+    kind,
+    byUserId: staff.userId,
+  });
+  revalidate(orderId);
+  if (!eventId) return { ok: false, reason: "stale" };
+  if (kind !== "advance") return { ok: true };
+  const sent = await sendStageEmail(eventId, await requestOrigin());
+  return sent ? { ok: true } : { ok: false, reason: "email" };
+}
+
+export async function advanceOrder(orderId: unknown, expected: unknown) {
+  return move(orderId, expected, "advance");
+}
+
+export async function undoOrder(orderId: unknown, expected: unknown) {
+  return move(orderId, expected, "undo");
+}
+
+export async function refundOrder(orderId: unknown, expected: unknown) {
+  return move(orderId, expected, "refund");
+}
+
+export async function resendCustomerEmail(
+  eventId: unknown,
+): Promise<AdminActionResult> {
+  await requireStaff();
+  const parsed = z.uuid().safeParse(eventId);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const sent = await sendStageEmail(parsed.data, await requestOrigin());
+  revalidatePath("/admin/pedidos", "layout");
+  return sent ? { ok: true } : { ok: false, reason: "email" };
+}
+
+export async function resendShopEmail(
+  orderId: unknown,
+): Promise<AdminActionResult> {
+  await requireStaff();
+  const parsed = z.uuid().safeParse(orderId);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const found = await getOrder(parsed.data);
+  if (!found || found.status !== "paid")
+    return { ok: false, reason: "invalid" };
+  if (found.notifiedAt) return { ok: true };
+  const sent = await sendShopEmail(found, await requestOrigin());
+  revalidate(found.id);
+  return sent ? { ok: true } : { ok: false, reason: "email" };
+}
