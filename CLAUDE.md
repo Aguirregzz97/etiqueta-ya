@@ -191,7 +191,9 @@ changes to the server one at a time through a queue.
   `paid` / `canceled` (`awaiting_payment` exists for delayed payment methods,
   which aren't enabled); each transition only applies from the expected status,
   so retries are harmless. On paid it removes the lines from a signed-in cart
-  (guests: on `/pedido/<id>`) and emails the shop through Resend. Staff
+  (guests: on `/pedido/<id>`) and emails the shop through Resend; if that
+  email fails (missing env or a Resend error) the webhook answers 500 so Stripe
+  retries (for up to ~3 days) until it is sent. Staff
   (`role` staff/owner) can download design files used by paid (or
   payment-in-progress) orders. Two concurrent deliveries of the same event can
   rarely send the shop email twice; accepted.

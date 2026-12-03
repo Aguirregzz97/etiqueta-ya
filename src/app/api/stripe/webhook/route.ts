@@ -33,7 +33,11 @@ export async function POST(request: Request): Promise<Response> {
       transition: transitionOrder,
       onPaid: async (paid) => {
         await removeOrderedCartLines(paid);
-        if (!paid.notifiedAt) await sendShopEmail(paid, origin);
+        // A 500 makes Stripe redeliver; the handler's "paid but not notified"
+        // branch then retries the email.
+        if (!paid.notifiedAt && !(await sendShopEmail(paid, origin))) {
+          throw new Error("orders: shop email not sent");
+        }
       },
       log: (message) => console.error(message),
     });
