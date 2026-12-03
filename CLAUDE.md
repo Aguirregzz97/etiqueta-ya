@@ -153,9 +153,28 @@ changes to the server one at a time through a queue.
   describe, price, sameLine), add the kind to `ITEM_KINDS` in
   `src/lib/cart/types.ts` and to `KINDS` in `src/lib/cart/kinds/index.ts`,
   and add tests.
-- Design files upload from the browser to `designs/` in the private Blob
-  store via `/api/designs/upload`. Files are not cleaned up when never
-  ordered.
+- **Design files** (`src/lib/design-files/`, `src/lib/db/design-file-schema.ts`,
+  table `design_file`). Each upload is an owned row: the owner is the signed-in
+  user (`owner_user_id`) or the guest's `ey_guest` cookie (`owner_guest_id`, an
+  unguessable UUID). Uploads go prepare (`prepareDesignUpload`, creates the row
+  and its `designs/<id>.<ext>` pathname) → upload (browser → private Blob via
+  `/api/designs/upload`, which only issues tokens for a row prepared by that
+  user) → finish (`finishDesignUpload`, sets `uploaded_at` and stores a small
+  artwork thumbnail). Only the owner can fetch `/api/design-files/[id]` and
+  `/api/design-files/[id]/thumbnail`; anyone else gets a 404. Guest rows move
+  to the account on the first cart load after sign-in (`claimGuestDesignFiles`
+  in `getCart` / `mergeGuestCart`). Files are not cleaned up when never ordered.
+- Digital-label lines reference their file as `config.design.designFileId`, and
+  the cart draws the label with the artwork from
+  `/api/design-files/<id>/thumbnail`. Lines added before `design_file` existed
+  carry the old inline `{ pathname, thumbnail }` design: they still render but
+  have no "Editar". Only lines with a `designFileId` are editable.
+- **Editing from the cart.** "Editar" links to
+  `/etiquetas-digitales?editar=<lineId>`. The configurator then shows "Editando
+  un producto de tu carrito" and the button "Actualizar carrito", which replaces
+  that same line (`replaceCartItem`) and returns to `/carrito`.
+- The end-to-end spec `e2e/design-editing.spec.ts` really uploads to the staging
+  Blob store, so it runs locally only (skipped when `CI` is set).
 
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 
@@ -256,10 +275,12 @@ src/lib/site.ts     # navigation groups and contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)
 src/lib/auth/       # Better Auth config, server/client helpers, roles
-src/lib/cart/       # cart items, guest storage, server actions, item kinds (kinds/), design-file upload
+src/lib/cart/       # cart items, guest storage, server actions, item kinds (kinds/)
+src/lib/design-files/  # owned design-file uploads: prepare/finish actions, access rules, thumbnails, server helpers
 src/components/cart/  # header cart button, CartProvider, cart view
 src/app/carrito/    # cart page
-src/app/api/designs/upload/  # Vercel Blob client-upload token route for design files
+src/app/api/design-files/  # owner-only file and thumbnail routes (/[id], /[id]/thumbnail)
+src/app/api/designs/upload/  # Vercel Blob client-upload token route (only for prepared rows)
 src/app/cuenta/     # account page (sign-in required)
 drizzle/            # generated SQL migrations (commit them)
 scripts/            # Node scripts: db-check.mts, migrate-deploy.mts (runs on every production deploy),
