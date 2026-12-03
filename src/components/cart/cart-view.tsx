@@ -28,14 +28,23 @@ function PayButton({
   unpricedCount,
   subtotal,
   paying,
+  checkoutEnabled,
   onPay,
 }: {
   lines: number;
   unpricedCount: number;
   subtotal: number;
   paying: boolean;
+  checkoutEnabled: boolean;
   onPay: () => void;
 }) {
+  if (!checkoutEnabled) {
+    return (
+      <Button size="lg" className="w-full" disabled>
+        Finalizar compra · Próximamente
+      </Button>
+    );
+  }
   const pricedCount = lines - unpricedCount;
   const label =
     unpricedCount === 0
@@ -53,7 +62,13 @@ function PayButton({
   );
 }
 
-export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
+export function CartView({
+  mxnPerUsd,
+  checkoutEnabled,
+}: {
+  mxnPerUsd: number;
+  checkoutEnabled: boolean;
+}) {
   const { items, status, loadError, setQuantity, remove, checkout } = useCart();
   const [message, setMessage] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -242,17 +257,22 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
           unpricedCount={unpricedCount}
           subtotal={subtotal}
           paying={paying}
+          checkoutEnabled={checkoutEnabled}
           onPay={() => void pay()}
         />
-        {unpricedCount > 0 && unpricedCount < lines.length ? (
+        {checkoutEnabled &&
+        unpricedCount > 0 &&
+        unpricedCount < lines.length ? (
           <p className="text-muted-foreground text-xs">
             Los productos con precio por confirmar se quedan en tu carrito.
           </p>
         ) : null}
-        <p className="text-muted-foreground text-xs">
-          Recoges tu pedido en Monterrey. Si necesitas envío, escríbenos después
-          de pagar.
-        </p>
+        {checkoutEnabled ? (
+          <p className="text-muted-foreground text-xs">
+            Recoges tu pedido en Monterrey. Si necesitas envío, escríbenos
+            después de pagar.
+          </p>
+        ) : null}
       </aside>
     </div>
   );
