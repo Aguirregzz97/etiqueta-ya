@@ -172,8 +172,9 @@ queue.
   artwork thumbnail). Only the owner can fetch `/api/design-files/[id]` and
   `/api/design-files/[id]/thumbnail`; anyone else gets a 404, except staff on
   files used by paid or awaiting-payment orders (see Checkout below). Guest rows move
-  to the account only in the sign-in merge (`mergeGuestCart`), and only the
-  designs of the merged guest items (`claimGuestDesignFiles`); afterwards the `ey_guest` cookie is deleted (`clearGuestId`, also on
+  to the account in two places on sign-in: the cart merge (`mergeGuestCart`)
+  moves the designs of the merged guest items (`claimGuestDesignFiles`), and
+  `claimGuestOrders` moves the designs of the guest's orders with them; afterwards the `ey_guest` cookie is deleted (`clearGuestId`, also on
   any signed-in `getCart`), so later anonymous uploads in that browser get a
   fresh id. Files are not cleaned up when never ordered.
 - Digital-label lines reference their file as `config.design.designFileId`, and
@@ -240,7 +241,17 @@ queue.
   to `BETTER_AUTH_URL` in Production (the request's origin elsewhere).
   Status changes happen in the status card: one button for the next step, an
   undo toast right after, and a ⋯ menu to go back or mark a refund.
-  DB-level tests: `pnpm test:db` (local, against staging via
+  "Mis pedidos" on `/cuenta` (`#pedidos`, also in the account menu) lists the
+  account's paid and in-progress orders (`listOrdersForUser`); pending and
+  canceled checkouts stay hidden. "Pedir de nuevo" (on each product of `/pedido/[id]`, and on each "Mis
+  pedidos" row; only for whoever placed the order) reopens a custom label in
+  the configurator with the same options and design
+  (`/etiquetas-digitales?pedido=<id>&linea=<n>`, loaded by
+  `getReorderLine`), where the customer can change it and add it to the cart
+  as a new line; catalog products open their page on the same variant
+  (`src/lib/orders/reorder.ts`). Signing in
+  moves a guest's orders and their design files to the account
+  (`claimGuestOrders`). DB-level tests: `pnpm test:db` (local, against staging via
   `.env.local`; `*.db.test.ts`, excluded from `pnpm test` and CI). Deleting a
   user keeps their design files (owner set to null) so paid orders keep their
   artwork. The e2e spec `e2e/admin.spec.ts` seeds and deletes its own rows in

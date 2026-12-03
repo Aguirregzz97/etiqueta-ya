@@ -8,39 +8,67 @@ import {
 } from "@/lib/cart/kinds/digital-label";
 import type { LabelConfig } from "@/lib/configurator/types";
 import { checkFile } from "@/lib/design-file/check-file";
+import { getReorderLine } from "@/lib/orders/reorder-actions";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
+
+/** What the configurator reopens: a cart line, or a line of a past order. */
+export type EditSource =
+  | { from: "cart"; lineId: string }
+  | { from: "order"; orderId: string; position: number };
 
 export type EditState =
   | { status: "off" }
   | { status: "loading" }
   | { status: "missing" }
-  | { status: "ready"; lineId: string; designFileId: string; file: File };
+  | {
+      status: "ready";
+      /** The cart line being edited; null when ordering a past line again. */
+      lineId: string | null;
+      /** "EY-1042" when ordering a past line again. */
+      orderLabel: string | null;
+      designFileId: string;
+      file: File;
+    };
 
-/** Loads a cart line (and its original file) into the configurator, once. */
+/**
+ * Loads a cart line, or a past order's line, and its original file into the
+ * configurator, once.
+ */
 export function useEditLine(
-  editLineId: string | undefined,
+  source: EditSource | undefined,
   restore: (config: LabelConfig, file: File, asset: DesignAsset) => void,
 ): EditState {
   const { items, status } = useCart();
   const [state, setState] = useState<EditState>(
-    editLineId ? { status: "loading" } : { status: "off" },
+    source ? { status: "loading" } : { status: "off" },
   );
   const started = useRef(false);
 
   useEffect(() => {
-    if (!editLineId || status !== "ready" || started.current) return;
+    if (!source || status !== "ready" || started.current) return;
     started.current = true;
     let cancelled = false;
     let finished = false;
     const controller = new AbortController();
     void (async () => {
       try {
-        const item = items.find((i) => i.id === editLineId);
-        const config =
-          item?.kind === "digital-label"
-            ? (item.config as DigitalLabelConfig)
-            : null;
+        let config: DigitalLabelConfig | null = null;
+        let orderLabel: string | null = null;
+        if (source.from === "cart") {
+          const item = items.find((i) => i.id === source.lineId);
+          config =
+            item?.kind === "digital-label"
+              ? (item.config as DigitalLabelConfig)
+              : null;
+        } else {
+          const line = await getReorderLine(source.orderId, source.position);
+          if (line.ok) {
+            config = line.config;
+            orderLabel = line.orderLabel;
+          }
+        }
+        if (cancelled) return;
         if (!config || !isDesignFileRef(config.design)) {
           finished = true;
           setState({ status: "missing" });
@@ -67,7 +95,8 @@ export function useEditLine(
         restore(labelConfig, file, asset);
         setState({
           status: "ready",
-          lineId: editLineId,
+          lineId: source.from === "cart" ? source.lineId : null,
+          orderLabel,
           designFileId: design.designFileId,
           file,
         });
@@ -85,7 +114,7 @@ export function useEditLine(
       controller.abort();
       started.current = false;
     };
-  }, [editLineId, status, items, restore]);
+  }, [source, status, items, restore]);
 
   return state;
 }

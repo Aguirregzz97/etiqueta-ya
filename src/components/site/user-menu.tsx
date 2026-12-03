@@ -4,6 +4,7 @@ import {
   ClipboardListIcon,
   LogInIcon,
   LogOutIcon,
+  PackageIcon,
   UserIcon,
 } from "lucide-react";
 import Image from "next/image";
@@ -107,6 +108,10 @@ export function UserMenu() {
         <DropdownMenuItem render={<Link href="/cuenta" />}>
           <UserIcon />
           Mi cuenta
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/cuenta#pedidos" />}>
+          <PackageIcon />
+          Mis pedidos
         </DropdownMenuItem>
         {isStaffRole((session.user as { role?: unknown }).role) ? (
           <DropdownMenuItem render={<Link href="/admin/pedidos" />}>

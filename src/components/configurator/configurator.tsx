@@ -4,7 +4,13 @@ import { Loader2Icon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   AddFeedback,
   type AddFeedbackState,
@@ -19,7 +25,7 @@ import { OptionsPanel } from "./options-panel";
 import { PreviewPanel } from "./preview-panel";
 import { PricePill, PriceSummary } from "./price-summary";
 import { useConfigurator } from "./use-configurator";
-import { useEditLine } from "./use-edit-line";
+import { useEditLine, type EditSource } from "./use-edit-line";
 
 // Loaded only when costs are shown, so customers' bundles never carry it.
 const CostBreakdown = dynamic(() =>
@@ -32,20 +38,30 @@ interface ConfiguratorProps {
   showCosts?: boolean;
   /** Page heading: above the preview on phones, atop the options on desktop. */
   intro?: React.ReactNode;
-  /** Cart line to reopen for editing (from ?editar=). */
-  editLineId?: string;
+  /** Cart line to edit (?editar=), or a past order's line to order again
+   *  (?pedido=&linea=). */
+  editSource?: EditSource;
 }
 
 export function Configurator({
   fx,
   showCosts = false,
   intro,
-  editLineId,
+  editSource,
 }: ConfiguratorProps) {
   const { state, dispatch, uploadFile, quote, file, restore } = useConfigurator(
     fx.mxnPerUsd,
   );
-  const edit = useEditLine(editLineId, restore);
+  // Stable across renders, so the loader runs once per source.
+  const sourceKey = editSource
+    ? editSource.from === "cart"
+      ? `cart:${editSource.lineId}`
+      : `order:${editSource.orderId}:${editSource.position}`
+    : "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value
+  const source = useMemo(() => editSource, [sourceKey]);
+  const edit = useEditLine(source, restore);
+  const reordering = editSource?.from === "order";
   const router = useRouter();
   const { add, replace, items, status } = useCart();
   const [uploadLabel, setBusyLabel] = useState<string | null>(null);
@@ -55,7 +71,8 @@ export function Configurator({
   const busyLabel =
     uploadLabel ?? (edit.status === "loading" ? "Cargando tu diseño…" : null);
   const busy = busyLabel !== null;
-  const editing = edit.status === "ready";
+  // Editing a cart line (not ordering a past one again).
+  const editing = edit.status === "ready" && edit.lineId !== null;
   // While a cart line's file downloads, the configurator still holds the
   // sample design and default price: cover them instead of showing them.
   const loadingEdit = edit.status === "loading";
@@ -102,11 +119,11 @@ export function Configurator({
         config: { ...state.config, design },
         quantity: 1,
       };
-      const result =
-        edit.status === "ready"
-          ? await replace(edit.lineId, input)
-          : await add(input);
-      if (result.ok && edit.status === "ready") {
+      const editedLine = edit.status === "ready" ? edit.lineId : null;
+      const result = editedLine
+        ? await replace(editedLine, input)
+        : await add(input);
+      if (result.ok && editedLine) {
         router.push("/carrito");
         return;
       }
@@ -172,7 +189,29 @@ export function Configurator({
         <p role="status" className="sr-only">
           {hydrated && loadingEdit ? "Cargando tu diseño…" : ""}
         </p>
-        {loadingEdit || editing ? (
+        {reordering && (loadingEdit || edit.status === "ready") ? (
+          <div className="bg-brand/10 flex items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm">
+            <div className="space-y-0.5">
+              <p className="font-medium">
+                {edit.status === "ready" && edit.orderLabel
+                  ? `Pidiendo de nuevo de tu pedido ${edit.orderLabel}`
+                  : "Pidiendo de nuevo de tu pedido"}
+              </p>
+              <p className="text-muted-foreground">
+                Cambia la cantidad, el material o lo que quieras y agrégalo al
+                carrito.
+              </p>
+            </div>
+            {editSource?.from === "order" ? (
+              <Link
+                href={`/pedido/${editSource.orderId}`}
+                className="shrink-0 font-medium underline underline-offset-4"
+              >
+                Ver pedido
+              </Link>
+            ) : null}
+          </div>
+        ) : !reordering && (loadingEdit || editing) ? (
           <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
             <span>Editando un producto de tu carrito</span>
             <Link
@@ -186,7 +225,9 @@ export function Configurator({
         {loadingEdit ? <EditLoadingSkeleton /> : null}
         {edit.status === "missing" ? (
           <div role="status" className="rounded-lg border px-3 py-2 text-sm">
-            No encontramos este diseño en tu carrito.{" "}
+            {reordering
+              ? "No pudimos cargar el diseño de este pedido."
+              : "No encontramos este diseño en tu carrito."}{" "}
             <Link
               href="/etiquetas-digitales"
               className="font-medium underline underline-offset-4"

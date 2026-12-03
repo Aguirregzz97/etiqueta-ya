@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { Configurator } from "@/components/configurator/configurator";
+import type { EditSource } from "@/components/configurator/use-edit-line";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 
 export const metadata: Metadata = {
@@ -16,9 +17,23 @@ export const dynamic = "force-dynamic";
 export default async function EtiquetasDigitalesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ editar?: string | string[] }>;
+  searchParams: Promise<{
+    editar?: string | string[];
+    pedido?: string | string[];
+    linea?: string | string[];
+  }>;
 }) {
-  const { editar } = await searchParams;
+  const { editar, pedido, linea } = await searchParams;
+  // ?editar=<cart line> edits a cart line; ?pedido=<order>&linea=<n> orders
+  // a past order's line again.
+  const position =
+    typeof linea === "string" && /^\d{1,3}$/.test(linea) ? Number(linea) : NaN;
+  const editSource: EditSource | undefined =
+    typeof editar === "string"
+      ? { from: "cart", lineId: editar }
+      : typeof pedido === "string" && Number.isInteger(position)
+        ? { from: "order", orderId: pedido, position }
+        : undefined;
   const fx = await getUsdMxnRate();
   // Internal costs are shown only by `pnpm dev` with ENV=local in .env.local.
   // Next also loads .env.local for `next start`, so require development mode too.
@@ -28,10 +43,16 @@ export default async function EtiquetasDigitalesPage({
   return (
     <main className="flex flex-1 flex-col">
       <Configurator
-        key={typeof editar === "string" ? editar : "new"}
+        key={
+          editSource?.from === "cart"
+            ? editSource.lineId
+            : editSource
+              ? `${editSource.orderId}:${editSource.position}`
+              : "new"
+        }
         fx={fx}
         showCosts={showCosts}
-        editLineId={typeof editar === "string" ? editar : undefined}
+        editSource={editSource}
         intro={
           <header className="space-y-2">
             <p className="rise-in text-brand-ink text-sm font-semibold tracking-wide uppercase">

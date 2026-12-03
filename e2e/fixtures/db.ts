@@ -41,22 +41,38 @@ export async function signInAs(
   return { userId };
 }
 
-/** A paid guest order with one line; the customer email is Resend's test inbox. */
-export async function seedPaidOrder(): Promise<{
+/**
+ * A paid order with one line, a guest's unless `ownerUserId` is given; the
+ * customer email is Resend's test inbox.
+ */
+export async function seedPaidOrder(
+  opts: {
+    ownerUserId?: string;
+    guestId?: string;
+    line?: { kind: string; config: unknown; title: string };
+  } = {},
+): Promise<{
   orderId: string;
   number: number;
   guestId: string;
 }> {
   const db = sql();
   const orderId = randomUUID();
-  const guestId = randomUUID();
+  const { ownerUserId } = opts;
+  const guestId = opts.guestId ?? randomUUID();
+  const ownerGuestId = ownerUserId ? null : guestId;
+  const line = opts.line ?? {
+    kind: "digital-label",
+    config: {},
+    title: "Etiquetas personalizadas",
+  };
   const [row] = await db`
-    insert into "order" (id, status, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at)
-    values (${orderId}, 'paid', ${guestId}, 'delivered@resend.dev', 'Cliente E2E', '+528112345678', 61700, now(), now())
+    insert into "order" (id, status, owner_user_id, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at)
+    values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'delivered@resend.dev', 'Cliente E2E', '+528112345678', 61700, now(), now())
     returning number`;
   await db`
     insert into order_line (id, order_id, position, cart_line_id, kind, config, title, details, quantity, unit_centavos)
-    values (${randomUUID()}, ${orderId}, 0, ${randomUUID()}, 'digital-label', '{}'::jsonb, 'Etiquetas personalizadas', '["Satín brillante"]'::jsonb, 1, 61700)`;
+    values (${randomUUID()}, ${orderId}, 0, ${randomUUID()}, ${line.kind}, ${JSON.stringify(line.config)}::jsonb, ${line.title}, '["Satín brillante"]'::jsonb, 1, 61700)`;
   return { orderId, number: row.number as number, guestId };
 }
 

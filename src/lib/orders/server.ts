@@ -1,13 +1,14 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { cartItem, order, orderLine } from "@/lib/db/schema";
+import { cartItem, designFile, order, orderLine } from "@/lib/db/schema";
 import { canUseDesignFile, type Requester } from "@/lib/design-files/access";
 import { parseItems } from "@/lib/cart/kinds";
 import { paidCartLineIds, type PaidLine } from "./match";
 import { verifyOrderToken } from "./order-token";
-import { isStage } from "./stages";
+import { MY_ORDERS_LIMIT, reorderHref } from "./reorder";
+import { isStage, type Stage } from "./stages";
 import type { OrderLineDraft, OrderRecord, OrderStatus } from "./types";
 import type { WebhookDeps } from "./webhook";
 
@@ -189,10 +190,124 @@ export async function claimGuestOrders(
   userId: string,
   guestId: string,
 ): Promise<void> {
-  await getDb()
-    .update(order)
-    .set({ ownerUserId: userId, ownerGuestId: null })
+  const db = getDb();
+  // The design files of those orders move too, so "Pedir de nuevo" works
+  // from the account. Files first: the subquery finds them by the orders'
+  // guest owner, which the second statement clears.
+  const orderedFiles = db
+    .select({ id: orderLine.designFileId })
+    .from(orderLine)
+    .innerJoin(order, eq(order.id, orderLine.orderId))
     .where(eq(order.ownerGuestId, guestId));
+  await db.batch([
+    db
+      .update(designFile)
+      .set({ ownerUserId: userId, ownerGuestId: null })
+      .where(
+        and(
+          eq(designFile.ownerGuestId, guestId),
+          inArray(designFile.id, orderedFiles),
+        ),
+      ),
+    db
+      .update(order)
+      .set({ ownerUserId: userId, ownerGuestId: null })
+      .where(eq(order.ownerGuestId, guestId)),
+  ]);
+}
+
+export interface CustomerOrderRow {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  stage: Stage;
+  /** Paid date, or when checkout started for a payment still in progress. */
+  placedAt: Date;
+  totalCentavos: number;
+  lineCount: number;
+  firstTitle: string | null;
+  /**
+   * Where "Pedir de nuevo" goes: the product's own page or editor when the
+   * order has one product, the order page when several can be ordered again;
+   * null when none can.
+   */
+  againHref: string | null;
+}
+
+/** "Mis pedidos": this account's placed orders, newest first. */
+export async function listOrdersForUser(
+  userId: string,
+  limit = MY_ORDERS_LIMIT,
+): Promise<CustomerOrderRow[]> {
+  const db = getDb();
+  // Hand-qualified: in a single-table select Drizzle renders columns
+  // unqualified.
+  const placedAt = sql<Date>`coalesce("order"."paid_at", "order"."created_at")`;
+  const rows = await db
+    .select({
+      id: order.id,
+      number: order.number,
+      status: order.status,
+      stage: order.stage,
+      paidAt: order.paidAt,
+      createdAt: order.createdAt,
+      totalCentavos: order.totalCentavos,
+    })
+    .from(order)
+    .where(
+      and(
+        eq(order.ownerUserId, userId),
+        inArray(order.status, ["paid", "awaiting_payment"]),
+      ),
+    )
+    .orderBy(desc(placedAt), desc(order.id))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const lines = await db
+    .select({
+      orderId: orderLine.orderId,
+      kind: orderLine.kind,
+      config: orderLine.config,
+      position: orderLine.position,
+      title: orderLine.title,
+    })
+    .from(orderLine)
+    .where(
+      inArray(
+        orderLine.orderId,
+        rows.map((r) => r.id),
+      ),
+    )
+    .orderBy(asc(orderLine.position));
+  const linesByOrder = new Map<string, typeof lines>();
+  for (const line of lines) {
+    const list = linesByOrder.get(line.orderId) ?? [];
+    list.push(line);
+    linesByOrder.set(line.orderId, list);
+  }
+  return rows.map((r) => {
+    const own = linesByOrder.get(r.id) ?? [];
+    const hrefs = own
+      .map((line) => reorderHref(r.id, line))
+      .filter((href): href is string => href !== null);
+    const againHref =
+      r.status !== "paid" || hrefs.length === 0
+        ? null
+        : own.length === 1
+          ? hrefs[0]
+          : `/pedido/${r.id}#pedir-de-nuevo`;
+    return {
+      id: r.id,
+      number: r.number,
+      status: r.status as OrderStatus,
+      stage: isStage(r.stage) ? r.stage : "new",
+      placedAt: r.paidAt ?? r.createdAt,
+      totalCentavos: r.totalCentavos,
+      lineCount: own.length,
+      firstTitle: own[0]?.title ?? null,
+      againHref,
+    };
+  });
 }
 
 /** Lines of this account's paid (or payment-in-progress) orders. */

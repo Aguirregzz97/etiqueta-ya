@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RotateCcwIcon, StoreIcon } from "lucide-react";
+import { CartLineImage } from "@/components/cart/cart-line-image";
 import { buttonVariants } from "@/components/ui/button";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { SyncCartAfterPayment } from "@/components/orders/sync-cart-after-payment";
+import { KINDS } from "@/lib/cart/kinds";
+import { ITEM_KINDS, type ItemKind, type LineImage } from "@/lib/cart/types";
 import { getRequester } from "@/lib/design-files/server";
 import { formatCentavos } from "@/lib/orders/email";
 import { listEvents } from "@/lib/orders/events";
@@ -13,6 +17,7 @@ import {
   findOrderForRequester,
   getPaidLines,
 } from "@/lib/orders/server";
+import { reorderHref } from "@/lib/orders/reorder";
 import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
 import { buildTimeline } from "@/lib/orders/timeline";
 import { cn } from "@/lib/utils";
@@ -24,6 +29,11 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
+
+const dateFormat = new Intl.DateTimeFormat("es-MX", {
+  dateStyle: "long",
+  timeZone: "America/Monterrey",
+});
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
   pending: "Confirmando tu pago…",
@@ -64,17 +74,16 @@ export default async function OrderPage({
   if (!found) notFound();
   const { order, owner } = found;
 
-  // Only the browser that placed the order syncs its cart.
-  const placed =
-    owner && (order.status === "paid" || order.status === "awaiting_payment");
-  // Best effort: the page still shows the order if the cart can't be synced.
+  const paid = order.status === "paid";
+  const placed = order.status === "paid" || order.status === "awaiting_payment";
+  // The lines' frozen configs: pictures, "Pedir de nuevo" and the cart sync.
+  // Best effort: the page still shows the order without them.
   const paidLines = placed
     ? await getPaidLines(order.id).catch((error) => {
         console.error("orders: could not load the paid lines:", error);
         return [];
       })
     : [];
-  const paid = order.status === "paid";
   // Best effort: without the history the timeline just has no dates.
   const steps = paid
     ? buildTimeline(
@@ -86,96 +95,209 @@ export default async function OrderPage({
       )
     : [];
   const refunded = order.stage === "refunded";
+  // "Pedir de nuevo" is for whoever placed the order (their designs).
+  const canReorder = owner && paid;
+  const configByCartLine = new Map(
+    paidLines.map((l) => [l.cartLineId, l.config]),
+  );
+  const pieces = order.lines.reduce((sum, l) => sum + l.quantity, 0);
+  const thanks = order.status !== "canceled" && !refunded;
+
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 lg:px-8">
-      {placed ? <SyncCartAfterPayment lines={paidLines} /> : null}
-      <div className="space-y-2">
+    <main
+      className={cn(
+        "mx-auto w-full space-y-8 px-4 py-12 lg:px-8",
+        paid ? "max-w-5xl" : "max-w-2xl",
+      )}
+    >
+      {/* Only the browser that placed the order syncs its cart. */}
+      {owner && placed ? <SyncCartAfterPayment lines={paidLines} /> : null}
+      <header className="space-y-2">
+        {thanks ? (
+          <p className="text-brand-ink text-sm font-semibold tracking-wide uppercase">
+            ¡Gracias por tu compra!
+          </p>
+        ) : null}
         <h1 className="text-3xl font-semibold tracking-tight">
-          {order.status === "canceled" || order.stage === "refunded"
-            ? `Pedido ${orderLabel(order.number)}`
-            : `¡Gracias! Pedido ${orderLabel(order.number)}`}
+          Pedido {orderLabel(order.number)}
         </h1>
+        <p className="text-muted-foreground">
+          {dateFormat.format(order.paidAt ?? order.createdAt)} · {pieces}{" "}
+          {pieces === 1 ? "producto" : "productos"} ·{" "}
+          {formatCentavos(order.totalCentavos)}
+        </p>
         {paid ? null : (
-          <p role="status" data-testid="order-status">
+          <p role="status" data-testid="order-status" className="pt-2">
             {STATUS_TEXT[order.status]}
           </p>
         )}
         <RefreshWhilePending pending={order.status === "pending"} />
-      </div>
-      {paid ? (
-        <section
-          aria-label="Estado del pedido"
-          className="bg-card space-y-5 rounded-2xl border p-5 shadow-xs"
-        >
-          <div className="space-y-1">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              Estado
-            </p>
-            <p
-              className={cn(
-                "inline-flex items-center gap-2 text-lg font-semibold",
-                refunded && "text-destructive",
-              )}
+      </header>
+
+      <div
+        className={cn(
+          "grid items-start gap-6",
+          paid && "lg:grid-cols-[minmax(0,1fr)_22rem]",
+        )}
+      >
+        {paid ? (
+          <aside className="lg:sticky lg:top-24 lg:order-last">
+            <section
+              aria-label="Estado del pedido"
+              className="bg-card space-y-5 rounded-2xl border p-5 shadow-xs"
             >
-              <span
-                aria-hidden
-                className={cn(
-                  "size-2.5 rounded-full",
-                  refunded
-                    ? "bg-destructive"
-                    : order.stage === "delivered"
-                      ? "bg-emerald-500"
-                      : "bg-brand animate-pulse",
-                )}
-              />
-              {STAGE_LABEL[order.stage]}
-            </p>
-            <p
-              role="status"
-              data-testid="order-status"
-              className="text-muted-foreground"
-            >
-              {STAGE_TEXT[order.stage]}
-            </p>
-          </div>
-          <div className="border-t pt-5">
-            <OrderTimeline steps={steps} />
-          </div>
-        </section>
-      ) : null}
-      <ul className="divide-y rounded-2xl border">
-        {order.lines.map((line) => (
-          <li key={line.position} className="flex justify-between gap-4 p-4">
-            <div>
-              <p className="font-medium">{line.title}</p>
-              <p className="text-muted-foreground text-sm">
-                {line.details.join(" · ")}
-              </p>
-              <p className="text-muted-foreground text-sm">
-                Cantidad: {line.quantity}
+              <div className="space-y-1">
+                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                  Estado
+                </p>
+                <p
+                  className={cn(
+                    "inline-flex items-center gap-2 text-lg font-semibold",
+                    refunded && "text-destructive",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2.5 rounded-full",
+                      refunded
+                        ? "bg-destructive"
+                        : order.stage === "delivered"
+                          ? "bg-emerald-500"
+                          : "bg-brand animate-pulse",
+                    )}
+                  />
+                  {STAGE_LABEL[order.stage]}
+                </p>
+                <p
+                  role="status"
+                  data-testid="order-status"
+                  className="text-muted-foreground text-sm"
+                >
+                  {STAGE_TEXT[order.stage]}
+                </p>
+              </div>
+              <div className="border-t pt-5">
+                <OrderTimeline steps={steps} />
+              </div>
+            </section>
+          </aside>
+        ) : null}
+
+        <div className="min-w-0 space-y-6">
+          <section
+            id="pedir-de-nuevo"
+            aria-label="Productos"
+            className="scroll-mt-24 space-y-3"
+          >
+            <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Productos
+            </h2>
+            <ul className="space-y-3">
+              {order.lines.map((line) => {
+                const config = configByCartLine.get(line.cartLineId);
+                const image = lineImage(line.kind, config, owner);
+                const again = canReorder
+                  ? reorderHref(order.id, {
+                      kind: line.kind,
+                      config,
+                      position: line.position,
+                    })
+                  : null;
+                return (
+                  <li
+                    key={line.position}
+                    className="bg-card overflow-hidden rounded-2xl border"
+                  >
+                    <div className="flex gap-4 p-4">
+                      {image ? <CartLineImage image={image} /> : null}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <p className="font-medium">{line.title}</p>
+                          <p className="font-semibold tabular-nums">
+                            {formatCentavos(line.unitCentavos * line.quantity)}
+                          </p>
+                        </div>
+                        <p className="text-muted-foreground text-sm">
+                          {line.details.join(" · ")}
+                        </p>
+                        <p className="text-muted-foreground text-sm">
+                          Cantidad: {line.quantity}
+                          {line.quantity > 1
+                            ? ` · ${formatCentavos(line.unitCentavos)} c/u`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+                    {again ? (
+                      <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2.5">
+                        <p className="text-muted-foreground text-xs">
+                          ¿Necesitas más? Ajusta cantidad o material y agrégalo
+                          al carrito.
+                        </p>
+                        <Link
+                          href={again}
+                          className={cn(
+                            buttonVariants({ variant: "outline", size: "sm" }),
+                            "bg-background shrink-0",
+                          )}
+                        >
+                          <RotateCcwIcon data-icon="inline-start" />
+                          Pedir de nuevo
+                        </Link>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="bg-card space-y-4 rounded-2xl border p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-muted-foreground">Total (IVA incluido)</p>
+              <p className="text-2xl font-semibold tabular-nums">
+                {formatCentavos(order.totalCentavos)}
               </p>
             </div>
-            <p className="tabular-nums">
-              {formatCentavos(line.unitCentavos * line.quantity)}
-            </p>
-          </li>
-        ))}
-      </ul>
-      <div className="flex items-baseline justify-between">
-        <p className="text-muted-foreground">Total (IVA incluido)</p>
-        <p className="text-xl font-semibold tabular-nums">
-          {formatCentavos(order.totalCentavos)}
-        </p>
+            {order.status === "canceled" ? (
+              <Link href="/carrito" className={buttonVariants()}>
+                Volver al carrito
+              </Link>
+            ) : (
+              <p className="text-muted-foreground flex items-start gap-2 border-t pt-4 text-sm">
+                <StoreIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                Recoges tu pedido en Monterrey. Si necesitas envío, escríbenos.
+              </p>
+            )}
+          </section>
+        </div>
       </div>
-      {order.status === "canceled" ? (
-        <Link href="/carrito" className={buttonVariants()}>
-          Volver al carrito
-        </Link>
-      ) : (
-        <p className="text-muted-foreground text-sm">
-          Entrega en Monterrey. Si necesitas envío, escríbenos.
-        </p>
-      )}
     </main>
   );
+}
+
+/**
+ * The same small picture the cart shows for a line (none if unknown). Only
+ * the owner can fetch a design's thumbnail, so anyone else (an email link on
+ * another device) gets the label's shape instead.
+ */
+function lineImage(
+  kind: string,
+  config: unknown,
+  owner: boolean,
+): LineImage | null {
+  if (config === undefined) return null;
+  if (!(ITEM_KINDS as readonly string[]).includes(kind)) return null;
+  const parsed = KINDS[kind as ItemKind].schema.safeParse(config);
+  if (!parsed.success) return null;
+  const image = KINDS[kind as ItemKind].describe(parsed.data).image;
+  if (owner || image.kind !== "label-art") return image;
+  return {
+    kind: "label-shape",
+    shape: image.shape,
+    widthIn: image.widthIn,
+    heightIn: image.heightIn,
+    badge: image.badge,
+  };
 }
