@@ -4,6 +4,8 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { cartItem, order, orderLine } from "@/lib/db/schema";
 import { canUseDesignFile, type Requester } from "@/lib/design-files/access";
+import { parseItems } from "@/lib/cart/kinds";
+import { paidCartLineIds, type PaidLine } from "./match";
 import type { OrderLineDraft, OrderRecord, OrderStatus } from "./types";
 import type { WebhookDeps } from "./webhook";
 
@@ -112,15 +114,52 @@ export const transitionOrder: WebhookDeps["transition"] = async (
   return updated.length > 0;
 };
 
-/** Paid lines leave a signed-in customer's cart (guests: on the order page). */
+/** The cart lines an order was placed for, as frozen at checkout. */
+export async function getPaidLines(orderId: string): Promise<PaidLine[]> {
+  if (!idSchema.safeParse(orderId).success) return [];
+  return getDb()
+    .select({
+      cartLineId: orderLine.cartLineId,
+      kind: orderLine.kind,
+      config: orderLine.config,
+      quantity: orderLine.quantity,
+    })
+    .from(orderLine)
+    .where(eq(orderLine.orderId, orderId));
+}
+
+/**
+ * Paid lines leave a signed-in customer's cart (guests: on the order page),
+ * but only lines still exactly as paid: one edited after checkout started
+ * stays.
+ */
 export async function removeOrderedCartLines(paid: OrderRecord) {
+  const userId = paid.ownerUserId;
   const ids = paid.lines.map((l) => l.cartLineId);
-  if (!paid.ownerUserId || ids.length === 0) return;
-  await getDb()
+  if (!userId || ids.length === 0) return;
+  const db = getDb();
+  const [rows, paidLines] = await Promise.all([
+    db
+      .select()
+      .from(cartItem)
+      .where(and(eq(cartItem.userId, userId), inArray(cartItem.id, ids))),
+    getPaidLines(paid.id),
+  ]);
+  // Parsed like loadAccountCart, so configs compare as checkout saw them.
+  const items = parseItems(
+    rows.map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      config: row.config,
+      quantity: row.quantity,
+      addedAt: row.createdAt.toISOString(),
+    })),
+  );
+  const remove = paidCartLineIds(paidLines, items);
+  if (remove.length === 0) return;
+  await db
     .delete(cartItem)
-    .where(
-      and(eq(cartItem.userId, paid.ownerUserId), inArray(cartItem.id, ids)),
-    );
+    .where(and(eq(cartItem.userId, userId), inArray(cartItem.id, remove)));
 }
 
 export async function markNotified(orderId: string) {

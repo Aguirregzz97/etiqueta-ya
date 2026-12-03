@@ -6,16 +6,20 @@ import {
   readGuestCartRaw,
   writeGuestCart,
 } from "@/lib/cart/storage";
+import { paidCartLineIds, type PaidLine } from "@/lib/orders/match";
 
-/** Removes a guest order's lines from this browser's cart. */
-export function ForgetOrderedLines({ lineIds }: { lineIds: string[] }) {
-  const key = lineIds.join(",");
+/**
+ * Removes a guest order's lines from this browser's cart, only those still
+ * exactly as paid (a line edited after checkout started stays).
+ */
+export function ForgetOrderedLines({ lines }: { lines: PaidLine[] }) {
+  const key = JSON.stringify(lines);
   useEffect(() => {
-    if (!key) return;
-    const ids = new Set(key.split(","));
+    const paid = JSON.parse(key) as PaidLine[];
+    if (paid.length === 0) return;
     const items = parseStoredCart(readGuestCartRaw());
-    const left = items.filter((item) => !ids.has(item.id));
-    if (left.length !== items.length) writeGuestCart(left);
+    const ids = new Set(paidCartLineIds(paid, items));
+    if (ids.size > 0) writeGuestCart(items.filter((item) => !ids.has(item.id)));
   }, [key]);
   return null;
 }

@@ -6,7 +6,7 @@ import { ForgetOrderedLines } from "@/components/orders/forget-ordered-lines";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
 import { getRequester } from "@/lib/design-files/server";
 import { formatCentavos } from "@/lib/orders/email";
-import { findOrderForRequester } from "@/lib/orders/server";
+import { findOrderForRequester, getPaidLines } from "@/lib/orders/server";
 import { orderLabel, type OrderStatus } from "@/lib/orders/types";
 
 export const metadata: Metadata = {
@@ -39,10 +39,18 @@ export default async function OrderPage({
   if (!order) notFound();
 
   const placed = order.status === "paid" || order.status === "awaiting_payment";
+  // Best effort: the page still shows the order if the cart can't be synced.
+  const paidLines =
+    placed && order.ownerGuestId
+      ? await getPaidLines(order.id).catch((error) => {
+          console.error("orders: could not load the paid lines:", error);
+          return [];
+        })
+      : [];
   return (
     <main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 lg:px-8">
       {placed && order.ownerGuestId ? (
-        <ForgetOrderedLines lineIds={order.lines.map((l) => l.cartLineId)} />
+        <ForgetOrderedLines lines={paidLines} />
       ) : null}
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">
