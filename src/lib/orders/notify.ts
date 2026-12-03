@@ -20,7 +20,7 @@ export async function sendShopEmail(
     return false;
   }
   try {
-    const { subject, html } = renderShopEmail(paid, {
+    const { subject, html, text } = renderShopEmail(paid, {
       origin,
       stripeTestMode: stripeTestMode(),
     });
@@ -29,6 +29,7 @@ export async function sendShopEmail(
       to,
       subject,
       html,
+      text,
     });
     if (error) {
       console.error("orders: shop email failed:", error.message);

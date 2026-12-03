@@ -62,3 +62,45 @@ describe("renderShopEmail", () => {
     expect(html).toContain("$617.00");
   });
 });
+
+describe("renderShopEmail (layout)", () => {
+  const opts = { origin: "https://etiquetaya.com", stripeTestMode: true };
+  const full = renderShopEmail(order, opts);
+
+  it("uses the brand color inline and no oklch", () => {
+    expect(full.html).toContain("#2955d3");
+    expect(full.html).not.toContain("oklch");
+    expect(full.html).not.toContain("<style");
+  });
+  it("has a plain-text version", () => {
+    expect(full.text).toContain("EY-1042");
+    expect(full.text).toContain("$1,234.00");
+    expect(full.text).toContain("https://etiquetaya.com/api/design-files/f1");
+  });
+  it("escapes line titles and details", () => {
+    const evil = renderShopEmail(
+      {
+        ...order,
+        lines: [{ ...order.lines[0], title: "<i>X</i>", details: ['a"<b>'] }],
+      },
+      opts,
+    );
+    expect(evil.html).toContain("&lt;i&gt;X&lt;/i&gt;");
+    expect(evil.html).toContain("a&quot;&lt;b&gt;");
+    expect(evil.html).not.toContain("<i>X</i>");
+  });
+  it("omits the Stripe button without a payment intent", () => {
+    const r = renderShopEmail({ ...order, stripePaymentIntentId: null }, opts);
+    expect(r.html).not.toContain("Ver pago en Stripe");
+    expect(r.text).not.toContain("stripe.com");
+  });
+  it("omits the design note when no line has a design", () => {
+    const r = renderShopEmail(
+      { ...order, lines: [{ ...order.lines[0], designFileId: null }] },
+      opts,
+    );
+    expect(r.html).not.toContain("Descargar diseño");
+    expect(r.html).not.toContain("personal de la tienda");
+    expect(full.html).toContain("personal de la tienda");
+  });
+});
