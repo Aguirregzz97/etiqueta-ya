@@ -98,7 +98,7 @@ describe("handleCheckoutEvent", () => {
     expect(d.onPaid).not.toHaveBeenCalled();
   });
 
-  it("waits for OXXO, then settles", async () => {
+  it("waits for a delayed method, then settles", async () => {
     const { d, now } = deps(makeOrder("pending"));
     await handleCheckoutEvent(
       event("checkout.session.completed", { payment_status: "unpaid" }),
@@ -112,6 +112,17 @@ describe("handleCheckoutEvent", () => {
     );
     expect(now().status).toBe("paid");
     expect(d.onPaid).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs a paid session for an order that is not payable", async () => {
+    const { d, now } = deps(makeOrder("canceled"));
+    await handleCheckoutEvent(event("checkout.session.completed", {}), d);
+    expect(now().status).toBe("canceled");
+    expect(d.onPaid).not.toHaveBeenCalled();
+    expect(d.log).toHaveBeenCalledWith(
+      expect.stringContaining("checkout.session.completed"),
+    );
+    expect(d.log).toHaveBeenCalledWith(expect.stringContaining("canceled"));
   });
 
   it("refuses an amount that doesn't match the order", async () => {

@@ -13,7 +13,7 @@ export function transitionFor(
   switch (eventType) {
     case "checkout.session.completed":
       if (paymentStatus === "paid") return { from: "pending", to: "paid" };
-      // OXXO: the voucher was issued; the cash payment comes later.
+      // Delayed payment methods (none enabled): the payment is still to come.
       if (paymentStatus === "unpaid")
         return { from: "pending", to: "awaiting_payment" };
       return null;

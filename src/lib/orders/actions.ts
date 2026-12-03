@@ -109,7 +109,7 @@ export async function startCheckout(
           currency: "mxn",
           locale: "es-419",
           line_items: stripeLineItems(lines),
-          // Cards only: payment is immediate (no delayed methods like OXXO).
+          // Cards only: payment is immediate (no delayed methods).
           allowed_payment_method_types: ["card"],
           phone_number_collection: { enabled: true },
           ...(email ? { customer_email: email } : {}),

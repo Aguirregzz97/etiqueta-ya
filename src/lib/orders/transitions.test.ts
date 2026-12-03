@@ -8,13 +8,13 @@ describe("transitionFor", () => {
       to: "paid",
     });
   });
-  it("waits for OXXO", () => {
+  it("waits for a delayed method", () => {
     expect(transitionFor("checkout.session.completed", "unpaid")).toEqual({
       from: "pending",
       to: "awaiting_payment",
     });
   });
-  it("settles OXXO", () => {
+  it("settles a delayed method", () => {
     expect(
       transitionFor("checkout.session.async_payment_succeeded", "paid"),
     ).toEqual({ from: "awaiting_payment", to: "paid" });

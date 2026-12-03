@@ -85,6 +85,12 @@ export async function handleCheckoutEvent(
   });
 
   if (step.to !== "paid") return;
+  if (!changed && order.status !== "paid") {
+    deps.log(
+      `stripe: ${event.type} paid a session for order ${order.id} in status ${order.status}; not applied`,
+    );
+    return;
+  }
   // A retried delivery after a failed email still finishes the job.
   const retry = !changed && order.status === "paid" && !order.notifiedAt;
   if (changed || retry) {

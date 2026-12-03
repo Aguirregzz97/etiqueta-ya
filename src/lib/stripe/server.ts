@@ -13,7 +13,7 @@ export function getStripe(): Stripe | null {
 }
 
 export function stripeTestMode(): boolean {
-  return process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ?? true;
+  return process.env.STRIPE_SECRET_KEY?.includes("_test_") ?? true;
 }
 
 /** This request's origin, so Stripe returns to the same deployment (localhost, preview or production). */
