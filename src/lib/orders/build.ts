@@ -1,0 +1,79 @@
+// Turns cart items into frozen order lines. Pure: the caller supplies the
+// exchange rate and which design files the payer may use.
+import type Stripe from "stripe";
+import { describeItem, priceItem } from "@/lib/cart/kinds";
+import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
+import type { CartItem, PriceContext } from "@/lib/cart/types";
+import type { OrderLineDraft } from "./types";
+
+export type LineProblemReason =
+  "unavailable" | "legacy-design" | "design-unavailable";
+
+export interface LineProblem {
+  lineId: string;
+  reason: LineProblemReason;
+}
+
+export function toCentavos(mxn: number): number {
+  return Math.round(mxn * 100);
+}
+
+export function buildOrderLines(
+  items: CartItem[],
+  ctx: PriceContext,
+  usableDesignIds: Set<string>,
+): { lines: OrderLineDraft[]; problems: LineProblem[] } {
+  const lines: OrderLineDraft[] = [];
+  const problems: LineProblem[] = [];
+  for (const item of items) {
+    const unitPrice = priceItem(item, ctx);
+    // Unpriced lines stay in the cart; they are neither paid nor a problem.
+    if (unitPrice === null) continue;
+    const designFileId = designFileIdOf(item);
+    if (item.kind === "digital-label" && designFileId === null) {
+      problems.push({ lineId: item.id, reason: "legacy-design" });
+      continue;
+    }
+    if (designFileId !== null && !usableDesignIds.has(designFileId)) {
+      problems.push({ lineId: item.id, reason: "design-unavailable" });
+      continue;
+    }
+    const description = describeItem(item);
+    lines.push({
+      cartLineId: item.id,
+      position: lines.length,
+      kind: item.kind,
+      config: item.config,
+      title: description.title,
+      details: description.details,
+      quantity: item.quantity,
+      unitCentavos: toCentavos(unitPrice),
+      designFileId,
+    });
+  }
+  return { lines, problems };
+}
+
+export function orderTotalCentavos(
+  lines: Pick<OrderLineDraft, "unitCentavos" | "quantity">[],
+): number {
+  return lines.reduce((sum, l) => sum + l.unitCentavos * l.quantity, 0);
+}
+
+export function stripeLineItems(
+  lines: OrderLineDraft[],
+): Stripe.Checkout.SessionCreateParams.LineItem[] {
+  return lines.map((line) => {
+    const description = line.details.join(" · ");
+    return {
+      quantity: line.quantity,
+      price_data: {
+        currency: "mxn",
+        unit_amount: line.unitCentavos,
+        product_data: description
+          ? { name: line.title, description }
+          : { name: line.title },
+      },
+    };
+  });
+}
