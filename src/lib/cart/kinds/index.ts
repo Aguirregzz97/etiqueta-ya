@@ -12,11 +12,19 @@ import {
 } from "../types";
 import { catalogKind } from "./catalog";
 import { digitalLabelKind } from "./digital-label";
+import { laserLabelKind } from "./laser-label";
 
 /** Every item kind. Adding a product type = adding a module here. */
 export const KINDS: Record<ItemKind, KindModule<unknown>> = {
   catalog: catalogKind as KindModule<unknown>,
   "digital-label": digitalLabelKind as KindModule<unknown>,
+  "laser-label": laserLabelKind as KindModule<unknown>,
+};
+
+/** Where "Editar" reopens a line, for kinds the designer can edit. */
+export const KIND_EDIT_PATH: Partial<Record<ItemKind, string>> = {
+  "digital-label": "/etiquetas-digitales",
+  "laser-label": "/etiquetas-laser",
 };
 
 const quantity = z.number().int().min(1).max(MAX_QUANTITY);

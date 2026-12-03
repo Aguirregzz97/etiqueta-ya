@@ -48,12 +48,14 @@ export function isDesignFileRef(design: DesignRef): design is DesignFileRef {
   return "designFileId" in design;
 }
 
+const DESIGN_KINDS = new Set(["digital-label", "laser-label"]);
+
 /** The design file a cart item uses, for server ownership checks. */
 export function designFileIdOf(item: {
   kind: string;
   config: unknown;
 }): string | null {
-  if (item.kind !== "digital-label") return null;
+  if (!DESIGN_KINDS.has(item.kind)) return null;
   const design = (item.config as { design?: DesignRef }).design;
   return design && isDesignFileRef(design) ? design.designFileId : null;
 }
@@ -69,7 +71,7 @@ const formatSchema = z.enum([
   "cdr",
 ] satisfies DesignFormat[]);
 
-const designFileRefSchema = z.object({
+export const designFileRefSchema = z.object({
   designFileId: z.uuid(),
   fileName: z.string().min(1).max(255),
   format: formatSchema,

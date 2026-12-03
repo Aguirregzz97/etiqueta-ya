@@ -68,4 +68,24 @@ describe("reorderHref", () => {
       }),
     ).toBeNull();
   });
+
+  it("reopens a laser label in the laser designer", () => {
+    expect(
+      reorderHref(orderId, {
+        kind: "laser-label",
+        config: {
+          formatId: "30",
+          print: "color",
+          fit: "cover",
+          labels: 1000,
+          design: {
+            designFileId: "0b6f7c1e-0000-4000-8000-0000000000ff",
+            fileName: "a.pdf",
+            format: "pdf",
+          },
+        },
+        position: 1,
+      }),
+    ).toBe(`/etiquetas-laser?pedido=${orderId}&linea=1`);
+  });
 });

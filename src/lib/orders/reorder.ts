@@ -30,6 +30,15 @@ export function reorderHref(
   if (!(ITEM_KINDS as readonly string[]).includes(line.kind)) return null;
   const kind = line.kind as ItemKind;
   const kindModule = KINDS[kind];
+  if (kind === "laser-label") {
+    const schema = kindModule.newSchema ?? kindModule.schema;
+    if (!schema.safeParse(line.config).success) return null;
+    const params = new URLSearchParams({
+      pedido: orderId,
+      linea: String(line.position),
+    });
+    return `/etiquetas-laser?${params}`;
+  }
   if (kind === "digital-label") {
     // Only current-format designs (an uploaded file) can reopen in the
     // configurator; the same check getReorderLine and the cart make.

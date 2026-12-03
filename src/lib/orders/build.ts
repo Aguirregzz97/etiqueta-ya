@@ -30,7 +30,10 @@ export function buildOrderLines(
     // Unpriced lines stay in the cart; they are neither paid nor a problem.
     if (unitPrice === null) continue;
     const designFileId = designFileIdOf(item);
-    if (item.kind === "digital-label" && designFileId === null) {
+    if (
+      (item.kind === "digital-label" || item.kind === "laser-label") &&
+      designFileId === null
+    ) {
       problems.push({ lineId: item.id, reason: "legacy-design" });
       continue;
     }

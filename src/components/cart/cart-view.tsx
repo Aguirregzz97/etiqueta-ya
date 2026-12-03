@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { KIND_EDIT_PATH } from "@/lib/cart/kinds";
 import { cartTotals } from "@/lib/cart/ops";
 import { MAX_QUANTITY } from "@/lib/cart/types";
 import type { LineProblemReason } from "@/lib/orders/build";
@@ -195,9 +196,9 @@ export function CartView({
                   >
                     <PlusIcon />
                   </Button>
-                  {description.editable ? (
+                  {description.editable && KIND_EDIT_PATH[item.kind] ? (
                     <Link
-                      href={`/etiquetas-digitales?editar=${item.id}`}
+                      href={`${KIND_EDIT_PATH[item.kind]}?editar=${item.id}`}
                       className={cn(
                         buttonVariants({ variant: "ghost", size: "sm" }),
                         "text-muted-foreground ml-2",

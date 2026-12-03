@@ -63,8 +63,8 @@ export function useEditLine(
               : null;
         } else {
           const line = await getReorderLine(source.orderId, source.position);
-          if (line.ok) {
-            config = line.config;
+          if (line.ok && line.kind === "digital-label") {
+            config = line.config as DigitalLabelConfig;
             orderLabel = line.orderLabel;
           }
         }

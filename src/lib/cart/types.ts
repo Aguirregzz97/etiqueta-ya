@@ -6,7 +6,7 @@ import type { z } from "zod";
 import type { ProductSlug } from "@/lib/catalog/products";
 import type { MaterialId, ShapeId } from "@/lib/configurator/types";
 
-export const ITEM_KINDS = ["catalog", "digital-label"] as const;
+export const ITEM_KINDS = ["catalog", "digital-label", "laser-label"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const MAX_LINES = 50;
