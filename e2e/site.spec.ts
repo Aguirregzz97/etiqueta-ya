@@ -19,11 +19,8 @@ test("the desktop navbar has the three links and Crear etiqueta", async ({
   await expect(nav.getByRole("link", { name: /Etiqueta láser/ })).toContainText(
     "Pronto",
   );
-  // /tienda arrives in a later task; assert the link, not the page.
-  await expect(nav.getByRole("link", { name: "Tienda" })).toHaveAttribute(
-    "href",
-    "/tienda",
-  );
+  await nav.getByRole("link", { name: "Tienda" }).click();
+  await expect(page).toHaveURL(/\/tienda$/);
   await page
     .getByRole("banner")
     .getByRole("link", { name: "Crear etiqueta" })

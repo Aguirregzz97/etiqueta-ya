@@ -1,0 +1,61 @@
+import { ArrowRightIcon } from "lucide-react";
+import Link from "next/link";
+import { ProductArtwork } from "@/components/catalog/product-artwork";
+import {
+  findVariant,
+  formatPrice,
+  fromPrice,
+  type Product,
+} from "@/lib/catalog/products";
+import { cn } from "@/lib/utils";
+
+/** A Tienda product: picture, name, one line, price, link to its page. */
+export function ShopCard({
+  product,
+  compact = false,
+}: {
+  product: Product;
+  compact?: boolean;
+}) {
+  const from = fromPrice(product);
+  // The sheet product shows a mid-size format; others their first variant.
+  const variant = findVariant(
+    product,
+    product.art === "sheet" ? "20" : undefined,
+  );
+  return (
+    <Link
+      href={`/${product.slug}`}
+      className="lift reveal group bg-card flex h-full flex-col gap-4 rounded-2xl border p-5"
+    >
+      <div
+        className={cn(
+          "bg-muted/50 flex items-center justify-center rounded-xl p-4",
+          compact ? "h-28" : "h-40",
+        )}
+      >
+        <ProductArtwork
+          product={product}
+          variant={variant}
+          className={compact ? "max-h-20 max-w-32" : "max-h-32 max-w-44"}
+        />
+      </div>
+      <div className="flex-1 space-y-1">
+        <h3 className="font-semibold">{product.name}</h3>
+        {compact ? null : (
+          <p className="text-muted-foreground text-sm text-pretty">
+            {product.tagline}
+          </p>
+        )}
+      </div>
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-muted-foreground">
+          {from !== null
+            ? `Desde ${formatPrice(from)}`
+            : "Precio por confirmar"}
+        </span>
+        <ArrowRightIcon className="lift-arrow text-brand-ink size-4" />
+      </div>
+    </Link>
+  );
+}
