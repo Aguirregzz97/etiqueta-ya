@@ -28,3 +28,8 @@ export function canUseDesignFile(
 export function designFilePathname(id: string, format: DesignFormat): string {
   return `designs/${id}.${format}`;
 }
+
+/** Shop staff may open design files that belong to an order. */
+export function isStaffRole(role: unknown): boolean {
+  return role === "staff" || role === "owner";
+}

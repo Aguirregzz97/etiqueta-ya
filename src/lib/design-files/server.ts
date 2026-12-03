@@ -5,10 +5,12 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
 import { designFile } from "@/lib/db/schema";
+import { isDesignFileOrdered } from "@/lib/orders/server";
 import {
   GUEST_COOKIE,
   canUseDesignFile,
   isGuestId,
+  isStaffRole,
   type Requester,
 } from "./access";
 
@@ -68,6 +70,27 @@ export async function findUsableDesignFile(
     .where(eq(designFile.id, parsed.data))
     .limit(1);
   return row && canUseDesignFile(row, who) ? row : null;
+}
+
+/**
+ * For the file routes: the owner's own file, or, for staff, any file a paid
+ * (or payment-in-progress) order uses. Null (404) otherwise.
+ */
+export async function findViewableDesignFile(
+  id: unknown,
+): Promise<DesignFileRow | null> {
+  const row = await findUsableDesignFile(id, await getRequester());
+  if (row) return row;
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return null;
+  const session = await getSession();
+  if (!isStaffRole(session?.user.role)) return null;
+  const [file] = await getDb()
+    .select()
+    .from(designFile)
+    .where(eq(designFile.id, parsed.data))
+    .limit(1);
+  return file && (await isDesignFileOrdered(file.id)) ? file : null;
 }
 
 /** The subset of `ids` that `who` may use and whose upload has finished. */

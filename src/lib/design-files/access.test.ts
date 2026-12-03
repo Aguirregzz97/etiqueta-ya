@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canUseDesignFile, designFilePathname, isGuestId } from "./access";
+import {
+  canUseDesignFile,
+  designFilePathname,
+  isGuestId,
+  isStaffRole,
+} from "./access";
 
 const userRow = { ownerUserId: "u1", ownerGuestId: null };
 const guestRow = {
@@ -71,5 +76,15 @@ describe("designFilePathname / isGuestId", () => {
     expect(isGuestId(guestRow.ownerGuestId)).toBe(true);
     expect(isGuestId("nope")).toBe(false);
     expect(isGuestId(undefined)).toBe(false);
+  });
+});
+
+describe("isStaffRole", () => {
+  it("is true for staff and owner only", () => {
+    expect(isStaffRole("staff")).toBe(true);
+    expect(isStaffRole("owner")).toBe(true);
+    for (const role of ["customer", "admin", null, undefined, ""]) {
+      expect(isStaffRole(role)).toBe(false);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { findUsableDesignFile, getRequester } from "@/lib/design-files/server";
+import { findViewableDesignFile } from "@/lib/design-files/server";
 import { parseImageDataUrl } from "@/lib/design-files/data-url";
 
 const notFound = () => new Response(null, { status: 404 });
@@ -9,7 +9,7 @@ export async function GET(
 ): Promise<Response> {
   const { id } = await params;
   try {
-    const row = await findUsableDesignFile(id, await getRequester());
+    const row = await findViewableDesignFile(id);
     const image = row?.thumbnail ? parseImageDataUrl(row.thumbnail) : null;
     if (!image) return notFound();
     return new Response(image.bytes, {

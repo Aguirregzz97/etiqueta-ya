@@ -1,5 +1,5 @@
-// The original upload, for its owner only (e.g. to edit it in the
-// configurator). Always a download, sandboxed, never cached: SVGs can carry
+// The original upload, for its owner (e.g. to edit it) or for staff once
+// it's in an order. Always a download, sandboxed, never cached: SVGs can carry
 // scripts and these are customers' private files.
 import { get } from "@vercel/blob";
 import { DESIGN_CONTENT_TYPES } from "@/lib/cart/design-files";
@@ -7,8 +7,7 @@ import type { DesignFormat } from "@/lib/design-file/types";
 import { contentDisposition } from "@/lib/design-files/data-url";
 import {
   designsBlobToken,
-  findUsableDesignFile,
-  getRequester,
+  findViewableDesignFile,
 } from "@/lib/design-files/server";
 
 const notFound = () => new Response(null, { status: 404 });
@@ -19,7 +18,7 @@ export async function GET(
 ): Promise<Response> {
   const { id } = await params;
   try {
-    const row = await findUsableDesignFile(id, await getRequester());
+    const row = await findViewableDesignFile(id);
     if (!row?.uploadedAt) return notFound();
     const token = designsBlobToken();
     if (!token) {
