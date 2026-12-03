@@ -342,18 +342,19 @@ ordinary project source, not a dependency.
 
 ```
 src/app/            # App Router routes, layout, globals.css (Tailwind + theme tokens + motion)
-  page.tsx                 # home
+  page.tsx                 # home: two label cards (digital, laser "Próximamente"), how it works, "¿Cuál elijo?", Tienda strip, trust strip
+  tienda/                  # /tienda: every PRODUCTS entry as a ShopCard
   etiquetas-digitales/     # custom digital label configurator (/configurador redirects here)
   etiquetas-laser/         # custom laser labels ("Próximamente" until the configurator ships)
-  hojas-laser/ rollos-termicos/ impresoras/ software/   # catalog product pages
+  hojas-laser/ rollos-termicos/ impresoras/ software/ ribbons/   # catalog product pages (ribbons: placeholder, price null, "Medidas y tipo por confirmar")
 src/components/ui/  # shadcn-generated primitives (vendored)
 src/components/site/       # header, footer, illustrations (sheet, roll, hero)
-src/components/catalog/    # shared product page
+src/components/catalog/    # shared product page; shop-card.tsx (ShopCard, `compact` on the homepage)
 src/components/configurator/  # digital configurator
 src/lib/configurator/  # label catalog, sheet layout, pricing (pure, unit-tested)
 src/lib/laser/      # US Letter laser sheet formats (single source of label sizes)
 src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar")
-src/lib/site.ts     # navigation groups and contact info
+src/lib/site.ts     # flat NAV_LINKS, CREATE_LABEL_HREF ("Crear etiqueta" button → /etiquetas-digitales), contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)
 src/lib/auth/       # Better Auth config, server/client helpers, roles
