@@ -16,6 +16,8 @@ import {
   getRequester,
   usableDesignFileIds,
 } from "@/lib/design-files/server";
+import { paidCartLineIds } from "@/lib/orders/match";
+import { claimGuestOrders, paidLinesForOwner } from "@/lib/orders/server";
 import { designFileIdOf } from "./kinds/digital-label";
 import { parseItems, parseNewItem } from "./kinds";
 import {
@@ -190,17 +192,29 @@ export async function replaceCartItem(
 /**
  * Moves a guest cart into the account cart (same-line rule, 50-line cap).
  *
- * Only the design files referenced by the incoming guest items are claimed
- * (owner_guest_id -> user), so other uploads made from a shared browser are
- * never taken over. Afterwards the `ey_guest` cookie is deleted, so the next
- * anonymous upload in this browser gets a fresh guest id.
+ * The guest's orders move to the account first (so `/pedido/<id>` keeps
+ * working once signed in), and guest lines those orders already paid for are
+ * skipped. Only the design files referenced by the incoming guest items are
+ * claimed (owner_guest_id -> user), so other uploads made from a shared
+ * browser are never taken over. Afterwards the `ey_guest` cookie is deleted,
+ * so the next anonymous upload in this browser gets a fresh guest id.
  */
 export async function mergeGuestCart(
   guestItems: unknown,
 ): Promise<CartActionResult> {
-  const incoming = parseItems(guestItems);
+  const parsed = parseItems(guestItems);
   return mutate(
     async (items, who) => {
+      let incoming = parsed;
+      if (who.userId && who.guestId) {
+        await claimGuestOrders(who.userId, who.guestId);
+        const paid = new Set(
+          paidCartLineIds(await paidLinesForOwner(who.userId), incoming),
+        );
+        // Already paid: not merged, and not counted as dropped (that count is
+        // for unusable designs).
+        incoming = incoming.filter((item) => !paid.has(item.id));
+      }
       const ids = incoming
         .map(designFileIdOf)
         .filter((id): id is string => id !== null);

@@ -162,6 +162,39 @@ export async function removeOrderedCartLines(paid: OrderRecord) {
     .where(and(eq(cartItem.userId, userId), inArray(cartItem.id, remove)));
 }
 
+/**
+ * Moves a guest's orders to the account that just signed in from the same
+ * browser (same shared-browser model as the guest cart merge).
+ */
+export async function claimGuestOrders(
+  userId: string,
+  guestId: string,
+): Promise<void> {
+  await getDb()
+    .update(order)
+    .set({ ownerUserId: userId, ownerGuestId: null })
+    .where(eq(order.ownerGuestId, guestId));
+}
+
+/** Lines of this account's paid (or payment-in-progress) orders. */
+export async function paidLinesForOwner(userId: string): Promise<PaidLine[]> {
+  return getDb()
+    .select({
+      cartLineId: orderLine.cartLineId,
+      kind: orderLine.kind,
+      config: orderLine.config,
+      quantity: orderLine.quantity,
+    })
+    .from(orderLine)
+    .innerJoin(order, eq(order.id, orderLine.orderId))
+    .where(
+      and(
+        eq(order.ownerUserId, userId),
+        inArray(order.status, ["paid", "awaiting_payment"]),
+      ),
+    );
+}
+
 export async function markNotified(orderId: string) {
   await getDb()
     .update(order)
