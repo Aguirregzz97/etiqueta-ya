@@ -182,7 +182,6 @@ changes to the server one at a time through a queue.
   that same line (`replaceCartItem`) and returns to `/carrito`.
 - The end-to-end spec `e2e/design-editing.spec.ts` really uploads to the staging
   Blob store, so it runs locally only (skipped when `CI` is set).
-
 - **Checkout and orders** (`src/lib/orders/`, `src/lib/stripe/`, `/pedido/[id]`,
   `/api/stripe/webhook`). "Pagar" on `/carrito` calls `startCheckout`, which
   re-validates and re-prices the priced lines (unpriced ones stay in the cart),
@@ -199,11 +198,12 @@ changes to the server one at a time through a queue.
 
   Env: `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (test keys in
   Preview/Development; Production stays empty until the company's live keys),
-  `STRIPE_WEBHOOK_SECRET` (local: from `stripe listen --forward-to
-localhost:3000/api/stripe/webhook`), `RESEND_API_KEY`, `ORDER_NOTIFY_EMAIL`,
-  `ORDER_FROM_EMAIL` (defaults to `onboarding@resend.dev`). Locally, `/carrito`'s
-  Pagar button needs `STRIPE_SECRET_KEY` to start with `sk_test_` (the `mk_…`
-  key ID won't work). Moving to the company's Stripe account: new keys, a
+  `STRIPE_WEBHOOK_SECRET` (local: printed by
+  `stripe listen --forward-to localhost:3000/api/stripe/webhook`),
+  `RESEND_API_KEY`, `ORDER_NOTIFY_EMAIL`, `ORDER_FROM_EMAIL` (defaults to
+  `onboarding@resend.dev`). Locally, use the test secret key (`sk_test_…`,
+  revealed under Developers → API keys); the app doesn't check which kind of key
+  it gets. Moving to the company's Stripe account: new keys, a
   webhook endpoint for `https://<domain>/api/stripe/webhook` (events
   `checkout.session.completed`, `.async_payment_succeeded`,
   `.async_payment_failed`, `.expired`), and in live mode Settings → Business →

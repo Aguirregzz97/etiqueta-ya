@@ -130,7 +130,7 @@ export async function markNotified(orderId: string) {
     .where(and(eq(order.id, orderId), isNull(order.notifiedAt)));
 }
 
-/** Whether a paid (or OXXO-pending) order uses this design file. */
+/** Whether a paid (or payment-in-progress) order uses this design file. */
 export async function isDesignFileOrdered(designFileId: string) {
   const rows = await getDb()
     .select({ id: orderLine.id })
