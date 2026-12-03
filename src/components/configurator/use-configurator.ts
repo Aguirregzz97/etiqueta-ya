@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { LabelConfig } from "@/lib/configurator/types";
 import { quoteOrder } from "@/lib/configurator/pricing";
 import { configuratorReducer, initialState } from "@/lib/configurator/state";
 import { checkFile } from "@/lib/design-file/check-file";
@@ -57,10 +58,19 @@ export function useConfigurator(mxnPerUsd: number) {
     setFile(file);
   }, []);
 
+  const restore = useCallback(
+    (config: LabelConfig, restoredFile: File, asset: DesignAsset) => {
+      latestUpload.current++; // cancel any in-flight load
+      dispatch({ type: "restore", config, asset });
+      setFile(restoredFile);
+    },
+    [],
+  );
+
   const quote = useMemo(
     () => quoteOrder(state.config, mxnPerUsd),
     [state.config, mxnPerUsd],
   );
 
-  return { state, dispatch, uploadFile, quote, file };
+  return { state, dispatch, uploadFile, quote, file, restore };
 }

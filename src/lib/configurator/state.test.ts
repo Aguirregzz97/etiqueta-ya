@@ -16,6 +16,31 @@ const image = (
 });
 
 describe("configuratorReducer", () => {
+  it("restore sets config and asset exactly, without refitting the size", () => {
+    const asset = {
+      kind: "image",
+      fileName: "a.png",
+      format: "png",
+      src: "blob:x",
+      widthPx: 100,
+      heightPx: 400,
+    } as const;
+    const config = {
+      ...initialState.config,
+      widthIn: 3,
+      heightIn: 2,
+      shape: "oval" as const,
+    };
+    const next = configuratorReducer(
+      { ...initialState, fileError: "too-large", loadingFile: true },
+      { type: "restore", config, asset },
+    );
+    expect(next.config).toEqual(config);
+    expect(next.asset).toBe(asset);
+    expect(next.fileError).toBeNull();
+    expect(next.loadingFile).toBe(false);
+  });
+
   it("sets height equal to width when switching to circle", () => {
     const s = configuratorReducer(initialState, {
       type: "setShape",

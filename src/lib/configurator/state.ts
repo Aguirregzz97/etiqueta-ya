@@ -32,7 +32,8 @@ export type ConfiguratorAction =
   | { type: "toggleGuides" }
   | { type: "fileLoading" }
   | { type: "fileRejected"; error: FileError }
-  | { type: "assetLoaded"; asset: DesignAsset };
+  | { type: "assetLoaded"; asset: DesignAsset }
+  | { type: "restore"; config: LabelConfig; asset: DesignAsset };
 
 export const initialState: ConfiguratorState = {
   config: DEFAULT_CONFIG,
@@ -119,6 +120,16 @@ export function configuratorReducer(
       return { ...state, loadingFile: true, fileError: null };
     case "fileRejected":
       return { ...state, loadingFile: false, fileError: action.error };
+    case "restore":
+      // Reopening a cart line: keep its saved size (unlike assetLoaded,
+      // which fits the size to the artwork).
+      return {
+        ...state,
+        config: action.config,
+        asset: action.asset,
+        fileError: null,
+        loadingFile: false,
+      };
     case "assetLoaded": {
       const { asset } = action;
       let next = config;

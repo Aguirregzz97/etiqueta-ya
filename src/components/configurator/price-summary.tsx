@@ -18,6 +18,8 @@ interface PriceSummaryProps {
   busyLabel?: string | null;
   /** Extra reason to disable the button (e.g. the cart is still loading). */
   disabled?: boolean;
+  /** Button label when idle; defaults to "Agregar al carrito". */
+  actionLabel?: string;
   /** Full-width line under the summary (add-to-cart feedback). */
   footer?: React.ReactNode;
   /** "bar" sits under the desktop preview; "card" ends the form on phones. */
@@ -30,6 +32,7 @@ export function PriceSummary({
   quote,
   onAdd,
   busyLabel,
+  actionLabel,
   disabled,
   footer,
   variant,
@@ -63,7 +66,7 @@ export function PriceSummary({
         disabled={!quote.fits || Boolean(busyLabel) || disabled}
         onClick={onAdd}
       >
-        {busyLabel ?? "Agregar al carrito"}
+        {busyLabel ?? actionLabel ?? "Agregar al carrito"}
       </Button>
       {footer ? <div className="basis-full">{footer}</div> : null}
     </div>

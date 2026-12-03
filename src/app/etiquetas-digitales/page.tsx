@@ -13,7 +13,12 @@ export const metadata: Metadata = {
 // Banxico failure is retried on the next request instead of being pinned.
 export const dynamic = "force-dynamic";
 
-export default async function EtiquetasDigitalesPage() {
+export default async function EtiquetasDigitalesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ editar?: string | string[] }>;
+}) {
+  const { editar } = await searchParams;
   const fx = await getUsdMxnRate();
   // Internal costs are shown only by `pnpm dev` with ENV=local in .env.local.
   // Next also loads .env.local for `next start`, so require development mode too.
@@ -25,6 +30,7 @@ export default async function EtiquetasDigitalesPage() {
       <Configurator
         fx={fx}
         showCosts={showCosts}
+        editLineId={typeof editar === "string" ? editar : undefined}
         intro={
           <header className="space-y-2">
             <p className="rise-in text-brand-ink text-sm font-semibold tracking-wide uppercase">
