@@ -350,3 +350,20 @@ test("focusing a field without changing it does not finish a step", async ({
   await expect(step(4)).toHaveAttribute("data-status", "done");
   await expect(step(2)).toHaveAttribute("data-status", "done");
 });
+
+test("a stale edit link can be left for a new design", async ({ page }) => {
+  await page.goto("/etiquetas-digitales?editar=does-not-exist");
+  await page.waitForLoadState("networkidle");
+  await expect(
+    page.getByText("No encontramos este diseño en tu carrito."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Empezar un diseño nuevo" }).click();
+  await expect(
+    page.getByText("No encontramos este diseño en tu carrito."),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("button", { name: "Agregar al carrito" })
+      .filter({ visible: true }),
+  ).toBeVisible();
+});

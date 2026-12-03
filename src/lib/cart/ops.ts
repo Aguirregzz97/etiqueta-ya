@@ -74,6 +74,15 @@ export function replaceLine(
   );
 }
 
+/** A line can be replaced only by a product of the same kind. */
+export function canReplaceLine(
+  items: CartItem[],
+  id: string,
+  input: NewCartItem,
+): boolean {
+  return items.some((item) => item.id === id && item.kind === input.kind);
+}
+
 export function removeLine(items: CartItem[], id: string): CartItem[] {
   return items.filter((item) => item.id !== id);
 }

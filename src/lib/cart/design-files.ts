@@ -24,3 +24,11 @@ export function isDesignPathname(pathname: string): boolean {
   if (name.includes("/") || name.includes("..")) return false;
   return checkFile(name, 0).ok;
 }
+
+const DESIGN_FILE_PATHNAME =
+  /^designs\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.[a-z]+$/i;
+
+/** The `designs/<uuid>.<ext>` form that belongs to a design_file row. */
+export function isDesignFilePathname(pathname: string): boolean {
+  return DESIGN_FILE_PATHNAME.test(pathname);
+}

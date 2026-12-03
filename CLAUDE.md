@@ -121,6 +121,10 @@ An Instant Rollback reuses an old build and never reverts the schema, which is
 another reason migrations must stay backward-compatible. Migrations aren't
 locked: fine while the Hobby plan runs one build at a time; add a
 `pg_advisory_lock` before allowing concurrent production builds.
+Rolling back to a build from before the design-file change hides custom-label
+cart lines saved in the new `{ designFileId, fileName, format }` format (the
+old build only understands `pathname`); fix forward instead of rolling back
+across it.
 Reset staging to a fresh copy of production with
 `npx neonctl branches reset staging --parent --project-id $NEON_PROJECT_ID`.
 
@@ -162,8 +166,10 @@ changes to the server one at a time through a queue.
   user) → finish (`finishDesignUpload`, sets `uploaded_at` and stores a small
   artwork thumbnail). Only the owner can fetch `/api/design-files/[id]` and
   `/api/design-files/[id]/thumbnail`; anyone else gets a 404. Guest rows move
-  to the account on the first cart load after sign-in (`claimGuestDesignFiles`
-  in `getCart` / `mergeGuestCart`). Files are not cleaned up when never ordered.
+  to the account only in the sign-in merge (`mergeGuestCart`), and only the
+  designs of the merged guest items (`claimGuestDesignFiles`); afterwards the `ey_guest` cookie is deleted (`clearGuestId`, also on
+  any signed-in `getCart`), so later anonymous uploads in that browser get a
+  fresh id. Files are not cleaned up when never ordered.
 - Digital-label lines reference their file as `config.design.designFileId`, and
   the cart draws the label with the artwork from
   `/api/design-files/<id>/thumbnail`. Lines added before `design_file` existed

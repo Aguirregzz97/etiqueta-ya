@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DESIGN_CONTENT_TYPES, isDesignPathname } from "./design-files";
+import {
+  DESIGN_CONTENT_TYPES,
+  isDesignFilePathname,
+  isDesignPathname,
+} from "./design-files";
 
 describe("isDesignPathname", () => {
   it("accepts the configurator's formats under designs/", () => {
@@ -26,5 +30,14 @@ describe("DESIGN_CONTENT_TYPES", () => {
       "png",
       "svg",
     ]);
+  });
+});
+
+describe("isDesignFilePathname", () => {
+  it("matches only designs/<uuid>.<ext>", () => {
+    expect(isDesignFilePathname(`designs/${crypto.randomUUID()}.pdf`)).toBe(
+      true,
+    );
+    expect(isDesignFilePathname("designs/logo-AbC123.pdf")).toBe(false);
   });
 });

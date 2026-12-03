@@ -90,14 +90,27 @@ export async function usableDesignFileIds(
   return new Set(rows.filter((r) => canUseDesignFile(r, who)).map((r) => r.id));
 }
 
-/** After sign-in: this browser's guest uploads now belong to the user. */
+/** Forgets this browser's guest id (actions/routes only); the next upload makes a new one. */
+export async function clearGuestId(): Promise<void> {
+  (await cookies()).delete(GUEST_COOKIE);
+}
+
+/**
+ * On the sign-in merge: the guest uploads `ids` (the designs of the guest
+ * cart being merged) now belong to the user. Anything else this browser
+ * uploaded as a guest stays untouched.
+ */
 export async function claimGuestDesignFiles(
   userId: string,
   guestId: string | null,
+  ids: string[],
 ): Promise<void> {
-  if (!guestId) return;
+  const valid = ids.filter((id) => idSchema.safeParse(id).success);
+  if (!guestId || valid.length === 0) return;
   await getDb()
     .update(designFile)
     .set({ ownerUserId: userId, ownerGuestId: null })
-    .where(eq(designFile.ownerGuestId, guestId));
+    .where(
+      and(eq(designFile.ownerGuestId, guestId), inArray(designFile.id, valid)),
+    );
 }

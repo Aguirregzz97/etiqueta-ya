@@ -21,9 +21,16 @@ export async function GET(
   try {
     const row = await findUsableDesignFile(id, await getRequester());
     if (!row?.uploadedAt) return notFound();
+    const token = designsBlobToken();
+    if (!token) {
+      console.error(
+        "design-files: no Blob token configured for this environment (ETIQUETA_YA_DESIGNS_*_READ_WRITE_TOKEN)",
+      );
+      return notFound();
+    }
     const blob = await get(row.pathname, {
       access: "private",
-      token: designsBlobToken(),
+      token,
       useCache: false,
     });
     if (!blob || blob.statusCode !== 200) return notFound();

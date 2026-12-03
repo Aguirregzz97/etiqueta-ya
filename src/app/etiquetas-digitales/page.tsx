@@ -28,6 +28,7 @@ export default async function EtiquetasDigitalesPage({
   return (
     <main className="flex flex-1 flex-col">
       <Configurator
+        key={typeof editar === "string" ? editar : "new"}
         fx={fx}
         showCosts={showCosts}
         editLineId={typeof editar === "string" ? editar : undefined}

@@ -28,6 +28,7 @@ import {
 } from "@/lib/cart/actions";
 import {
   addLine,
+  canReplaceLine,
   cartCount,
   removeLine,
   replaceLine,
@@ -43,6 +44,9 @@ import {
 } from "@/lib/cart/storage";
 import { parseNewItem } from "@/lib/cart/kinds";
 import { MAX_LINES, type CartItem, type NewCartItem } from "@/lib/cart/types";
+
+const DROPPED_NOTICE =
+  "Algunos diseños de tu carrito no se pudieron pasar a tu cuenta.";
 
 export type CartOpResult = { ok: true } | { ok: false; message: string };
 
@@ -165,7 +169,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       confirmedRef.current = result.ok ? result.items : [];
       commitAccount(
         result.ok
-          ? { userId, items: result.items, loadError: null }
+          ? {
+              userId,
+              items: result.items,
+              loadError: result.dropped ? DROPPED_NOTICE : null,
+            }
           : { userId, items: [], loadError: CART_MESSAGES[result.error] },
       );
     });
@@ -322,12 +330,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const item = parseNewItem(input);
         if (!item) return { ok: false, message: CART_MESSAGES.invalid };
         const current = parseStoredCart(readGuestCartRaw());
-        if (!current.some((line) => line.id === lineId))
+        if (!canReplaceLine(current, lineId, item))
           return { ok: false, message: CART_MESSAGES.invalid };
         return writeGuestCart(replaceLine(current, lineId, item))
           ? { ok: true }
           : { ok: false, message: CART_MESSAGES.storageFull };
       }
+      if (!canReplaceLine(accountRef.current?.items ?? [], lineId, input))
+        return { ok: false, message: CART_MESSAGES.invalid };
       return runAccount(
         (items) => replaceLine(items, lineId, input),
         () => replaceCartItem(lineId, input),

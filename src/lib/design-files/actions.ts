@@ -4,7 +4,7 @@
 // Step 2 (the bytes) goes from the browser straight to Blob through
 // /api/designs/upload, which only allows the pathname of a row prepared here.
 import { head } from "@vercel/blob";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { DESIGN_CONTENT_TYPES } from "@/lib/cart/design-files";
 import { MAX_THUMBNAIL_CHARS } from "@/lib/cart/types";
@@ -75,9 +75,24 @@ export async function finishDesignUpload(
   if (!parsed.success) return { ok: false };
   try {
     const row = await findUsableDesignFile(id, await getRequester());
-    if (!row) return { ok: false };
-    // The bytes must really be there before the file can go in a cart.
-    await head(row.pathname, { token: designsBlobToken() });
+    if (!row || row.uploadedAt) return { ok: false };
+    const token = designsBlobToken();
+    if (!token) {
+      console.error(
+        "designs: no Blob token configured for this environment (ETIQUETA_YA_DESIGNS_*_READ_WRITE_TOKEN)",
+      );
+      return { ok: false };
+    }
+    // The bytes must really be there, and match what was announced, before
+    // the file can go in a cart.
+    const blob = await head(row.pathname, { token });
+    if (
+      blob.size !== row.sizeBytes ||
+      blob.contentType !== DESIGN_CONTENT_TYPES[row.format as DesignFormat]
+    ) {
+      console.error("designs: uploaded blob does not match its row:", row.id);
+      return { ok: false };
+    }
     await getDb()
       .update(designFile)
       .set({
@@ -86,7 +101,7 @@ export async function finishDesignUpload(
         heightPx: parsed.data.heightPx ?? null,
         thumbnail: parsed.data.thumbnail ?? null,
       })
-      .where(eq(designFile.id, row.id));
+      .where(and(eq(designFile.id, row.id), isNull(designFile.uploadedAt)));
     return { ok: true };
   } catch (error) {
     console.error("designs: could not finish an upload:", error);

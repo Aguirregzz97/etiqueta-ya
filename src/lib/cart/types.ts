@@ -68,6 +68,8 @@ export interface LineDescription {
 /** One product type. Method syntax keeps modules assignable to KindModule<unknown>. */
 export interface KindModule<C> {
   schema: z.ZodType<C>;
+  /** Stricter schema for items being added now; defaults to `schema`. */
+  newSchema?: z.ZodType<C>;
   describe(config: C): LineDescription;
   /** Unit price in MXN with IVA, or null for "Precio por confirmar". */
   price(config: C, ctx: PriceContext): number | null;

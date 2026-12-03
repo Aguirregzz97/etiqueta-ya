@@ -117,6 +117,11 @@ describe("digital-label kind", () => {
               kind: "digital-label",
               config: {
                 ...labelConfig,
+                design: {
+                  designFileId: "6f1c1b2e-6a0d-4d7e-9a43-0b8f0c3f8a11",
+                  fileName: "a.pdf",
+                  format: "pdf",
+                },
                 material: m.id,
                 laminate: l.id,
                 shape: s.id,
@@ -128,14 +133,15 @@ describe("digital-label kind", () => {
 
   it("rejects designs outside designs/ or with unknown formats", () => {
     const bad = (design: Record<string, unknown>) =>
-      parseNewItem({
-        kind: "digital-label",
-        config: {
-          ...labelConfig,
-          design: { ...labelConfig.design, ...design },
-        },
-        quantity: 1,
-      });
+      parseItem(
+        item({
+          kind: "digital-label",
+          config: {
+            ...labelConfig,
+            design: { ...labelConfig.design, ...design },
+          },
+        }),
+      );
     expect(bad({ pathname: "other/x.pdf" })).toBeNull();
     expect(bad({ pathname: "designs/../x.pdf" })).toBeNull();
     expect(bad({ pathname: "designs/sub/x.pdf" })).toBeNull();
@@ -172,14 +178,15 @@ describe("digital-label kind", () => {
 
   describe("thumbnail", () => {
     const withThumb = (thumbnail: unknown) =>
-      parseNewItem({
-        kind: "digital-label",
-        config: {
-          ...labelConfig,
-          design: { ...labelConfig.design, thumbnail },
-        },
-        quantity: 1,
-      });
+      parseItem(
+        item({
+          kind: "digital-label",
+          config: {
+            ...labelConfig,
+            design: { ...labelConfig.design, thumbnail },
+          },
+        }),
+      );
     it("accepts a small image data URL and a missing thumbnail", () => {
       expect(withThumb("data:image/webp;base64,AAAA")).not.toBeNull();
       expect(withThumb("data:image/png;base64,iVBOR+/=")).not.toBeNull();
@@ -297,5 +304,28 @@ describe("digital-label with a design file", () => {
   });
   it("legacy items are not editable", () => {
     expect(describeItem(label).editable).toBeFalsy();
+  });
+});
+
+describe("legacy designs", () => {
+  const legacyItem = (design: Record<string, unknown>) =>
+    item({
+      kind: "digital-label",
+      config: { ...labelConfig, design: { ...labelConfig.design, ...design } },
+    });
+  it("parseNewItem rejects a legacy-shape digital-label", () => {
+    expect(
+      parseNewItem({ kind: "digital-label", config: labelConfig, quantity: 1 }),
+    ).toBeNull();
+  });
+  it("parseItem still accepts a real legacy item", () => {
+    expect(parseItem(legacyItem({}))).not.toBeNull();
+  });
+  it("parseItem rejects a legacy item pointing at a design_file pathname", () => {
+    expect(
+      parseItem(
+        legacyItem({ pathname: `designs/${fileRef.designFileId}.pdf` }),
+      ),
+    ).toBeNull();
   });
 });

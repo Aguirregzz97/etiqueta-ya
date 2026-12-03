@@ -38,8 +38,11 @@ const newItemSchema = z.object({
 function parseConfig(
   kind: ItemKind,
   config: unknown,
+  isNew = false,
 ): { ok: true; config: unknown } | { ok: false } {
-  const result = KINDS[kind].schema.safeParse(config);
+  const kindModule = KINDS[kind];
+  const schema = (isNew && kindModule.newSchema) || kindModule.schema;
+  const result = schema.safeParse(config);
   return result.success ? { ok: true, config: result.data } : { ok: false };
 }
 
@@ -63,7 +66,7 @@ export function parseItems(raw: unknown): CartItem[] {
 export function parseNewItem(raw: unknown): NewCartItem | null {
   const parsed = newItemSchema.safeParse(raw);
   if (!parsed.success) return null;
-  const config = parseConfig(parsed.data.kind, parsed.data.config);
+  const config = parseConfig(parsed.data.kind, parsed.data.config, true);
   return config.ok ? { ...parsed.data, config: config.config } : null;
 }
 

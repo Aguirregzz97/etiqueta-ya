@@ -8,6 +8,7 @@ import {
   diffLines,
   mergeLines,
   removeLine,
+  canReplaceLine,
   replaceLine,
   setLineQuantity,
   type LineMaker,
@@ -179,6 +180,15 @@ describe("cartCount / cartTotals", () => {
     expect(totals.lines[1].description.title).toBe(
       "Etiquetas digitales personalizadas",
     );
+  });
+});
+
+describe("canReplaceLine", () => {
+  it("needs a known id and the same kind", () => {
+    const items = [line("a", sheet()), line("b", label())];
+    expect(canReplaceLine(items, "a", sheet(1))).toBe(true);
+    expect(canReplaceLine(items, "a", label())).toBe(false);
+    expect(canReplaceLine(items, "zz", sheet())).toBe(false);
   });
 });
 

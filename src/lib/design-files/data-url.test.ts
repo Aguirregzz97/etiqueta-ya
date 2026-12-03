@@ -19,6 +19,9 @@ describe("contentDisposition", () => {
     expect(contentDisposition("logo café.pdf")).toBe(
       `attachment; filename="logo cafe.pdf"; filename*=UTF-8''logo%20caf%C3%A9.pdf`,
     );
+    expect(contentDisposition("O'Brien (final).pdf")).toContain(
+      "filename*=UTF-8''O%27Brien%20%28final%29.pdf",
+    );
     expect(contentDisposition('a"b.pdf')).toContain('filename="a_b.pdf"');
   });
 });

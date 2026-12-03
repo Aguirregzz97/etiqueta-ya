@@ -16,7 +16,10 @@ import type {
   ShapeId,
   Unit,
 } from "@/lib/configurator/types";
-import { isDesignPathname } from "@/lib/cart/design-files";
+import {
+  isDesignFilePathname,
+  isDesignPathname,
+} from "@/lib/cart/design-files";
 import { formatLength } from "@/lib/configurator/units";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { MAX_THUMBNAIL_CHARS, type KindModule, type LineImage } from "../types";
@@ -73,7 +76,13 @@ const designFileRefSchema = z.object({
 });
 
 const legacyDesignSchema = z.object({
-  pathname: z.string().max(500).refine(isDesignPathname),
+  // Old pathnames carry Blob's random suffix; the new designs/<uuid>.<ext>
+  // form belongs to a design_file row and must go through the ownership check.
+  pathname: z
+    .string()
+    .max(500)
+    .refine(isDesignPathname)
+    .refine((pathname) => !isDesignFilePathname(pathname)),
   fileName: z.string().min(1).max(255),
   format: formatSchema,
   sizeBytes: z.number().int().positive().max(MAX_FILE_BYTES),
@@ -86,30 +95,30 @@ const legacyDesignSchema = z.object({
     .optional(),
 });
 
-const designSchema = z.union([designFileRefSchema, legacyDesignSchema]);
+/** Stored items may still carry the legacy shape; new items never may. */
+const storedDesignSchema = z.union([designFileRefSchema, legacyDesignSchema]);
 
 const lengthIn = z.number().min(SIZE_LIMITS_IN.min).max(SIZE_LIMITS_IN.maxLong);
 
 const count = (n: number) => n.toLocaleString("es-MX");
 
+const labelFields = {
+  material: z.enum(["satin-gloss", "bopp-white"] satisfies MaterialId[]),
+  laminate: z.enum(["none", "gloss", "matte"] satisfies LaminateId[]),
+  shape: z.enum(["rectangle", "rounded", "circle", "oval"] satisfies ShapeId[]),
+  widthIn: lengthIn,
+  heightIn: lengthIn,
+  marginIn: z.number().min(0).max(1),
+  unit: z.enum(["in", "cm"] satisfies Unit[]),
+  labels: z.number().int().min(1).max(MAX_LABELS),
+};
+
 /** A custom label from the configurator, with its uploaded design. */
 export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
-  schema: z.object({
-    material: z.enum(["satin-gloss", "bopp-white"] satisfies MaterialId[]),
-    laminate: z.enum(["none", "gloss", "matte"] satisfies LaminateId[]),
-    shape: z.enum([
-      "rectangle",
-      "rounded",
-      "circle",
-      "oval",
-    ] satisfies ShapeId[]),
-    widthIn: lengthIn,
-    heightIn: lengthIn,
-    marginIn: z.number().min(0).max(1),
-    unit: z.enum(["in", "cm"] satisfies Unit[]),
-    labels: z.number().int().min(1).max(MAX_LABELS),
-    design: designSchema,
-  }),
+  schema: z.object({ ...labelFields, design: storedDesignSchema }),
+  // New items must reference a design_file row (checked for ownership by the
+  // cart actions); the legacy shape would bypass that.
+  newSchema: z.object({ ...labelFields, design: designFileRefSchema }),
   describe(config) {
     const size = `${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`;
     const { design } = config;

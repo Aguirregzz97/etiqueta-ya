@@ -31,6 +31,9 @@ export function useEditLine(
   useEffect(() => {
     if (!editLineId || status !== "ready" || started.current) return;
     started.current = true;
+    let cancelled = false;
+    let finished = false;
+    const controller = new AbortController();
     void (async () => {
       try {
         const item = items.find((i) => i.id === editLineId);
@@ -39,12 +42,14 @@ export function useEditLine(
             ? (item.config as DigitalLabelConfig)
             : null;
         if (!config || !isDesignFileRef(config.design)) {
+          finished = true;
           setState({ status: "missing" });
           return;
         }
         const { design, ...labelConfig } = config;
         const response = await fetch(
           `/api/design-files/${design.designFileId}`,
+          { signal: controller.signal },
         );
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const file = new File([await response.blob()], design.fileName, {
@@ -53,6 +58,12 @@ export function useEditLine(
         const check = checkFile(file.name, file.size);
         if (!check.ok) throw new Error(check.error);
         const asset = await loadDesign(file, check.format);
+        if (cancelled) {
+          // Unmounted while loading: release the preview, touch nothing.
+          if (asset.kind === "image") URL.revokeObjectURL(asset.src);
+          return;
+        }
+        finished = true;
         restore(labelConfig, file, asset);
         setState({
           status: "ready",
@@ -61,9 +72,19 @@ export function useEditLine(
           file,
         });
       } catch {
+        if (cancelled) return;
+        finished = true;
         setState({ status: "missing" });
       }
     })();
+    return () => {
+      // Real unmount (or a changed input) mid-load: stop, and let the next
+      // run (including StrictMode's second effect run) start the load again.
+      if (finished) return;
+      cancelled = true;
+      controller.abort();
+      started.current = false;
+    };
   }, [editLineId, status, items, restore]);
 
   return state;
