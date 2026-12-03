@@ -85,14 +85,14 @@ export async function renderLabelTexture(
 function addBrandStops(gradient: CanvasGradient) {
   const css = getComputedStyle(document.documentElement);
   const stops: [number, string, string][] = [
-    [0, css.getPropertyValue("--brand").trim(), "#ff7a45"],
-    [1, css.getPropertyValue("--brand-2").trim(), "#ffc24b"],
+    [0, css.getPropertyValue("--brand").trim(), "#2955d3"],
+    [1, css.getPropertyValue("--brand-2").trim(), "#2ebbe8"],
   ];
   for (const [offset, color, fallback] of stops) {
     try {
       gradient.addColorStop(offset, color || fallback);
     } catch {
-      // Older canvases can't parse oklch(); keep the original orange.
+      // Older canvases can't parse oklch(); keep the brand blue.
       gradient.addColorStop(offset, fallback);
     }
   }

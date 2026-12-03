@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
-import { ThemeLab } from "@/components/dev/theme-lab";
 import { AuthNotice } from "@/components/site/auth-notice";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -47,12 +46,6 @@ export default function RootLayout({
             <AuthNotice />
             <div className="flex flex-1 flex-col">{children}</div>
             <SiteFooter />
-            {/* Palette switcher for `pnpm dev` and Vercel preview deploys (so the
-              owner can compare themes from a link); never on production. */}
-            {process.env.NODE_ENV === "development" ||
-            process.env.VERCEL_ENV === "preview" ? (
-              <ThemeLab />
-            ) : null}
           </CartProvider>
         </ThemeProvider>
       </body>
