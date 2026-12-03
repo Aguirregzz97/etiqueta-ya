@@ -1,0 +1,113 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { getDb } from "@/lib/db";
+import { order, orderEvent, user } from "@/lib/db/schema";
+import {
+  ensurePaidEvent,
+  latestRefundFrom,
+  listEvents,
+  moveStage,
+} from "./events";
+
+const hasDb = Boolean(process.env.DATABASE_URL);
+const userId = crypto.randomUUID();
+const orderIds: string[] = [];
+
+async function makeOrder(status: "paid" | "pending" = "paid") {
+  const id = crypto.randomUUID();
+  orderIds.push(id);
+  await getDb().insert(order).values({
+    id,
+    status,
+    ownerGuestId: crypto.randomUUID(),
+    totalCentavos: 1000,
+  });
+  return id;
+}
+
+describe.skipIf(!hasDb)("order events (database)", () => {
+  beforeAll(async () => {
+    await getDb()
+      .insert(user)
+      .values({
+        id: userId,
+        name: "Staff DB test",
+        email: `${userId}@example.com`,
+        role: "staff",
+      });
+  });
+  afterAll(async () => {
+    for (const id of orderIds) {
+      await getDb().delete(order).where(eq(order.id, id));
+    }
+    await getDb().delete(user).where(eq(user.id, userId));
+  });
+
+  it("lets exactly one of two simultaneous moves win", async () => {
+    const id = await makeOrder();
+    const move = () =>
+      moveStage({
+        orderId: id,
+        from: "new",
+        to: "in_production",
+        kind: "advance",
+        byUserId: userId,
+      });
+    const results = await Promise.all([move(), move()]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    const [row] = await getDb().select().from(order).where(eq(order.id, id));
+    expect(row.stage).toBe("in_production");
+    const events = await getDb()
+      .select()
+      .from(orderEvent)
+      .where(eq(orderEvent.orderId, id));
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      kind: "advance",
+      stage: "in_production",
+      fromStage: "new",
+    });
+  });
+
+  it("does not move an order that isn't paid", async () => {
+    const id = await makeOrder("pending");
+    expect(
+      await moveStage({
+        orderId: id,
+        from: "new",
+        to: "in_production",
+        kind: "advance",
+        byUserId: userId,
+      }),
+    ).toBeNull();
+  });
+
+  it("records one paid event however many times it is ensured", async () => {
+    const id = await makeOrder();
+    await ensurePaidEvent(id);
+    await ensurePaidEvent(id);
+    const events = await listEvents(id);
+    expect(events.filter((e) => e.kind === "paid")).toHaveLength(1);
+  });
+
+  it("remembers where a refund came from", async () => {
+    const id = await makeOrder();
+    await moveStage({
+      orderId: id,
+      from: "new",
+      to: "in_production",
+      kind: "advance",
+      byUserId: userId,
+    });
+    await moveStage({
+      orderId: id,
+      from: "in_production",
+      to: "refunded",
+      kind: "refund",
+      byUserId: userId,
+    });
+    expect(await latestRefundFrom(id)).toBe("in_production");
+    const events = await listEvents(id);
+    expect(events.at(-1)?.byName).toBe("Staff DB test");
+  });
+});

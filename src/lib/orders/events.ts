@@ -1,0 +1,136 @@
+import "server-only";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "@/lib/db";
+import { orderEvent, user } from "@/lib/db/schema";
+import { isStage, type EventKind, type Stage } from "./stages";
+
+const idSchema = z.uuid();
+
+export interface OrderEventRecord {
+  id: string;
+  kind: EventKind;
+  stage: Stage;
+  fromStage: Stage | null;
+  byName: string | null;
+  emailSentAt: Date | null;
+  emailError: string | null;
+  createdAt: Date;
+}
+
+/** The payment event (stage new); a second call does nothing. */
+export async function ensurePaidEvent(orderId: string): Promise<void> {
+  await getDb()
+    .insert(orderEvent)
+    .values({
+      id: crypto.randomUUID(),
+      orderId,
+      kind: "paid",
+      stage: "new",
+    })
+    .onConflictDoNothing();
+}
+
+export async function getPaidEvent(orderId: string) {
+  const [row] = await getDb()
+    .select({ id: orderEvent.id, emailSentAt: orderEvent.emailSentAt })
+    .from(orderEvent)
+    .where(and(eq(orderEvent.orderId, orderId), eq(orderEvent.kind, "paid")))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function getEvent(eventId: string) {
+  if (!idSchema.safeParse(eventId).success) return null;
+  const [row] = await getDb()
+    .select({
+      id: orderEvent.id,
+      orderId: orderEvent.orderId,
+      kind: orderEvent.kind,
+      stage: orderEvent.stage,
+      emailSentAt: orderEvent.emailSentAt,
+    })
+    .from(orderEvent)
+    .where(eq(orderEvent.id, eventId))
+    .limit(1);
+  if (!row || !isStage(row.stage)) return null;
+  return { ...row, kind: row.kind as EventKind, stage: row.stage };
+}
+
+export async function listEvents(orderId: string): Promise<OrderEventRecord[]> {
+  const rows = await getDb()
+    .select({
+      id: orderEvent.id,
+      kind: orderEvent.kind,
+      stage: orderEvent.stage,
+      fromStage: orderEvent.fromStage,
+      byName: user.name,
+      emailSentAt: orderEvent.emailSentAt,
+      emailError: orderEvent.emailError,
+      createdAt: orderEvent.createdAt,
+    })
+    .from(orderEvent)
+    .leftJoin(user, eq(user.id, orderEvent.byUserId))
+    .where(eq(orderEvent.orderId, orderId))
+    .orderBy(asc(orderEvent.createdAt));
+  return rows.map((r) => ({
+    ...r,
+    kind: r.kind as EventKind,
+    stage: isStage(r.stage) ? r.stage : "new",
+    fromStage: isStage(r.fromStage) ? r.fromStage : null,
+  }));
+}
+
+/** The stage a refunded order was refunded from (latest refund event). */
+export async function latestRefundFrom(orderId: string): Promise<Stage | null> {
+  const [row] = await getDb()
+    .select({ fromStage: orderEvent.fromStage })
+    .from(orderEvent)
+    .where(and(eq(orderEvent.orderId, orderId), eq(orderEvent.kind, "refund")))
+    .orderBy(desc(orderEvent.createdAt))
+    .limit(1);
+  return isStage(row?.fromStage) ? row.fromStage : null;
+}
+
+/**
+ * Moves a paid order from `from` to `to` and records the event, in one
+ * statement: if the order is no longer at `from`, nothing is written and
+ * this returns null.
+ */
+export async function moveStage(input: {
+  orderId: string;
+  from: Stage;
+  to: Stage;
+  kind: "advance" | "undo" | "refund";
+  byUserId: string;
+}): Promise<string | null> {
+  const id = crypto.randomUUID();
+  const result = await getDb().execute(sql`
+    with moved as (
+      update "order" set stage = ${input.to}
+      where id = ${input.orderId} and status = 'paid' and stage = ${input.from}
+      returning id
+    )
+    insert into order_event (id, order_id, kind, stage, from_stage, by_user_id)
+    select ${id}, moved.id, ${input.kind}, ${input.to}, ${input.from}, ${input.byUserId}
+    from moved
+    returning id`);
+  return result.rows.length > 0 ? id : null;
+}
+
+export async function markEventEmailed(eventId: string): Promise<void> {
+  await getDb()
+    .update(orderEvent)
+    .set({ emailSentAt: new Date(), emailError: null })
+    .where(and(eq(orderEvent.id, eventId), isNull(orderEvent.emailSentAt)));
+}
+
+export async function recordEventEmailError(
+  eventId: string,
+  error: string,
+): Promise<void> {
+  await getDb()
+    .update(orderEvent)
+    .set({ emailError: error.slice(0, 200) })
+    .where(and(eq(orderEvent.id, eventId), isNull(orderEvent.emailSentAt)));
+}

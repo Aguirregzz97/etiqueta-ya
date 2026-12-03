@@ -13,6 +13,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "vitest run --config vitest.db.config.mts",
     "test:e2e": "playwright test",
     "db:check": "node --env-file-if-exists=.env.local scripts/db-check.mts",
     "db:generate": "drizzle-kit generate",
