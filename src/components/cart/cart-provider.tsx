@@ -67,6 +67,8 @@ interface CartContextValue {
   /** Sum of quantities. */
   count: number;
   status: "loading" | "ready";
+  /** Where the cart lives: localStorage (guest) or the account. */
+  mode: "loading" | "guest" | "account";
   /** Set when the account cart couldn't be loaded. */
   loadError: string | null;
   add(input: NewCartItem): Promise<CartOpResult>;
@@ -74,6 +76,8 @@ interface CartContextValue {
   remove(id: string): Promise<CartOpResult>;
   replace(lineId: string, input: NewCartItem): Promise<CartOpResult>;
   checkout(): Promise<CheckoutOpResult>;
+  /** Re-reads the account cart from the server; no-op for guests. */
+  reload(): Promise<void>;
 }
 
 export const CART_MESSAGES: Record<
@@ -381,17 +385,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return mode === "guest" ? run() : enqueue(run);
   }, [ready, mode, enqueue]);
 
+  const reload = useCallback(async (): Promise<void> => {
+    if (mode !== "account" || !userId) return;
+    await enqueue(async () => {
+      const result = await call(getCart);
+      if (!result.ok) return;
+      confirmedRef.current = result.items;
+      const latest = accountRef.current;
+      // Like a settled change: don't overwrite optimistic state still queued.
+      if (pendingRef.current === 0 && latest?.userId === userId) {
+        commitAccount({ ...latest, items: result.items });
+      }
+    });
+  }, [mode, userId, enqueue, commitAccount]);
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
       count: cartCount(items),
       status: ready ? "ready" : "loading",
+      mode,
       loadError: mode === "account" ? (accountCart?.loadError ?? null) : null,
       add,
       setQuantity,
       remove,
       replace,
       checkout,
+      reload,
     }),
     [
       items,
@@ -403,6 +423,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       remove,
       replace,
       checkout,
+      reload,
     ],
   );
 
