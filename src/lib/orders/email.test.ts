@@ -72,6 +72,14 @@ describe("renderShopEmail (layout)", () => {
     expect(full.html).not.toContain("oklch");
     expect(full.html).not.toContain("<style");
   });
+  it("keeps every style attribute intact (no inner double quotes)", () => {
+    expect(full.html).not.toContain('"Segoe');
+    for (const m of full.html.matchAll(/style="([^"]*)"/g)) {
+      expect(m[1]).not.toMatch(/[<>]/);
+    }
+    expect(full.html).not.toMatch(/style="[^"]*"[a-z]/);
+    expect(full.html).toContain("'Segoe UI'");
+  });
   it("has a plain-text version", () => {
     expect(full.text).toContain("EY-1042");
     expect(full.text).toContain("$1,234.00");
