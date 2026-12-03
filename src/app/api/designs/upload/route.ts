@@ -1,14 +1,17 @@
 // Issues short-lived client-upload tokens for design files (Vercel Blob,
-// private store). Anyone may upload (guests too); the token only allows the
-// configurator's formats, MAX_FILE_BYTES, and pathnames under designs/.
+// private store). Issues client-upload tokens only for a design_file row
+// prepared by prepareDesignUpload for this requester (same pathname, not yet
+// uploaded).
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
-import {
-  DESIGN_CONTENT_TYPES,
-  isDesignPathname,
-} from "@/lib/cart/design-files";
+import { DESIGN_CONTENT_TYPES } from "@/lib/cart/design-files";
 import { MAX_FILE_BYTES } from "@/lib/configurator/options";
-import { designsBlobToken } from "@/lib/design-files/server";
+import type { DesignFormat } from "@/lib/design-file/types";
+import {
+  designsBlobToken,
+  findUsableDesignFile,
+  getRequester,
+} from "@/lib/design-files/server";
 
 class RejectedPathError extends Error {}
 
@@ -31,14 +34,21 @@ export async function POST(request: Request): Promise<NextResponse> {
       body,
       request,
       token,
-      onBeforeGenerateToken: async (pathname) => {
-        if (!isDesignPathname(pathname)) {
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
+        const row = await findUsableDesignFile(
+          clientPayload,
+          await getRequester(),
+        );
+        // Only the exact file prepared for this browser/user, and only once.
+        if (!row || row.pathname !== pathname || row.uploadedAt) {
           throw new RejectedPathError();
         }
         return {
-          allowedContentTypes: Object.values(DESIGN_CONTENT_TYPES),
+          allowedContentTypes: [
+            DESIGN_CONTENT_TYPES[row.format as DesignFormat],
+          ],
           maximumSizeInBytes: MAX_FILE_BYTES,
-          addRandomSuffix: true,
+          addRandomSuffix: false,
           allowOverwrite: false,
         };
       },

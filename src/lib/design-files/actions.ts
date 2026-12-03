@@ -1,0 +1,95 @@
+"use server";
+
+// Step 1 and 3 of an upload: create the owned row, then mark it uploaded.
+// Step 2 (the bytes) goes from the browser straight to Blob through
+// /api/designs/upload, which only allows the pathname of a row prepared here.
+import { head } from "@vercel/blob";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { DESIGN_CONTENT_TYPES } from "@/lib/cart/design-files";
+import { MAX_THUMBNAIL_CHARS } from "@/lib/cart/types";
+import { MAX_FILE_BYTES } from "@/lib/configurator/options";
+import { getDb } from "@/lib/db";
+import { designFile } from "@/lib/db/schema";
+import type { DesignFormat } from "@/lib/design-file/types";
+import { designFilePathname } from "./access";
+import {
+  designsBlobToken,
+  ensureGuestId,
+  findUsableDesignFile,
+  getRequester,
+} from "./server";
+
+const formats = Object.keys(DESIGN_CONTENT_TYPES) as [
+  DesignFormat,
+  ...DesignFormat[],
+];
+
+const prepareSchema = z.object({
+  fileName: z.string().min(1).max(255),
+  format: z.enum(formats),
+  sizeBytes: z.number().int().positive().max(MAX_FILE_BYTES),
+});
+
+export async function prepareDesignUpload(
+  input: unknown,
+): Promise<{ ok: true; id: string; pathname: string } | { ok: false }> {
+  const parsed = prepareSchema.safeParse(input);
+  if (!parsed.success) return { ok: false };
+  try {
+    const who = await getRequester();
+    const ownerGuestId = who.userId ? null : await ensureGuestId();
+    const id = crypto.randomUUID();
+    const pathname = designFilePathname(id, parsed.data.format);
+    await getDb().insert(designFile).values({
+      id,
+      ownerUserId: who.userId,
+      ownerGuestId,
+      pathname,
+      fileName: parsed.data.fileName,
+      format: parsed.data.format,
+      sizeBytes: parsed.data.sizeBytes,
+    });
+    return { ok: true, id, pathname };
+  } catch (error) {
+    console.error("designs: could not prepare an upload:", error);
+    return { ok: false };
+  }
+}
+
+const finishSchema = z.object({
+  widthPx: z.number().int().positive().optional(),
+  heightPx: z.number().int().positive().optional(),
+  thumbnail: z
+    .string()
+    .regex(/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/)
+    .max(MAX_THUMBNAIL_CHARS)
+    .optional(),
+});
+
+export async function finishDesignUpload(
+  id: unknown,
+  meta: unknown,
+): Promise<{ ok: boolean }> {
+  const parsed = finishSchema.safeParse(meta);
+  if (!parsed.success) return { ok: false };
+  try {
+    const row = await findUsableDesignFile(id, await getRequester());
+    if (!row) return { ok: false };
+    // The bytes must really be there before the file can go in a cart.
+    await head(row.pathname, { token: designsBlobToken() });
+    await getDb()
+      .update(designFile)
+      .set({
+        uploadedAt: new Date(),
+        widthPx: parsed.data.widthPx ?? null,
+        heightPx: parsed.data.heightPx ?? null,
+        thumbnail: parsed.data.thumbnail ?? null,
+      })
+      .where(eq(designFile.id, row.id));
+    return { ok: true };
+  } catch (error) {
+    console.error("designs: could not finish an upload:", error);
+    return { ok: false };
+  }
+}
