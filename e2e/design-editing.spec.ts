@@ -11,6 +11,7 @@ test("a guest edits a custom label from the cart", async ({
   page,
   browser,
 }) => {
+  const baseURL = test.info().project.use.baseURL;
   await page.goto("/etiquetas-digitales");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
@@ -54,11 +55,18 @@ test("a guest edits a custom label from the cart", async ({
     "Redondeada · 2 in × 4 in",
   );
 
+  // Positive control: the owner's cookie fetches both URLs, so the 404s
+  // below prove the owner check, not a broken or mistyped route.
+  const owner = await page.request.get(fileUrl);
+  expect(owner.status()).toBe(200);
+  const ownerThumb = await page.request.get(href!);
+  expect(ownerThumb.status()).toBe(200);
+
   // Another browser (no cookie, no session) can't fetch the file.
-  const other = await browser.newContext();
-  const stranger = await other.request.get(`http://localhost:3000${fileUrl}`);
+  const other = await browser.newContext({ baseURL });
+  const stranger = await other.request.get(fileUrl);
   expect(stranger.status()).toBe(404);
-  const strangerThumb = await other.request.get(`http://localhost:3000${href}`);
+  const strangerThumb = await other.request.get(href!);
   expect(strangerThumb.status()).toBe(404);
   await other.close();
 });
