@@ -28,10 +28,16 @@ export const catalogKind: KindModule<CatalogConfig> = {
     .refine((config) => find(config) !== null, "Producto desconocido"),
   describe(config) {
     const found = find(config);
-    if (!found) return { title: "Producto no disponible", details: [] };
+    const image = {
+      kind: "catalog",
+      slug: config.slug,
+      variantId: config.variantId,
+    } as const;
+    if (!found) return { title: "Producto no disponible", details: [], image };
     const { product, variant } = found;
     return {
       title: product.name,
+      image,
       details: [variant.label, variant.sellingUnit],
       href: `/${product.slug}?${product.variantParam}=${variant.id}`,
     };

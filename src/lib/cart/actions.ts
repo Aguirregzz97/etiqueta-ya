@@ -6,6 +6,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { unstable_rethrow } from "next/navigation";
+import { z } from "zod";
 import { getSession } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
 import { cartItem } from "@/lib/db/schema";
@@ -98,10 +99,25 @@ export async function getCart(): Promise<CartActionResult> {
   return mutate((items) => ({ ok: true, items }));
 }
 
-export async function addCartItem(input: unknown): Promise<CartActionResult> {
+export async function addCartItem(
+  input: unknown,
+  lineId?: unknown,
+): Promise<CartActionResult> {
   const item = parseNewItem(input);
   if (!item) return { ok: false, error: "invalid" };
-  return mutate((items) => addLine(items, item, make));
+  // The client's optimistic id, used only for a newly created line (a plain
+  // insert: a primary-key collision fails instead of overwriting anything).
+  const parsedId = z.uuid().safeParse(lineId);
+  let clientId = parsedId.success ? parsedId.data : null;
+  const maker: LineMaker = {
+    ...make,
+    id: () => {
+      const id = clientId ?? make.id();
+      clientId = null;
+      return id;
+    },
+  };
+  return mutate((items) => addLine(items, item, maker));
 }
 
 export async function setCartItemQuantity(

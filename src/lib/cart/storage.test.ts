@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRODUCTS } from "@/lib/catalog/products";
-import { parseStoredCart } from "./storage";
+import { isQuotaExceeded, parseStoredCart } from "./storage";
 
 const valid = {
   id: "a",
@@ -26,5 +26,21 @@ describe("parseStoredCart", () => {
       { ...valid, id: "c", config: {} },
     ]);
     expect(parseStoredCart(raw).map((i) => i.id)).toEqual(["a"]);
+  });
+});
+
+describe("isQuotaExceeded", () => {
+  it("recognises quota errors by name or legacy code", () => {
+    expect(
+      isQuotaExceeded(new DOMException("full", "QuotaExceededError")),
+    ).toBe(true);
+    expect(
+      isQuotaExceeded(new DOMException("full", "NS_ERROR_DOM_QUOTA_REACHED")),
+    ).toBe(true);
+    expect(isQuotaExceeded(new DOMException("full", "SecurityError"))).toBe(
+      false,
+    );
+    expect(isQuotaExceeded(new Error("memory mode"))).toBe(false);
+    expect(isQuotaExceeded(null)).toBe(false);
   });
 });

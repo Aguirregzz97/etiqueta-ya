@@ -9,6 +9,8 @@ import {
 } from "@/lib/cart/design-files";
 import { MAX_FILE_BYTES } from "@/lib/configurator/options";
 
+class RejectedPathError extends Error {}
+
 /**
  * Production deploys use the production store; everything else (Preview,
  * local dev) uses the staging store. Both tokens may be present on Vercel,
@@ -41,7 +43,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       token,
       onBeforeGenerateToken: async (pathname) => {
         if (!isDesignPathname(pathname)) {
-          throw new Error("Tipo de archivo no permitido.");
+          throw new RejectedPathError();
         }
         return {
           allowedContentTypes: Object.values(DESIGN_CONTENT_TYPES),
@@ -53,9 +55,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
     return NextResponse.json(result);
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "No se pudo subir." },
-      { status: 400 },
-    );
+    if (error instanceof RejectedPathError) {
+      return NextResponse.json(
+        { error: "Tipo de archivo no permitido." },
+        { status: 400 },
+      );
+    }
+    console.error("designs upload failed:", error);
+    return NextResponse.json({ error: "No se pudo subir." }, { status: 500 });
   }
 }

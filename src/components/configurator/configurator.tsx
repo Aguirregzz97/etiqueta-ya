@@ -7,8 +7,10 @@ import {
   type AddFeedbackState,
 } from "@/components/cart/add-feedback";
 import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
+import { cn } from "@/lib/utils";
 import { MAX_LINES } from "@/lib/cart/types";
 import { uploadDesign } from "@/lib/cart/design-upload";
+import { makeLabelThumbnail } from "@/lib/cart/label-thumbnail";
 import type { DesignRef } from "@/lib/cart/kinds/digital-label";
 import type { ExchangeRate } from "@/lib/fx/banxico";
 import { OptionsPanel } from "./options-panel";
@@ -41,6 +43,8 @@ export function Configurator({
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
 
+  const busy = busyLabel !== null;
+
   const addToCart = async () => {
     const asset = state.asset;
     if (!asset || !file) {
@@ -62,9 +66,12 @@ export function Configurator({
     setFeedback({ kind: "idle" });
     setBusyLabel("Subiendo diseño…");
     try {
-      const pathname = await uploadDesign(file, asset.format, (pct) =>
-        setBusyLabel(`Subiendo diseño… ${Math.round(pct)}%`),
-      );
+      const [pathname, thumbnail] = await Promise.all([
+        uploadDesign(file, asset.format, (pct) =>
+          setBusyLabel(`Subiendo diseño… ${Math.round(pct)}%`),
+        ),
+        makeLabelThumbnail(state.config, asset),
+      ]);
       const design: DesignRef = {
         pathname,
         fileName: asset.fileName,
@@ -76,6 +83,7 @@ export function Configurator({
               heightPx: Math.round(asset.heightPx),
             }
           : {}),
+        ...(thumbnail ? { thumbnail } : {}),
       };
       const result = await add({
         kind: "digital-label",
@@ -134,12 +142,21 @@ export function Configurator({
         />
       </div>
       <div className="flex flex-col gap-4 lg:col-start-2">
-        <OptionsPanel
-          state={state}
-          dispatch={dispatch}
-          onFile={uploadFile}
-          quote={quote}
-        />
+        {/* Options can't change while the design uploads: the cart line
+            would no longer match what the customer sees. */}
+        <fieldset
+          disabled={busy}
+          className={cn("min-w-0 transition-opacity", busy && "opacity-60")}
+        >
+          <OptionsPanel
+            state={state}
+            dispatch={dispatch}
+            onFile={(file) => {
+              if (!busy) uploadFile(file);
+            }}
+            quote={quote}
+          />
+        </fieldset>
         <PriceSummary
           ref={cardRef}
           variant="card"

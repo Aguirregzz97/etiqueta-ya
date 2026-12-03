@@ -36,16 +36,33 @@ export function readGuestCartRaw(): string | null {
   }
 }
 
-export function writeGuestCart(items: CartItem[]): void {
+/** True when a localStorage write failed because the quota is used up. */
+export function isQuotaExceeded(error: unknown): boolean {
+  return (
+    error instanceof DOMException &&
+    (error.name === "QuotaExceededError" ||
+      error.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+      error.code === 22 ||
+      error.code === 1014)
+  );
+}
+
+/**
+ * Saves the guest cart. Returns false (and changes nothing) when the browser's
+ * storage is full; any other failure falls back to memory and counts as saved.
+ */
+export function writeGuestCart(items: CartItem[]): boolean {
   const raw = JSON.stringify(items);
   try {
     if (useMemory) throw new Error("memory mode");
     window.localStorage.setItem(GUEST_CART_KEY, raw);
-  } catch {
+  } catch (error) {
+    if (isQuotaExceeded(error)) return false;
     useMemory = true;
     memory = raw;
   }
   notify();
+  return true;
 }
 
 export function clearGuestCart(): void {

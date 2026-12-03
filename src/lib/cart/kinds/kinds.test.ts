@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { LAMINATES, MATERIALS, SHAPES } from "@/lib/configurator/options";
 import { quoteOrder } from "@/lib/configurator/pricing";
+import { MAX_THUMBNAIL_CHARS } from "@/lib/cart/types";
 import {
   describeItem,
   isSameLine,
@@ -79,6 +80,11 @@ describe("catalog kind", () => {
     const variant = product.variants[0];
     expect(describeItem(sheet)).toEqual({
       title: product.name,
+      image: {
+        kind: "catalog",
+        slug: product.slug,
+        variantId: variant.id,
+      },
       details: [variant.label, variant.sellingUnit],
       href: `/${product.slug}?${product.variantParam}=${variant.id}`,
     });
@@ -131,6 +137,8 @@ describe("digital-label kind", () => {
         quantity: 1,
       });
     expect(bad({ pathname: "other/x.pdf" })).toBeNull();
+    expect(bad({ pathname: "designs/../x.pdf" })).toBeNull();
+    expect(bad({ pathname: "designs/sub/x.pdf" })).toBeNull();
     expect(bad({ format: "exe" })).toBeNull();
     expect(bad({ sizeBytes: 51 * 1024 * 1024 })).toBeNull();
   });
@@ -156,9 +164,59 @@ describe("digital-label kind", () => {
   it("describes options, size, count and file", () => {
     const d = describeItem(label);
     expect(d.title).toBe("Etiquetas digitales personalizadas");
-    expect(d.href).toBe("/etiquetas-digitales");
+    // No link until saved designs can reopen the file (no blank configurator).
+    expect(d.href).toBeUndefined();
     expect(d.details.join(" | ")).toContain("1,008 etiquetas");
     expect(d.details.join(" | ")).toContain("logo-café.pdf");
+  });
+
+  describe("thumbnail", () => {
+    const withThumb = (thumbnail: unknown) =>
+      parseNewItem({
+        kind: "digital-label",
+        config: {
+          ...labelConfig,
+          design: { ...labelConfig.design, thumbnail },
+        },
+        quantity: 1,
+      });
+    it("accepts a small image data URL and a missing thumbnail", () => {
+      expect(withThumb("data:image/webp;base64,AAAA")).not.toBeNull();
+      expect(withThumb("data:image/png;base64,iVBOR+/=")).not.toBeNull();
+      expect(withThumb(undefined)).not.toBeNull();
+    });
+    it("rejects non-images, oversized data and javascript: URLs", () => {
+      expect(withThumb("data:text/html;base64,AAAA")).toBeNull();
+      expect(withThumb("javascript:alert(1)")).toBeNull();
+      expect(withThumb("https://example.com/a.png")).toBeNull();
+      const prefix = "data:image/webp;base64,";
+      expect(
+        withThumb(prefix + "A".repeat(MAX_THUMBNAIL_CHARS - prefix.length)),
+      ).not.toBeNull();
+      expect(
+        withThumb(prefix + "A".repeat(MAX_THUMBNAIL_CHARS - prefix.length + 1)),
+      ).toBeNull();
+    });
+  });
+
+  it("describes the line image: thumbnail when present, else the shape", () => {
+    expect(describeItem(label).image).toEqual({
+      kind: "label-shape",
+      shape: "rounded",
+      widthIn: 3,
+      heightIn: 2,
+      badge: "PDF",
+    });
+    const src = "data:image/webp;base64,AAAA";
+    expect(
+      describeItem({
+        kind: "digital-label",
+        config: {
+          ...labelConfig,
+          design: { ...labelConfig.design, thumbnail: src },
+        },
+      }).image,
+    ).toEqual({ kind: "thumbnail", src });
   });
 
   it("never shares a line", () => {

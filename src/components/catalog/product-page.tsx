@@ -10,38 +10,15 @@ import {
 } from "@/components/cart/add-feedback";
 import { useCart } from "@/components/cart/cart-provider";
 import { ChoiceGroup } from "@/components/configurator/choice-group";
-import { ProductArt } from "@/components/site/product-art";
-import { RollDiagram } from "@/components/site/roll-diagram";
-import { SheetDiagram } from "@/components/site/sheet-diagram";
+import { ProductArtwork } from "@/components/catalog/product-artwork";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   findVariant,
   formatPrice,
   getProduct,
-  type Product,
   type ProductSlug,
-  type Variant,
 } from "@/lib/catalog/products";
-import { findLaserFormat } from "@/lib/laser/formats";
-
-function Artwork({ product, variant }: { product: Product; variant: Variant }) {
-  if (product.art === "sheet") {
-    const format = findLaserFormat(variant.laserFormatId ?? "");
-    return format ? <SheetDiagram format={format} /> : null;
-  }
-  if (product.art === "roll" && variant.rollLabelIn) {
-    return (
-      <RollDiagram
-        widthIn={variant.rollLabelIn.widthIn}
-        heightIn={variant.rollLabelIn.heightIn}
-      />
-    );
-  }
-  return (
-    <ProductArt kind={product.art === "software" ? "software" : "printer"} />
-  );
-}
 
 export function ProductPage({
   slug,
@@ -95,7 +72,7 @@ export function ProductPage({
   return (
     <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-4 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8 lg:py-16">
       <div className="bg-muted/30 flex min-h-72 items-center justify-center rounded-2xl border p-8 lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start lg:p-12">
-        <Artwork product={product} variant={variant} />
+        <ProductArtwork product={product} variant={variant} />
       </div>
 
       <div className="space-y-8">

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cartTotals } from "@/lib/cart/ops";
 import { MAX_QUANTITY } from "@/lib/cart/types";
+import { CartLineImage } from "./cart-line-image";
 import { useCart, type CartOpResult } from "./cart-provider";
 
 const mxn = new Intl.NumberFormat("es-MX", {
@@ -58,9 +59,13 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
             <li
               key={item.id}
               data-testid="cart-line"
-              className="flex flex-wrap gap-4 p-4 sm:flex-nowrap"
+              className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
             >
-              <div className="min-w-0 flex-1 space-y-1">
+              <CartLineImage
+                image={description.image}
+                className="size-16 sm:row-span-2 sm:size-20"
+              />
+              <div className="space-y-1">
                 {description.href ? (
                   <Link
                     href={description.href}
@@ -72,63 +77,67 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
                   <p className="font-medium">{description.title}</p>
                 )}
                 <ul className="text-muted-foreground text-sm">
-                  {description.details.map((detail) => (
-                    <li key={detail} className="truncate">
+                  {description.details.map((detail, index) => (
+                    <li key={index} className="break-words">
                       {detail}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Restar uno"
-                  disabled={item.quantity <= 1}
-                  onClick={() =>
-                    void run(setQuantity(item.id, item.quantity - 1))
-                  }
-                >
-                  <MinusIcon />
-                </Button>
-                <span
-                  data-testid="line-quantity"
-                  className="w-10 text-center tabular-nums"
-                >
-                  {item.quantity}
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Sumar uno"
-                  disabled={item.quantity >= MAX_QUANTITY}
-                  onClick={() =>
-                    void run(setQuantity(item.id, item.quantity + 1))
-                  }
-                >
-                  <PlusIcon />
-                </Button>
-              </div>
-              <div className="w-36 text-right">
-                <p className="font-medium tabular-nums">
-                  {lineTotal === null
-                    ? "Precio por confirmar"
-                    : mxn.format(lineTotal)}
-                </p>
-                {unitPrice !== null && item.quantity > 1 ? (
-                  <p className="text-muted-foreground text-xs tabular-nums">
-                    {mxn.format(unitPrice)} c/u
+              {/* Phones: controls and price share a row under the details.
+                  Wider screens: controls under the details, price on the right. */}
+              <div className="col-span-2 flex items-center justify-between gap-4 sm:contents">
+                <div className="flex items-center gap-1 sm:col-start-2 sm:row-start-2">
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="Restar uno"
+                    disabled={item.quantity <= 1}
+                    onClick={() =>
+                      void run(setQuantity(item.id, item.quantity - 1))
+                    }
+                  >
+                    <MinusIcon />
+                  </Button>
+                  <span
+                    data-testid="line-quantity"
+                    className="w-10 text-center tabular-nums"
+                  >
+                    {item.quantity}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="Sumar uno"
+                    disabled={item.quantity >= MAX_QUANTITY}
+                    onClick={() =>
+                      void run(setQuantity(item.id, item.quantity + 1))
+                    }
+                  >
+                    <PlusIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground ml-2"
+                    onClick={() => void run(remove(item.id))}
+                  >
+                    <Trash2Icon />
+                    Quitar
+                  </Button>
+                </div>
+                <div className="text-right sm:col-start-3 sm:row-span-2 sm:row-start-1">
+                  <p className="font-medium tabular-nums">
+                    {lineTotal === null
+                      ? "Precio por confirmar"
+                      : mxn.format(lineTotal)}
                   </p>
-                ) : null}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground mt-1"
-                  onClick={() => void run(remove(item.id))}
-                >
-                  <Trash2Icon />
-                  Quitar
-                </Button>
+                  {unitPrice !== null && item.quantity > 1 ? (
+                    <p className="text-muted-foreground text-xs tabular-nums">
+                      {mxn.format(unitPrice)} c/u
+                    </p>
+                  ) : null}
+                </div>
               </div>
             </li>
           ))}
@@ -141,7 +150,9 @@ export function CartView({ mxnPerUsd }: { mxnPerUsd: number }) {
             data-testid="cart-subtotal"
             className="text-xl font-semibold tabular-nums"
           >
-            {mxn.format(subtotal)}
+            {unpricedCount === lines.length
+              ? "Precio por confirmar"
+              : mxn.format(subtotal)}
           </p>
         </div>
         <p className="text-muted-foreground text-xs">

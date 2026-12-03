@@ -16,9 +16,10 @@ import type {
   ShapeId,
   Unit,
 } from "@/lib/configurator/types";
+import { isDesignPathname } from "@/lib/cart/design-files";
 import { formatLength } from "@/lib/configurator/units";
 import type { DesignFormat } from "@/lib/design-file/types";
-import type { KindModule } from "../types";
+import { MAX_THUMBNAIL_CHARS, type KindModule } from "../types";
 
 /** The uploaded file, stored in the private Blob store under designs/. */
 export interface DesignRef {
@@ -28,12 +29,14 @@ export interface DesignRef {
   sizeBytes: number;
   widthPx?: number;
   heightPx?: number;
+  /** Small data URL of the label as designed; made in the browser on add. */
+  thumbnail?: string;
 }
 
 export type DigitalLabelConfig = LabelConfig & { design: DesignRef };
 
 const designSchema = z.object({
-  pathname: z.string().startsWith("designs/").max(500),
+  pathname: z.string().max(500).refine(isDesignPathname),
   fileName: z.string().min(1).max(255),
   format: z.enum([
     "pdf",
@@ -46,6 +49,11 @@ const designSchema = z.object({
   sizeBytes: z.number().int().positive().max(MAX_FILE_BYTES),
   widthPx: z.number().int().positive().optional(),
   heightPx: z.number().int().positive().optional(),
+  thumbnail: z
+    .string()
+    .regex(/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/)
+    .max(MAX_THUMBNAIL_CHARS)
+    .optional(),
 });
 
 const lengthIn = z.number().min(SIZE_LIMITS_IN.min).max(SIZE_LIMITS_IN.maxLong);
@@ -72,15 +80,24 @@ export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
   }),
   describe(config) {
     const size = `${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`;
+    const { design } = config;
     return {
       title: "Etiquetas digitales personalizadas",
+      image: design.thumbnail
+        ? { kind: "thumbnail", src: design.thumbnail }
+        : {
+            kind: "label-shape",
+            shape: config.shape,
+            widthIn: config.widthIn,
+            heightIn: config.heightIn,
+            badge: design.format.toUpperCase(),
+          },
       details: [
         `${findChoice(MATERIALS, config.material).label} · ${findChoice(LAMINATES, config.laminate).label}`,
         `${findChoice(SHAPES, config.shape).label} · ${size}`,
         `${count(config.labels)} etiquetas`,
         `Archivo: ${config.design.fileName}`,
       ],
-      href: "/etiquetas-digitales",
     };
   },
   price(config, ctx) {

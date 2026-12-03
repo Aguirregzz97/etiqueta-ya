@@ -3,11 +3,15 @@
 // stores what the customer chose, never a price: prices are computed from
 // `config` whenever the cart is shown.
 import type { z } from "zod";
+import type { ProductSlug } from "@/lib/catalog/products";
+import type { ShapeId } from "@/lib/configurator/types";
 
 export const ITEM_KINDS = ["catalog", "digital-label"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const MAX_LINES = 50;
+/** Longest allowed cart-line thumbnail data URL, to keep the guest cart small. */
+export const MAX_THUMBNAIL_CHARS = 20_000;
 export const MAX_QUANTITY = 999;
 
 export interface CartItem<C = unknown> {
@@ -29,7 +33,20 @@ export interface PriceContext {
   mxnPerUsd: number;
 }
 
+/** What to draw beside a cart line. */
+export type LineImage =
+  | { kind: "thumbnail"; src: string }
+  | {
+      kind: "label-shape";
+      shape: ShapeId;
+      widthIn: number;
+      heightIn: number;
+      badge: string;
+    }
+  | { kind: "catalog"; slug: ProductSlug; variantId: string };
+
 export interface LineDescription {
+  image: LineImage;
   title: string;
   details: string[];
   /** Where the customer can see or change the product. */

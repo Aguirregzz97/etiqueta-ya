@@ -39,6 +39,7 @@ import {
   subscribeGuestCart,
   writeGuestCart,
 } from "@/lib/cart/storage";
+import { parseNewItem } from "@/lib/cart/kinds";
 import { MAX_LINES, type CartItem, type NewCartItem } from "@/lib/cart/types";
 
 export type CartOpResult = { ok: true } | { ok: false; message: string };
@@ -55,11 +56,16 @@ interface CartContextValue {
   remove(id: string): Promise<CartOpResult>;
 }
 
-export const CART_MESSAGES: Record<CartError | "loading", string> = {
+export const CART_MESSAGES: Record<
+  CartError | "loading" | "storageFull",
+  string
+> = {
   full: `Tu carrito ya tiene ${MAX_LINES} productos. Quita alguno para agregar más.`,
   invalid: "No pudimos agregar este producto.",
   unauthorized: "Tu sesión terminó. Vuelve a iniciar sesión.",
   server: "No pudimos actualizar tu carrito. Intenta de nuevo.",
+  storageFull:
+    "Tu carrito ocupa demasiado espacio en este navegador. Inicia sesión para guardarlo en tu cuenta o quita algún producto.",
   loading: "Estamos cargando tu carrito. Intenta de nuevo en un momento.",
 };
 
@@ -141,11 +147,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // Read inside the job: a repeated effect run (StrictMode) finds the guest
       // cart already cleared and only loads the account cart.
       const local = parseStoredCart(readGuestCartRaw());
+      // Clear before merging so a second tab (or a lost response after the
+      // server committed) can't merge the same items twice.
+      if (local.length > 0) clearGuestCart();
       const result = await call(() =>
         local.length > 0 ? mergeGuestCart(local) : getCart(),
       );
-      // Clear even if this effect was cancelled: the server already has them.
-      if (result.ok && local.length > 0) clearGuestCart();
+      // Definite failure: put the guest cart back (unless one was written
+      // meanwhile) so the merge retries on the next load.
+      if (!result.ok && local.length > 0 && readGuestCartRaw() === null) {
+        writeGuestCart(local);
+      }
       if (cancelled) return;
       confirmedRef.current = result.ok ? result.items : [];
       commitAccount(
@@ -232,24 +244,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     async (input: NewCartItem): Promise<CartOpResult> => {
       if (!ready) return { ok: false, message: CART_MESSAGES.loading };
       if (mode === "guest") {
-        const result = addLine(
-          parseStoredCart(readGuestCartRaw()),
-          input,
-          make,
-        );
+        const item = parseNewItem(input);
+        if (!item) return { ok: false, message: CART_MESSAGES.invalid };
+        const result = addLine(parseStoredCart(readGuestCartRaw()), item, make);
         if (!result.ok)
           return { ok: false, message: CART_MESSAGES[result.error] };
-        writeGuestCart(result.items);
+        if (!writeGuestCart(result.items))
+          return { ok: false, message: CART_MESSAGES.storageFull };
         return { ok: true };
       }
       const check = addLine(accountRef.current?.items ?? [], input, make);
       if (!check.ok) return { ok: false, message: CART_MESSAGES[check.error] };
+      const current = accountRef.current?.items ?? [];
+      // Only a newly created line gets its client id sent to the server.
+      const newLineId = current.some((item) => item.id === check.lineId)
+        ? undefined
+        : check.lineId;
       return runAccount(
         (items) => {
-          const r = addLine(items, input, make);
+          const r = addLine(items, input, {
+            ...make,
+            id: () => newLineId ?? make.id(),
+          });
           return r.ok ? r.items : items;
         },
-        () => addCartItem(input),
+        () => addCartItem(input, newLineId),
       );
     },
     [ready, mode, runAccount],
@@ -259,10 +278,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     async (id: string, quantity: number): Promise<CartOpResult> => {
       if (!ready) return { ok: false, message: CART_MESSAGES.loading };
       if (mode === "guest") {
-        writeGuestCart(
+        const saved = writeGuestCart(
           setLineQuantity(parseStoredCart(readGuestCartRaw()), id, quantity),
         );
-        return { ok: true };
+        return saved
+          ? { ok: true }
+          : { ok: false, message: CART_MESSAGES.storageFull };
       }
       return runAccount(
         (items) => setLineQuantity(items, id, quantity),
@@ -276,8 +297,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     async (id: string): Promise<CartOpResult> => {
       if (!ready) return { ok: false, message: CART_MESSAGES.loading };
       if (mode === "guest") {
-        writeGuestCart(removeLine(parseStoredCart(readGuestCartRaw()), id));
-        return { ok: true };
+        const saved = writeGuestCart(
+          removeLine(parseStoredCart(readGuestCartRaw()), id),
+        );
+        return saved
+          ? { ok: true }
+          : { ok: false, message: CART_MESSAGES.storageFull };
       }
       return runAccount(
         (items) => removeLine(items, id),
