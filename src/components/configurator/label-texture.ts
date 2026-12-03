@@ -84,6 +84,7 @@ export async function renderLabelTexture(
 /** The sample label's gradient, in the site's current brand colours. */
 function addBrandStops(gradient: CanvasGradient) {
   const css = getComputedStyle(document.documentElement);
+  // Fallback hexes mirror the email palette in src/lib/orders/email-parts.ts.
   const stops: [number, string, string][] = [
     [0, css.getPropertyValue("--brand").trim(), "#2955d3"],
     [1, css.getPropertyValue("--brand-2").trim(), "#2ebbe8"],

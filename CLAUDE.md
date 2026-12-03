@@ -56,7 +56,7 @@ cart, design-file storage and Stripe checkout now exist.
 - **React 19**
 - **TypeScript 6**, pinned below 7 on purpose — see [Version constraints](#version-constraints)
 - **Tailwind CSS 4** (CSS-first config, no `tailwind.config.ts`; theme tokens live in `src/app/globals.css`)
-  The site uses the "D · Confianza" palette (blue) defined in `src/app/globals.css`; the emails mirror it as hex in `src/lib/orders/email-parts.ts`.
+- The site uses the "D · Confianza" palette (blue) defined in `src/app/globals.css`; the emails mirror it as hex in `src/lib/orders/email-parts.ts`.
 - **shadcn/ui**, style `base-nova`, built on **`@base-ui/react`** primitives (not Radix)
 - **next-themes** for dark mode
 - **pnpm** as the package manager (version pinned via `packageManager` in `package.json`)

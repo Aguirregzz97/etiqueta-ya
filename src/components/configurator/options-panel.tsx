@@ -41,7 +41,7 @@ function glow(el: HTMLElement): () => void {
   const brand =
     getComputedStyle(document.documentElement)
       .getPropertyValue("--brand")
-      .trim() || "#ff7a45";
+      .trim() || "#2955d3";
   const animation = el.animate(
     [
       { boxShadow: `0 0 0 0 color-mix(in oklch, ${brand} 45%, transparent)` },
