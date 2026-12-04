@@ -38,7 +38,9 @@ test("the hero explains the two kinds of label", async ({ page }) => {
   await expect(
     main.getByRole("heading", { level: 2, name: "Etiqueta digital" }),
   ).toBeVisible();
-  await expect(main.getByText("Más económica", { exact: true })).toBeVisible();
+  await expect(
+    main.getByText("La más económica", { exact: true }),
+  ).toBeVisible();
   await main.getByRole("link", { name: "Crear etiqueta digital" }).click();
   await expect(page).toHaveURL(/\/etiquetas-digitales$/);
   await page.goto("/");

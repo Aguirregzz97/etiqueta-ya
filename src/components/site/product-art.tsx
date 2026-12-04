@@ -48,49 +48,126 @@ export function ProductArt({
     );
   }
   if (kind === "printer") {
+    // A desktop thermal label printer: domed clamshell lid with the label
+    // roll showing through its window, labels feeding out the front.
     return (
       <svg
         viewBox="0 0 240 200"
         role="img"
-        aria-label="Impresora térmica compacta"
+        aria-label="Impresora térmica de etiquetas"
         className={cn("h-auto w-full max-w-xs", className)}
       >
+        {/* Base */}
         <rect
-          x={30}
-          y={60}
-          width={180}
-          height={110}
-          rx={18}
+          x={36}
+          y={104}
+          width={168}
+          height={62}
+          rx={14}
           className="fill-card stroke-border"
           strokeWidth={2}
         />
-        <rect
-          x={60}
-          y={40}
-          width={120}
-          height={30}
-          rx={8}
-          className="fill-muted stroke-border"
+        {[60, 180].map((x) => (
+          <rect
+            key={x}
+            x={x - 10}
+            y={164}
+            width={20}
+            height={6}
+            rx={3}
+            className="fill-foreground/30"
+          />
+        ))}
+        {/* Clamshell lid */}
+        <path
+          d="M36 112 V84 Q36 34 120 34 Q204 34 204 84 V112 Z"
+          className="fill-card stroke-border"
           strokeWidth={2}
         />
-        <rect
-          x={70}
-          y={150}
-          width={100}
-          height={8}
-          rx={4}
-          className="fill-foreground/70"
+        <line
+          x1={36}
+          y1={112}
+          x2={204}
+          y2={112}
+          className="stroke-border"
+          strokeWidth={2}
         />
+        {/* Window with the label roll inside */}
         <rect
           x={78}
-          y={156}
+          y={50}
           width={84}
-          height={40}
-          rx={4}
-          className="settle fill-brand/15 stroke-brand"
+          height={50}
+          rx={12}
+          className="fill-brand/10 stroke-brand/40"
+          strokeWidth={1.5}
+        />
+        <circle
+          cx={120}
+          cy={75}
+          r={19}
+          className="fill-card stroke-brand/60"
           strokeWidth={2}
         />
-        <circle cx={185} cy={85} r={6} className="fill-brand" />
+        <circle cx={120} cy={75} r={7} className="fill-brand/30" />
+        {/* Status light and feed button */}
+        <circle cx={182} cy={128} r={5} className="fill-brand" />
+        <rect
+          x={172}
+          y={142}
+          width={20}
+          height={8}
+          rx={4}
+          className="fill-muted stroke-border"
+          strokeWidth={1.5}
+        />
+        {/* The label coming out from under the front slot's lip */}
+        <g className="settle">
+          <rect
+            x={86}
+            y={125}
+            width={68}
+            height={43}
+            rx={3}
+            className="fill-muted stroke-border"
+            strokeWidth={1.5}
+          />
+          <rect
+            x={92}
+            y={130}
+            width={56}
+            height={34}
+            rx={5}
+            className="fill-card stroke-brand"
+            strokeWidth={2}
+          />
+          {[0, 4, 7, 12, 15, 20, 24, 27, 32, 36].map((x, i) => (
+            <rect
+              key={x}
+              x={100 + x}
+              y={135}
+              width={i % 3 === 0 ? 3 : 1.5}
+              height={17}
+              className="fill-foreground/80"
+            />
+          ))}
+          <rect
+            x={100}
+            y={156}
+            width={24}
+            height={3}
+            rx={1.5}
+            className="fill-muted-foreground/40"
+          />
+        </g>
+        <rect
+          x={78}
+          y={122}
+          width={84}
+          height={6}
+          rx={3}
+          className="fill-foreground/70"
+        />
       </svg>
     );
   }

@@ -82,8 +82,10 @@ const TRUST = [
 ];
 
 const eyebrow = "text-brand-ink text-sm font-semibold tracking-wide uppercase";
-const soonTag =
-  "bg-muted text-muted-foreground inline-flex rounded-full px-2.5 py-1 text-xs font-semibold";
+const productCard =
+  "bg-card ring-brand/30 flex flex-col gap-5 rounded-3xl border p-6 shadow-lg ring-1 shadow-[color-mix(in_oklch,var(--brand)_18%,transparent)] sm:p-8";
+const productTag =
+  "bg-brand/10 text-brand-ink inline-flex rounded-full px-2.5 py-1 text-xs font-semibold";
 
 export const dynamic = "force-dynamic";
 
@@ -111,14 +113,12 @@ export default async function Home() {
         </div>
 
         <div className="rise-in grid gap-6 md:grid-cols-2" style={stagger(3)}>
-          <article className="bg-card ring-brand/30 flex flex-col gap-5 rounded-3xl border p-6 shadow-lg ring-1 shadow-[color-mix(in_oklch,var(--brand)_18%,transparent)] sm:p-8">
+          <article className={productCard}>
             <div className="bg-brand/5 flex h-40 items-center justify-center rounded-2xl">
               <HeroArt className="max-w-56" gradientId="home-digital" />
             </div>
             <div className="flex-1 space-y-3">
-              <span className="bg-brand/10 text-brand-ink inline-flex rounded-full px-2.5 py-1 text-xs font-semibold">
-                La más resistente
-              </span>
+              <span className={productTag}>La más resistente</span>
               <h2 className="text-2xl font-semibold tracking-tight">
                 Etiqueta digital
               </h2>
@@ -140,15 +140,15 @@ export default async function Home() {
             </Link>
           </article>
 
-          <article className="bg-card flex flex-col gap-5 rounded-3xl border p-6 sm:p-8">
-            <div className="bg-muted/50 flex h-40 items-center justify-center rounded-2xl">
+          <article className={productCard}>
+            <div className="bg-brand/5 flex h-40 items-center justify-center rounded-2xl">
               <SheetDiagram
                 format={findLaserFormat("30")!}
                 className="max-h-32 max-w-24"
               />
             </div>
             <div className="flex-1 space-y-3">
-              <span className={soonTag}>Más económica</span>
+              <span className={productTag}>La más económica</span>
               <h2 className="text-2xl font-semibold tracking-tight">
                 Etiqueta láser
               </h2>
@@ -163,12 +163,10 @@ export default async function Home() {
             </div>
             <Link
               href="/etiquetas-laser"
-              className={cn(
-                buttonVariants({ size: "lg", variant: "outline" }),
-                "h-11 text-base",
-              )}
+              className={cn(buttonVariants({ size: "lg" }), "h-11 text-base")}
             >
               Crear etiqueta láser
+              <ArrowRightIcon data-icon="inline-end" />
             </Link>
           </article>
         </div>
