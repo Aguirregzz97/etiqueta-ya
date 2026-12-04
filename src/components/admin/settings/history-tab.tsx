@@ -16,11 +16,13 @@ const when = new Intl.DateTimeFormat("es-MX", {
 
 export function HistoryTab({
   history,
+  limit,
   current,
   canEdit,
   onRestore,
 }: {
   history: SettingsVersion[];
+  limit: number;
   current: number | null;
   canEdit: boolean;
   onRestore: (id: number) => void;
@@ -35,7 +37,7 @@ export function HistoryTab({
   }
   return (
     <ol className="bg-card divide-y rounded-2xl border shadow-xs">
-      {history.map((v, i) => {
+      {history.slice(0, limit).map((v, i) => {
         const previous = history[i + 1]?.settings ?? DEFAULT_SETTINGS;
         const changes = diffSettings(previous, v.settings);
         return (

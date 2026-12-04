@@ -138,7 +138,7 @@ const laser = z
           path: [
             "formats",
             f.id,
-            l.gapXIn !== d.gapXIn ? "gapXIn" : "marginLeftIn",
+            f.cols > 1 && l.gapXIn !== d.gapXIn ? "gapXIn" : "marginLeftIn",
           ],
         });
       }
@@ -149,7 +149,7 @@ const laser = z
           path: [
             "formats",
             f.id,
-            l.gapYIn !== d.gapYIn ? "gapYIn" : "marginTopIn",
+            f.rows > 1 && l.gapYIn !== d.gapYIn ? "gapYIn" : "marginTopIn",
           ],
         });
       }

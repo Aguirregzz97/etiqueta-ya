@@ -82,12 +82,6 @@ export async function cleanup(ids: { userIds: string[]; orderIds: string[] }) {
   for (const id of ids.userIds) await db`delete from "user" where id = ${id}`;
 }
 
-/** Deletes settings versions created by a test, newest first. */
-export async function deleteSettingsVersions(ids: number[]) {
-  if (ids.length === 0) return;
-  await sql()`delete from settings_version where id = any(${ids})`;
-}
-
 /** Highest settings version id, or 0 when there are none. */
 export async function maxSettingsVersionId(): Promise<number> {
   const rows =

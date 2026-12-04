@@ -5,18 +5,28 @@ import { getDb } from "@/lib/db";
 import { settingsVersion, user } from "@/lib/db/schema";
 import { DEFAULT_SETTINGS, parseStoredSettings, type Settings } from "./schema";
 
+async function readSettings(): Promise<{
+  version: number | null;
+  settings: Settings;
+}> {
+  const [row] = await getDb()
+    .select({ id: settingsVersion.id, data: settingsVersion.data })
+    .from(settingsVersion)
+    .orderBy(desc(settingsVersion.id))
+    .limit(1);
+  return row
+    ? { version: row.id, settings: parseStoredSettings(row.data) }
+    : { version: null, settings: DEFAULT_SETTINGS };
+}
+
+/** Strict read for money paths (checkout): throws instead of using defaults. */
+export const getSettingsStrict = cache(readSettings);
+
 /** The settings in use: the newest version, or the defaults. Once per request. */
 export const getSettings = cache(
   async (): Promise<{ version: number | null; settings: Settings }> => {
     try {
-      const [row] = await getDb()
-        .select({ id: settingsVersion.id, data: settingsVersion.data })
-        .from(settingsVersion)
-        .orderBy(desc(settingsVersion.id))
-        .limit(1);
-      return row
-        ? { version: row.id, settings: parseStoredSettings(row.data) }
-        : { version: null, settings: DEFAULT_SETTINGS };
+      return await getSettingsStrict();
     } catch (error) {
       // Pages must still render (e.g. builds without DATABASE_URL).
       console.error("settings: could not read, using defaults:", error);

@@ -7,11 +7,13 @@ import { getSettings, listSettingsVersions } from "@/lib/settings/server";
 
 export const metadata: Metadata = { title: "Ajustes · Panel · EtiquetaYa" };
 
+const HISTORY_LIMIT = 50;
+
 export default async function AjustesPage() {
   const [staff, current, history, fx] = await Promise.all([
     getStaff(), // the admin layout already 404s non-staff
     getSettings(),
-    listSettingsVersions(),
+    listSettingsVersions(HISTORY_LIMIT + 1),
     getUsdMxnRate(),
   ]);
   return (
@@ -35,6 +37,7 @@ export default async function AjustesPage() {
         settings={current.settings}
         version={current.version}
         history={history}
+        historyLimit={HISTORY_LIMIT}
         canEdit={isOwner(staff)}
         mxnPerUsd={fx.mxnPerUsd}
       />

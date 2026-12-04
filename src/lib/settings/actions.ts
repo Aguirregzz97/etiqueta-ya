@@ -1,8 +1,12 @@
 "use server";
 
+import { z } from "zod";
 import { getStaff, isOwner } from "@/lib/admin/staff";
 import { validateSettings } from "./schema";
 import { getSettingsVersion, insertSettingsVersion } from "./server";
+
+const baseVersionSchema = z.number().int().positive().nullable();
+const versionIdSchema = z.number().int().positive();
 
 export type SaveSettingsResult =
   | { ok: true; version: number }
@@ -18,6 +22,9 @@ export async function saveSettings(
 ): Promise<SaveSettingsResult> {
   const staff = await getStaff();
   if (!staff || !isOwner(staff)) return { ok: false, error: "forbidden" };
+  if (!baseVersionSchema.safeParse(baseVersion).success) {
+    return { ok: false, error: "invalid" };
+  }
   const valid = validateSettings(input);
   if (!valid.ok) return { ok: false, error: "invalid", errors: valid.errors };
   try {
@@ -39,6 +46,12 @@ export async function restoreSettings(
 ): Promise<SaveSettingsResult> {
   const staff = await getStaff();
   if (!staff || !isOwner(staff)) return { ok: false, error: "forbidden" };
+  if (
+    !versionIdSchema.safeParse(versionId).success ||
+    !baseVersionSchema.safeParse(baseVersion).success
+  ) {
+    return { ok: false, error: "invalid" };
+  }
   try {
     const target = await getSettingsVersion(versionId);
     if (!target) return { ok: false, error: "invalid" };

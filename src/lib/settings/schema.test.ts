@@ -82,6 +82,18 @@ describe("validateSettings", () => {
       "Las etiquetas se salen de la hoja a lo alto.",
     );
   });
+  it("blames the margin, not an irrelevant gap, on a 1x1 format", () => {
+    const s = clone(DEFAULT_SETTINGS);
+    s.laser.formats["1"].gapXIn = 1;
+    s.laser.formats["1"].marginLeftIn = 8;
+    const r = validateSettings(s);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors["laser.formats.1.marginLeftIn"]).toBe(
+      "Las etiquetas se salen de la hoja a lo ancho.",
+    );
+    expect(r.errors["laser.formats.1.gapXIn"]).toBeUndefined();
+  });
   it("strips unknown fields", () => {
     const r = validateSettings({ ...DEFAULT_SETTINGS, extra: 1 });
     expect(r.ok && "extra" in r.settings).toBe(false);

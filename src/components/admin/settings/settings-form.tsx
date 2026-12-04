@@ -36,12 +36,15 @@ export function SettingsForm({
   settings,
   version,
   history,
+  historyLimit,
   canEdit,
   mxnPerUsd,
 }: {
   settings: Settings;
   version: number | null;
+  /** Newest first; may hold one extra row beyond `historyLimit` (only the predecessor for the last shown row). */
   history: SettingsVersion[];
+  historyLimit: number;
   canEdit: boolean;
   mxnPerUsd: number;
 }) {
@@ -74,7 +77,27 @@ export function SettingsForm({
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    // In-page link clicks (client-side navigation) don't fire beforeunload.
+    const guardLinks = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (!(a instanceof HTMLAnchorElement)) return;
+      if (a.target && a.target !== "_self") return;
+      if (a.origin !== window.location.origin || a.hasAttribute("download")) {
+        return;
+      }
+      if (!window.confirm("Tienes cambios sin guardar. ¿Salir sin guardar?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", guardLinks, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", guardLinks, true);
+    };
   }, [dirty]);
 
   const run = (action: () => Promise<SaveSettingsResult>, okText: string) => {
@@ -171,6 +194,7 @@ export function SettingsForm({
         <TabsContent value="historial" className="pt-4">
           <HistoryTab
             history={history}
+            limit={historyLimit}
             current={version}
             canEdit={canEdit && !pending}
             onRestore={(id) =>

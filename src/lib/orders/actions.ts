@@ -14,7 +14,7 @@ import {
   usableDesignFileIds,
 } from "@/lib/design-files/server";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
-import { getSettings } from "@/lib/settings/server";
+import { getSettingsStrict } from "@/lib/settings/server";
 import { getStripe, requestOrigin } from "@/lib/stripe/server";
 import {
   buildOrderLines,
@@ -71,7 +71,7 @@ export async function startCheckout(
     const [usable, fx, { settings }] = await Promise.all([
       usableDesignFileIds(designIds, who),
       getUsdMxnRate(),
-      getSettings(),
+      getSettingsStrict(),
     ]);
     const { lines, problems } = buildOrderLines(
       items,
