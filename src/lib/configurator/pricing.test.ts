@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import { LAMINATES, MATERIALS } from "./options";
 import { cutCostUsd, quoteOrder, sheetCost, sheetPriceUsd } from "./pricing";
 import type { LabelConfig } from "./types";
+
+const rates = DEFAULT_SETTINGS.digital;
 
 const defaults = {
   material: "satin-gloss",
@@ -21,7 +24,7 @@ describe("workbook formulas", () => {
   });
 
   it("matches the sheet sale price (Cotizador Planillas B22)", () => {
-    const price = sheetPriceUsd("satin-gloss", "gloss", perimeter, 8);
+    const price = sheetPriceUsd("satin-gloss", "gloss", perimeter, 8, rates);
     expect(price).toBeCloseTo(0.88501730167676407 / 0.58, 12);
     expect(price).toBeCloseTo(1.5259, 4);
   });
@@ -32,7 +35,7 @@ describe("sheetCost", () => {
   // 7 per sheet, rectangle cut. Workbook H2 = 0.90574045642003886.
   const w = 16.7 / 2.54;
   const h = 7.9 / 2.54;
-  const cost = sheetCost("satin-gloss", "matte", 2 * (w + h), 7);
+  const cost = sheetCost("satin-gloss", "matte", 2 * (w + h), 7, rates);
 
   it("matches the workbook cost and sale price for a real quote", () => {
     expect(cost.materialUsd).toBe(0.79349056000191021);
@@ -51,7 +54,7 @@ describe("sheetCost", () => {
       15,
     );
     expect(cost.priceUsd).toBe(
-      sheetPriceUsd("satin-gloss", "matte", 2 * (w + h), 7),
+      sheetPriceUsd("satin-gloss", "matte", 2 * (w + h), 7, rates),
     );
   });
 });
@@ -148,4 +151,23 @@ describe("quoteOrder", () => {
       }
     }
   });
+});
+
+it("defaults to today's settings and follows a new utilidad", () => {
+  const config = {
+    material: "bopp-white",
+    laminate: "matte",
+    shape: "rectangle",
+    widthIn: 3,
+    heightIn: 2,
+    labels: 1000,
+  } as const;
+  const today = quoteOrder(config, 20);
+  expect(quoteOrder(config, 20, DEFAULT_SETTINGS.digital)).toEqual(today);
+  const more = quoteOrder(config, 20, {
+    ...DEFAULT_SETTINGS.digital,
+    utilidad: 0.5,
+  });
+  // price ∝ 1 / (1 − utilidad − comisión): 0.58 / 0.42
+  expect(more.sheetPriceUsd / today.sheetPriceUsd).toBeCloseTo(0.58 / 0.42, 9);
 });

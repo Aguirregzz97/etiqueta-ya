@@ -34,9 +34,7 @@ export const CUT = {
   waste: 0.1,
 } as const;
 
-/** Workbook "Cotizador Planillas" B8 (Utilidad CT) and B9 (Comision Agente). */
-export const MARGIN = 0.34;
-export const AGENT_COMMISSION = 0.08;
+// Utilidad and comisión live in the admin settings (src/lib/settings).
 
 /** Workbook note "Pedido Minimo: 40 Planillas". */
 export const MIN_SHEETS = 40;

@@ -1,7 +1,9 @@
 // Laser label prices from the owner's 2026 lists (USD per 1,000 labels,
 // before IVA): blank sheets and printed labels in black and white or color.
+// Utilidad and comisión come from the laser settings.
 import { FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
 import { listPriceMxn, round2, saleUsd } from "@/lib/pricing/list-price";
+import { DEFAULT_SETTINGS, type ProfitRates } from "@/lib/settings/schema";
 import { findLaserFormat, type LaserFormatId } from "./formats";
 
 export type LaserPrint = "bw" | "color";
@@ -70,6 +72,7 @@ export interface LaserQuote {
 export function quoteLaserLabels(
   input: { formatId: LaserFormatId; print: LaserPrint; labels: number },
   mxnPerUsd: number,
+  laser: ProfitRates = DEFAULT_SETTINGS.laser,
 ): LaserQuote {
   const { perSheet } = format(input.formatId);
   const minimumSheets = minPrintedSheets(input.formatId);
@@ -80,7 +83,7 @@ export function quoteLaserLabels(
   const labelsDelivered = sheets * perSheet;
   const sheetUsd = sheetListUsd(input.formatId, input.print);
   const rate = mxnPerUsd * (1 + FX_BUFFER);
-  const subtotal = round2(saleUsd(sheetUsd) * sheets * rate);
+  const subtotal = round2(saleUsd(sheetUsd, laser) * sheets * rate);
   const iva = round2(subtotal * IVA_RATE);
   const total = round2(subtotal + iva);
   return {
@@ -95,6 +98,6 @@ export function quoteLaserLabels(
     total,
     // Not rounded: small labels cost fractions of a centavo-level price.
     unitPrice: total / labelsDelivered,
-    sheetPriceMxn: listPriceMxn(sheetUsd, mxnPerUsd),
+    sheetPriceMxn: listPriceMxn(sheetUsd, mxnPerUsd, laser),
   };
 }

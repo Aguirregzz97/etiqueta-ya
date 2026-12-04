@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { LABEL_GAP_IN, PRINTABLE_IN, layoutSheet } from "./sheet-layout";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
+import {
+  DEFAULT_SHEET_SPEC,
+  LABEL_GAP_IN,
+  PRINTABLE_IN,
+  digitalSheetSpec,
+  layoutSheet,
+} from "./sheet-layout";
 
 describe("layoutSheet", () => {
   it.each([
@@ -105,5 +112,31 @@ describe("layoutSheet", () => {
         }
       }
     }
+  });
+});
+
+describe("sheet spec from settings", () => {
+  it("the default settings give exactly the workbook's sheet", () => {
+    expect(digitalSheetSpec(DEFAULT_SETTINGS.digital)).toEqual(
+      DEFAULT_SHEET_SPEC,
+    );
+    expect(DEFAULT_SHEET_SPEC).toEqual({
+      printable: PRINTABLE_IN,
+      gapIn: LABEL_GAP_IN,
+    });
+  });
+
+  it("bigger margins or gaps fit fewer labels", () => {
+    const base = layoutSheet(2, 2).perSheet;
+    const wide = digitalSheetSpec({
+      ...DEFAULT_SETTINGS.digital,
+      sheetMarginXIn: 1.5,
+    });
+    const gap = digitalSheetSpec({
+      ...DEFAULT_SETTINGS.digital,
+      labelGapMm: 10,
+    });
+    expect(layoutSheet(2, 2, wide).perSheet).toBeLessThan(base);
+    expect(layoutSheet(2, 2, gap).perSheet).toBeLessThan(base);
   });
 });

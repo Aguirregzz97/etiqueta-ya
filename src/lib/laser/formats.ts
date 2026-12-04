@@ -1,6 +1,8 @@
 // US Letter laser label sheets. The single source of truth for label sizes,
 // used by /hojas-laser, /etiquetas-laser and the laser configurator.
 
+import type { LaserSettings } from "@/lib/settings/schema";
+
 export type LaserFormatId = "1" | "2" | "30" | "50" | "80";
 
 export interface LaserFormat {
@@ -191,4 +193,11 @@ export function prettyInches(value: number): string {
 /** A label size for display, e.g. "8½ × 11″". */
 export function formatSize(widthIn: number, heightIn: number): string {
   return `${prettyInches(widthIn)} × ${prettyInches(heightIn)}″`;
+}
+
+/** The formats with the sheet layout saved in the admin settings. */
+export function laserFormats(
+  laser: Pick<LaserSettings, "formats">,
+): readonly LaserFormat[] {
+  return LASER_FORMATS.map((f) => ({ ...f, ...laser.formats[f.id] }));
 }

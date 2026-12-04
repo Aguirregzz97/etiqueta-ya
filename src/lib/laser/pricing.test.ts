@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import { LASER_FORMATS } from "./formats";
 import {
   BLANK_PACK_SHEETS,
@@ -84,4 +85,15 @@ describe("quoteLaserLabels", () => {
     expect(color.total).toBeGreaterThan(bw.total);
     expect(bw.sheetPriceMxn).toBeGreaterThan(8);
   });
+});
+
+it("adds laser utilidad on top of the commission", () => {
+  const input = { formatId: "50", print: "color", labels: 1000 } as const;
+  const today = quoteLaserLabels(input, 20);
+  expect(quoteLaserLabels(input, 20, DEFAULT_SETTINGS.laser)).toEqual(today);
+  const withProfit = quoteLaserLabels(input, 20, {
+    utilidad: 0.1,
+    comision: 0.08,
+  });
+  expect(withProfit.subtotal / today.subtotal).toBeCloseTo(0.92 / 0.82, 3);
 });

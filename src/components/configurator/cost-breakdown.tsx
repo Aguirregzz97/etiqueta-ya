@@ -2,13 +2,8 @@
 
 import { perimeterIn } from "@/lib/configurator/perimeter";
 import { sheetCost, type Quote } from "@/lib/configurator/pricing";
-import {
-  AGENT_COMMISSION,
-  CUT,
-  FX_BUFFER,
-  IVA_RATE,
-  MARGIN,
-} from "@/lib/configurator/pricing-config";
+import { CUT, FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
+import { DEFAULT_SETTINGS, type DigitalSettings } from "@/lib/settings/schema";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { ExchangeRate } from "@/lib/fx/banxico";
 import { cn } from "@/lib/utils";
@@ -25,6 +20,7 @@ interface CostBreakdownProps {
   config: LabelConfig;
   quote: Quote;
   fx: ExchangeRate;
+  digital?: DigitalSettings;
   className?: string;
 }
 
@@ -37,6 +33,7 @@ export function CostBreakdown({
   config,
   quote,
   fx,
+  digital = DEFAULT_SETTINGS.digital,
   className,
 }: CostBreakdownProps) {
   const frame = cn(
@@ -59,7 +56,13 @@ export function CostBreakdown({
 
   const { layout, sheets, perSheet } = quote;
   const perimeter = perimeterIn(config.shape, config.widthIn, config.heightIn);
-  const c = sheetCost(config.material, config.laminate, perimeter, perSheet);
+  const c = sheetCost(
+    config.material,
+    config.laminate,
+    perimeter,
+    perSheet,
+    digital,
+  );
   const rate = fx.mxnPerUsd * (1 + FX_BUFFER);
   const order = (perSheetUsd: number) => mxn(perSheetUsd * sheets * rate);
 
@@ -95,8 +98,8 @@ export function CostBreakdown({
     },
     { label: `Corte: merma ${pct(CUT.waste)}`, usd: c.cut.wasteUsd },
     { label: "Costo", usd: c.costUsd, total: true },
-    { label: `Utilidad CT ${pct(MARGIN)}`, usd: c.marginUsd },
-    { label: `Comisión agente ${pct(AGENT_COMMISSION)}`, usd: c.commissionUsd },
+    { label: `Utilidad CT ${pct(digital.utilidad)}`, usd: c.marginUsd },
+    { label: `Comisión agente ${pct(digital.comision)}`, usd: c.commissionUsd },
     { label: "Precio de venta", usd: c.priceUsd, total: true },
   ];
 

@@ -1,5 +1,6 @@
 // src/lib/laser/formats.test.ts
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import {
   LASER_FORMATS,
   LASER_FORMAT_IDS,
@@ -9,6 +10,7 @@ import {
   formatSize,
   prettyInches,
   labelRects,
+  laserFormats,
 } from "./formats";
 
 const EPS = 1e-9;
@@ -131,4 +133,19 @@ describe("corner radius", () => {
       }
     }
   });
+});
+
+it("applies saved layouts and keeps the defaults unchanged", () => {
+  expect(laserFormats(DEFAULT_SETTINGS.laser)).toEqual(LASER_FORMATS);
+  const formats = structuredClone(DEFAULT_SETTINGS.laser.formats);
+  formats["30"] = {
+    marginTopIn: 0.4,
+    marginLeftIn: 0.2,
+    gapXIn: 0.1,
+    gapYIn: 0.05,
+  };
+  const f30 = laserFormats({ formats }).find((f) => f.id === "30")!;
+  expect(labelRects(f30)[1]).toMatchObject({ x: 0.2 + 2.625 + 0.1, y: 0.4 });
+  // Row offsets are summed in floating point, so compare with a tolerance.
+  expect(labelRects(f30)[3].y).toBeCloseTo(0.4 + 1 + 0.05, 12);
 });

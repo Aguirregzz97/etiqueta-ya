@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findLaserFormat } from "@/lib/laser/formats";
 import { blankPackListUsd } from "@/lib/laser/pricing";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import { listPriceMxn } from "@/lib/pricing/list-price";
 import {
   PRODUCTS,
@@ -89,7 +90,9 @@ describe("PRODUCTS", () => {
 
   it("prices USD variants at the live rate, fixed MXN variants as is", () => {
     const pack = findVariant(getProduct("hojas-laser"), "1");
-    expect(variantPriceMxn(pack, 20)).toBe(listPriceMxn(pack.priceUsd!, 20));
+    expect(variantPriceMxn(pack, 20)).toBe(
+      listPriceMxn(pack.priceUsd!, 20, DEFAULT_SETTINGS.tienda),
+    );
     const printer = findVariant(getProduct("impresoras"), "compacta");
     expect(variantPriceMxn(printer, 20)).toBeNull();
     expect(fromPrice(getProduct("hojas-laser"), 20)).toBe(
@@ -132,4 +135,14 @@ describe("price helpers", () => {
     expect(formatPrice(1234)).toBe("$1,234.00");
     expect(formatPrice(null)).toBe("Precio por confirmar");
   });
+});
+
+it("prices Tienda variants with the Tienda settings", () => {
+  const v = PRODUCTS[0].variants[0];
+  expect(variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)).toBe(
+    variantPriceMxn(v, 20),
+  );
+  expect(
+    variantPriceMxn(v, 20, { utilidad: 0.2, comision: 0.08 })!,
+  ).toBeGreaterThan(variantPriceMxn(v, 20)!);
 });

@@ -8,6 +8,7 @@ import {
 } from "@/lib/laser/formats";
 import { blankPackListUsd } from "@/lib/laser/pricing";
 import { listPriceMxn } from "@/lib/pricing/list-price";
+import { DEFAULT_SETTINGS, type ProfitRates } from "@/lib/settings/schema";
 
 export const PRODUCT_SLUGS = [
   "hojas-laser",
@@ -221,17 +222,22 @@ export function findVariant(product: Product, id: string | undefined): Variant {
 export function variantPriceMxn(
   variant: Variant,
   mxnPerUsd: number,
+  tienda: ProfitRates = DEFAULT_SETTINGS.tienda,
 ): number | null {
   if (variant.priceMxn !== null) return variant.priceMxn;
   return variant.priceUsd !== undefined
-    ? listPriceMxn(variant.priceUsd, mxnPerUsd)
+    ? listPriceMxn(variant.priceUsd, mxnPerUsd, tienda)
     : null;
 }
 
 /** Cheapest known price among the variants; null when none is known. */
-export function fromPrice(product: Product, mxnPerUsd: number): number | null {
+export function fromPrice(
+  product: Product,
+  mxnPerUsd: number,
+  tienda: ProfitRates = DEFAULT_SETTINGS.tienda,
+): number | null {
   const known = product.variants
-    .map((v) => variantPriceMxn(v, mxnPerUsd))
+    .map((v) => variantPriceMxn(v, mxnPerUsd, tienda))
     .filter((p): p is number => p !== null);
   return known.length > 0 ? Math.min(...known) : null;
 }

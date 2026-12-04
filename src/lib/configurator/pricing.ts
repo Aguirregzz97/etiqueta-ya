@@ -1,14 +1,21 @@
+import {
+  DEFAULT_SETTINGS,
+  type DigitalSettings,
+  type ProfitRates,
+} from "@/lib/settings/schema";
 import { perimeterIn } from "./perimeter";
 import {
-  AGENT_COMMISSION,
   CUT,
   FX_BUFFER,
   IVA_RATE,
-  MARGIN,
   MIN_SHEETS,
   SHEET_COST_USD,
 } from "./pricing-config";
-import { layoutSheet, type SheetLayout } from "./sheet-layout";
+import {
+  digitalSheetSpec,
+  layoutSheet,
+  type SheetLayout,
+} from "./sheet-layout";
 import type { LabelConfig, LaminateId, MaterialId } from "./types";
 
 export interface Quote {
@@ -74,17 +81,18 @@ export function sheetCost(
   laminate: LaminateId,
   perimeter: number,
   perSheet: number,
+  rates: ProfitRates,
 ): SheetCost {
   const materialUsd = SHEET_COST_USD[material][laminate];
   const cut = cutCost(perimeter, perSheet);
   const costUsd = materialUsd + cut.totalUsd;
-  const priceUsd = costUsd / (1 - MARGIN - AGENT_COMMISSION);
+  const priceUsd = costUsd / (1 - rates.utilidad - rates.comision);
   return {
     materialUsd,
     cut,
     costUsd,
-    marginUsd: priceUsd * MARGIN,
-    commissionUsd: priceUsd * AGENT_COMMISSION,
+    marginUsd: priceUsd * rates.utilidad,
+    commissionUsd: priceUsd * rates.comision,
     priceUsd,
   };
 }
@@ -95,8 +103,9 @@ export function sheetPriceUsd(
   laminate: LaminateId,
   perimeter: number,
   perSheet: number,
+  rates: ProfitRates,
 ): number {
-  return sheetCost(material, laminate, perimeter, perSheet).priceUsd;
+  return sheetCost(material, laminate, perimeter, perSheet, rates).priceUsd;
 }
 
 export function quoteOrder(
@@ -105,8 +114,13 @@ export function quoteOrder(
     "material" | "laminate" | "shape" | "widthIn" | "heightIn" | "labels"
   >,
   mxnPerUsd: number,
+  digital: DigitalSettings = DEFAULT_SETTINGS.digital,
 ): Quote {
-  const layout = layoutSheet(config.widthIn, config.heightIn);
+  const layout = layoutSheet(
+    config.widthIn,
+    config.heightIn,
+    digitalSheetSpec(digital),
+  );
   const { perSheet } = layout;
   if (perSheet === 0) {
     return {
@@ -130,6 +144,7 @@ export function quoteOrder(
     config.laminate,
     perimeterIn(config.shape, config.widthIn, config.heightIn),
     perSheet,
+    digital,
   );
   const rate = mxnPerUsd * (1 + FX_BUFFER);
   // Round each printed line before summing so the lines add up to the total.

@@ -8,6 +8,34 @@ export const PRINTABLE_IN = { width: 9.89763, height: 15.8937 } as const;
 /** Gap between labels: the workbook's "Separacion" of 2 mm. */
 export const LABEL_GAP_IN = 2 / 25.4;
 
+/** The printable area and gap a layout uses (from the digital settings). */
+export interface SheetSpec {
+  printable: { width: number; height: number };
+  gapIn: number;
+}
+
+export const DEFAULT_SHEET_SPEC: SheetSpec = {
+  printable: PRINTABLE_IN,
+  gapIn: LABEL_GAP_IN,
+};
+
+const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
+
+/** Rounded to 1e-6 in so the defaults reproduce the workbook's numbers exactly. */
+export function digitalSheetSpec(d: {
+  sheetMarginXIn: number;
+  sheetMarginYIn: number;
+  labelGapMm: number;
+}): SheetSpec {
+  return {
+    printable: {
+      width: round6(SHEET_IN.width - 2 * d.sheetMarginXIn),
+      height: round6(SHEET_IN.height - 2 * d.sheetMarginYIn),
+    },
+    gapIn: d.labelGapMm / 25.4,
+  };
+}
+
 /** 1 normal, 2 label turned, 3 sheet turned, 4 both turned. */
 export type LayoutOption = 1 | 2 | 3 | 4;
 
@@ -56,12 +84,13 @@ function evaluate(
   option: LayoutOption,
   widthIn: number,
   heightIn: number,
-  gap: number,
+  spec: SheetSpec,
 ): SheetLayout {
+  const gap = spec.gapIn;
   const turnLabel = option === 2 || option === 4;
   const turnSheet = option === 3 || option === 4;
-  const W = turnSheet ? PRINTABLE_IN.height : PRINTABLE_IN.width;
-  const H = turnSheet ? PRINTABLE_IN.width : PRINTABLE_IN.height;
+  const W = turnSheet ? spec.printable.height : spec.printable.width;
+  const H = turnSheet ? spec.printable.width : spec.printable.height;
   const layout: SheetLayout = {
     perSheet: 0,
     option,
@@ -76,7 +105,7 @@ function evaluate(
   };
 
   // Rejections exactly as in the macro, on the unturned sizes.
-  const { width: W0, height: H0 } = PRINTABLE_IN;
+  const { width: W0, height: H0 } = spec.printable;
   if (
     widthIn + heightIn > W0 + H0 ||
     widthIn > H0 ||
@@ -133,11 +162,11 @@ function evaluate(
 export function layoutSheet(
   widthIn: number,
   heightIn: number,
-  gap: number = LABEL_GAP_IN,
+  spec: SheetSpec = DEFAULT_SHEET_SPEC,
 ): SheetLayout {
-  let best = evaluate(1, widthIn, heightIn, gap);
+  let best = evaluate(1, widthIn, heightIn, spec);
   for (const option of [2, 3, 4] as const) {
-    const candidate = evaluate(option, widthIn, heightIn, gap);
+    const candidate = evaluate(option, widthIn, heightIn, spec);
     if (candidate.perSheet > best.perSheet) best = candidate;
   }
   return best;
