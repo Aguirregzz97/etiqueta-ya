@@ -14,3 +14,6 @@ export * from "./design-file-schema";
 
 // Orders from checkout (src/lib/orders).
 export * from "./order-schema";
+
+// Admin settings versions (src/lib/settings).
+export * from "./settings-schema";

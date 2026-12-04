@@ -18,7 +18,7 @@ function sql() {
 
 export async function signInAs(
   context: BrowserContext,
-  role: "customer" | "staff",
+  role: "customer" | "staff" | "owner",
 ): Promise<{ userId: string }> {
   const db = sql();
   const userId = randomUUID();
@@ -80,4 +80,10 @@ export async function cleanup(ids: { userIds: string[]; orderIds: string[] }) {
   const db = sql();
   for (const id of ids.orderIds) await db`delete from "order" where id = ${id}`;
   for (const id of ids.userIds) await db`delete from "user" where id = ${id}`;
+}
+
+/** Deletes settings versions created by a test, newest first. */
+export async function deleteSettingsVersions(ids: number[]) {
+  if (ids.length === 0) return;
+  await sql()`delete from settings_version where id = any(${ids})`;
 }

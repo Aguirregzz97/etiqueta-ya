@@ -7,10 +7,19 @@ import { isStaffRole } from "@/lib/design-files/access";
 export async function getStaff(): Promise<{
   userId: string;
   name: string;
+  role: "staff" | "owner";
 } | null> {
   const session = await getSession();
   if (!session || !isStaffRole(session.user.role)) return null;
-  return { userId: session.user.id, name: session.user.name };
+  return {
+    userId: session.user.id,
+    name: session.user.name,
+    role: session.user.role === "owner" ? "owner" : "staff",
+  };
+}
+
+export function isOwner(staff: { role: string } | null): boolean {
+  return staff?.role === "owner";
 }
 
 /** For /admin pages and actions: anyone who isn't staff gets the not-found page. */
