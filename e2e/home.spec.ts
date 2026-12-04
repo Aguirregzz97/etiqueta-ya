@@ -38,13 +38,13 @@ test("the hero explains the two kinds of label", async ({ page }) => {
   await expect(
     main.getByRole("heading", { level: 2, name: "Etiqueta digital" }),
   ).toBeVisible();
-  await expect(main.getByText("Próximamente · Más económica")).toBeVisible();
+  await expect(main.getByText("Más económica", { exact: true })).toBeVisible();
   await main.getByRole("link", { name: "Crear etiqueta digital" }).click();
   await expect(page).toHaveURL(/\/etiquetas-digitales$/);
   await page.goto("/");
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Ver formatos" })
+    .getByRole("link", { name: "Crear etiqueta láser" })
     .click();
   await expect(page).toHaveURL(/\/etiquetas-laser$/);
 });

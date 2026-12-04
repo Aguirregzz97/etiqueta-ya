@@ -148,7 +148,7 @@ export default async function Home() {
               />
             </div>
             <div className="flex-1 space-y-3">
-              <span className={soonTag}>Próximamente · Más económica</span>
+              <span className={soonTag}>Más económica</span>
               <h2 className="text-2xl font-semibold tracking-tight">
                 Etiqueta láser
               </h2>
@@ -168,7 +168,7 @@ export default async function Home() {
                 "h-11 text-base",
               )}
             >
-              Ver formatos
+              Crear etiqueta láser
             </Link>
           </article>
         </div>
@@ -220,12 +220,7 @@ export default async function Home() {
                   <span className="sr-only">Característica</span>
                 </th>
                 <th className="px-4 py-3 font-semibold">Etiqueta digital</th>
-                <th className="px-4 py-3 font-semibold">
-                  Etiqueta láser{" "}
-                  <span className="text-muted-foreground ml-1 text-xs font-medium">
-                    Próximamente
-                  </span>
-                </th>
+                <th className="px-4 py-3 font-semibold">Etiqueta láser</th>
               </tr>
             </thead>
             <tbody className="divide-y">

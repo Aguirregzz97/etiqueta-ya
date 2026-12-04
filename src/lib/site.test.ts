@@ -11,8 +11,8 @@ describe("NAV_LINKS", () => {
     expect(new Set(NAV_LINKS.map((l) => l.href)).size).toBe(NAV_LINKS.length);
   });
 
-  it("marks láser as coming soon and sends Crear etiqueta to the designer", () => {
-    expect(NAV_LINKS[1].tag).toBe("Pronto");
+  it("has no tags and sends Crear etiqueta to the designer", () => {
+    expect(NAV_LINKS.every((l) => l.tag === undefined)).toBe(true);
     expect(CREATE_LABEL_HREF).toBe("/etiquetas-digitales");
   });
 });

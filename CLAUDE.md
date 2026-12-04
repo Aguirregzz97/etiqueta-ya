@@ -19,7 +19,10 @@ Mexico. Two product lines:
    thermal transfer printers (up to 4" wide), DinLabel software
    (dinlabel.com — a third-party brand we resell, not our brand), blank
    thermal transfer rolls (4×6, 4×4, 4×2, 4×1; 500 labels/roll), and blank
-   laser label sheets (4, 6, 14, 20, 80, 84 per sheet; packs of 100 sheets).
+   laser label sheets (1, 2, 30, 50, 80 per sheet; packs of 250 sheets).
+
+Custom **laser labels** (`/etiquetas-laser`) sit between the two: printed
+by us on letter sheets, in five formats, black and white or color.
 
 Started from the `nextjs-ts-shadcn-template` boilerplate; the database, auth,
 cart, design-file storage and Stripe checkout now exist.
@@ -186,8 +189,29 @@ queue.
 - **Editing from the cart.** "Editar" links to
   `/etiquetas-digitales?editar=<lineId>`. The configurator then shows "Editando
   un producto de tu carrito" and the button "Actualizar carrito", which replaces
-  that same line (`replaceCartItem`) and returns to `/carrito`.
-- The end-to-end spec `e2e/design-editing.spec.ts` really uploads to the staging
+  that same line (`replaceCartItem`) and returns to `/carrito`. Laser lines do
+  the same at `/etiquetas-laser?editar=<lineId>`; each kind's editor path is in
+  `KIND_EDIT_PATH` (`src/lib/cart/kinds/index.ts`).
+- **Laser labels** (`/etiquetas-laser`, `src/components/laser/`). Five
+  formats in `src/lib/laser/formats.ts`, id = labels per sheet, always in the
+  order `1, 2, 30, 50, 80`: `1` (2537, 8.5 × 11 in), `2` (2539, 8.5 × 5.5),
+  `30` (0530, 2.625 × 1), `50` (5030, 1.5 × 1), `80` (2538, 1.75 × 0.5).
+  Sheet margins and gaps are provisional (`TODO(owner)`). Pricing
+  (`src/lib/laser/pricing.ts`) starts from the supplier list price per 1,000
+  labels (blank / bw / color; `src/lib/pricing/list-price.ts`), so sheet USD =
+  list × perSheet / 1000; sale = USD ÷ (1 − `AGENT_COMMISSION`) × MXN rate ×
+  (1 + `FX_BUFFER`), plus IVA, with the constants from `pricing-config.ts`.
+  The printed minimum, min(ceil(1000 / perSheet), 100) sheets, is provisional
+  (`TODO(owner)`). The designer takes a design file, recommends the format
+  that fits its aspect ratio (3% tolerance; rules in `src/lib/laser/fit.ts`,
+  copy in `fit-text.ts`) and offers "Completo, con bordes" or "Llenar y
+  recortar". Blank templates download from `/api/laser/plantilla/<id>` (PDF,
+  or PNG with `?tipo=png`). The cart kind is `laser-label`
+  (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
+  formato ya no está disponible".
+- **Blank laser sheets** (`/hojas-laser`) are sold as "Paquete de 250 hojas"
+  at a live price: `Variant.priceUsd` converted by `variantPriceMxn`.
+- The end-to-end specs `e2e/design-editing.spec.ts` and `e2e/laser.spec.ts` really upload to the staging
   Blob store, so it runs locally only (skipped when `CI` is set).
 - **Checkout and orders** (`src/lib/orders/`, `src/lib/stripe/`, `/pedido/[id]`,
   `/api/stripe/webhook`). "Pagar" on `/carrito` calls `startCheckout`, which
@@ -247,8 +271,8 @@ queue.
   canceled checkouts stay hidden. "Pedir de nuevo" (on each product of `/pedido/[id]`, and on each "Mis
   pedidos" row; only for whoever placed the order) reopens a custom label in
   the configurator with the same options and design
-  (`/etiquetas-digitales?pedido=<id>&linea=<n>`, loaded by
-  `getReorderLine`), where the customer can change it and add it to the cart
+  (`/etiquetas-digitales?pedido=<id>&linea=<n>`, or `/etiquetas-laser?pedido=<id>&linea=<n>`
+  for laser labels, loaded by `getReorderLine`), where the customer can change it and add it to the cart
   as a new line; catalog products open their page on the same variant
   (`src/lib/orders/reorder.ts`). Signing in
   moves a guest's orders and their design files to the account
@@ -342,17 +366,20 @@ ordinary project source, not a dependency.
 
 ```
 src/app/            # App Router routes, layout, globals.css (Tailwind + theme tokens + motion)
-  page.tsx                 # home: two label cards (digital, laser "Próximamente"), how it works, "¿Cuál elijo?", Tienda strip, trust strip
+  page.tsx                 # home: two label cards (digital, laser), how it works, "¿Cuál elijo?", Tienda strip, trust strip
   tienda/                  # /tienda: every PRODUCTS entry as a ShopCard
   etiquetas-digitales/     # custom digital label configurator (/configurador redirects here)
-  etiquetas-laser/         # custom laser labels ("Próximamente" until the configurator ships)
+  etiquetas-laser/         # custom laser label designer (src/components/laser/)
   hojas-laser/ rollos-termicos/ impresoras/ software/ ribbons/   # catalog product pages (ribbons: placeholder, price null, "Medidas y tipo por confirmar")
 src/components/ui/  # shadcn-generated primitives (vendored)
 src/components/site/       # header, footer, illustrations (sheet, roll, hero)
 src/components/catalog/    # shared product page; shop-card.tsx (ShopCard, `compact` on the homepage)
 src/components/configurator/  # digital configurator
 src/lib/configurator/  # label catalog, sheet layout, pricing (pure, unit-tested)
-src/lib/laser/      # US Letter laser sheet formats (single source of label sizes)
+src/lib/laser/      # laser formats, fit rules (fit.ts), printed-label pricing (pricing.ts), template PDFs/PNGs
+src/lib/pricing/    # list-price → sale-price conversion for laser lines (list-price.ts)
+src/components/laser/  # laser designer, format picker, label preview
+src/app/api/laser/plantilla/[formato]/  # blank template download (PDF, or ?tipo=png)
 src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar")
 src/lib/site.ts     # flat NAV_LINKS, CREATE_LABEL_HREF ("Crear etiqueta" button → /etiquetas-digitales), contact info
 src/lib/fx/         # Banxico exchange rate (server-only)

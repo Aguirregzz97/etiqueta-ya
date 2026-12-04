@@ -16,9 +16,9 @@ test("the desktop navbar has the three links and Crear etiqueta", async ({
   await expect(
     nav.getByRole("link", { name: "Etiqueta digital" }),
   ).toBeVisible();
-  await expect(nav.getByRole("link", { name: /Etiqueta láser/ })).toContainText(
-    "Pronto",
-  );
+  await expect(
+    nav.getByRole("link", { name: /Etiqueta láser/ }),
+  ).not.toContainText("Pronto");
   await nav.getByRole("link", { name: "Tienda" }).click();
   await expect(page).toHaveURL(/\/tienda$/);
   await page
@@ -173,4 +173,12 @@ test("choosing a variant keeps other query params", async ({ page }) => {
   await page.goto("/rollos-termicos?utm_source=fb");
   await page.getByRole("button", { name: "4 × 2 in", exact: true }).click();
   await expect(page).toHaveURL(/\?utm_source=fb&variante=4x2$/);
+});
+
+test("laser templates download for each format", async ({ request }) => {
+  const pdf = await request.get("/api/laser/plantilla/80");
+  expect(pdf.headers()["content-type"]).toContain("application/pdf");
+  const png = await request.get("/api/laser/plantilla/80?tipo=png");
+  expect(png.headers()["content-type"]).toContain("image/png");
+  expect((await request.get("/api/laser/plantilla/84")).status()).toBe(404);
 });

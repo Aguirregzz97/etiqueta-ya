@@ -18,7 +18,6 @@ export const NAV_LINKS: readonly NavLink[] = [
     href: "/etiquetas-laser",
     label: "Etiqueta láser",
     description: "Más económica, en hojas carta.",
-    tag: "Pronto",
   },
   {
     href: "/tienda",
