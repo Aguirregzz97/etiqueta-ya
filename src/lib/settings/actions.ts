@@ -12,7 +12,7 @@ export type SaveSettingsResult =
   | { ok: true; version: number }
   | {
       ok: false;
-      error: "forbidden" | "stale" | "invalid" | "server";
+      error: "forbidden" | "stale" | "invalid" | "unrestorable" | "server";
       errors?: Record<string, string>;
     };
 
@@ -54,9 +54,11 @@ export async function restoreSettings(
   }
   try {
     const target = await getSettingsVersion(versionId);
-    if (!target) return { ok: false, error: "invalid" };
+    if (!target.found) return { ok: false, error: "invalid" };
+    // Never restore the defaults in place of a version today's rules reject.
+    if (!target.settings) return { ok: false, error: "unrestorable" };
     const saved = await insertSettingsVersion({
-      settings: target,
+      settings: target.settings,
       baseVersion,
       userId: staff.userId,
       restoredFrom: versionId,

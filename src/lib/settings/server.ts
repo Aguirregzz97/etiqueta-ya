@@ -3,37 +3,62 @@ import { desc, eq } from "drizzle-orm";
 import { cache } from "react";
 import { getDb } from "@/lib/db";
 import { settingsVersion, user } from "@/lib/db/schema";
-import { DEFAULT_SETTINGS, parseStoredSettings, type Settings } from "./schema";
+import {
+  DEFAULT_SETTINGS,
+  parseStoredSettings,
+  readStoredSettings,
+  type Settings,
+} from "./schema";
 
-async function readSettings(): Promise<{
+export interface CurrentSettings {
   version: number | null;
   settings: Settings;
-}> {
+  /** The newest version fails today's rules; `settings` are the defaults. */
+  storedInvalid?: true;
+}
+
+const readSettings = cache(async (): Promise<CurrentSettings> => {
   const [row] = await getDb()
     .select({ id: settingsVersion.id, data: settingsVersion.data })
     .from(settingsVersion)
     .orderBy(desc(settingsVersion.id))
     .limit(1);
-  return row
-    ? { version: row.id, settings: parseStoredSettings(row.data) }
-    : { version: null, settings: DEFAULT_SETTINGS };
+  if (!row) return { version: null, settings: DEFAULT_SETTINGS };
+  const settings = readStoredSettings(row.data);
+  return settings
+    ? { version: row.id, settings }
+    : { version: row.id, settings: DEFAULT_SETTINGS, storedInvalid: true };
+});
+
+/**
+ * Strict read for money paths (checkout) and the admin page: throws when the
+ * database can't be read or the version in use fails today's rules, instead
+ * of using the defaults.
+ */
+export async function getSettingsStrict(): Promise<CurrentSettings> {
+  const current = await readSettings();
+  if (current.storedInvalid) {
+    throw new Error(`settings: version ${current.version} is invalid`);
+  }
+  return current;
 }
 
-/** Strict read for money paths (checkout): throws instead of using defaults. */
-export const getSettingsStrict = cache(readSettings);
-
 /** The settings in use: the newest version, or the defaults. Once per request. */
-export const getSettings = cache(
-  async (): Promise<{ version: number | null; settings: Settings }> => {
-    try {
-      return await getSettingsStrict();
-    } catch (error) {
-      // Pages must still render (e.g. builds without DATABASE_URL).
-      console.error("settings: could not read, using defaults:", error);
-      return { version: null, settings: DEFAULT_SETTINGS };
+export const getSettings = cache(async (): Promise<CurrentSettings> => {
+  try {
+    const current = await readSettings();
+    if (current.storedInvalid) {
+      console.error(
+        `settings: version ${current.version} is invalid, using defaults`,
+      );
     }
-  },
-);
+    return current;
+  } catch (error) {
+    // Pages must still render (e.g. builds without DATABASE_URL).
+    console.error("settings: could not read, using defaults:", error);
+    return { version: null, settings: DEFAULT_SETTINGS };
+  }
+});
 
 export interface SettingsVersion {
   id: number;
@@ -41,6 +66,8 @@ export interface SettingsVersion {
   createdByName: string | null;
   restoredFrom: number | null;
   settings: Settings;
+  /** Fails today's rules: shown, but can't be restored. */
+  invalid: boolean;
 }
 
 export async function listSettingsVersions(
@@ -58,19 +85,28 @@ export async function listSettingsVersions(
     .leftJoin(user, eq(user.id, settingsVersion.createdBy))
     .orderBy(desc(settingsVersion.id))
     .limit(limit);
-  return rows.map(({ data, ...r }) => ({
-    ...r,
-    settings: parseStoredSettings(data),
-  }));
+  return rows.map(({ data, ...r }) => {
+    const settings = readStoredSettings(data);
+    return {
+      ...r,
+      settings: settings ?? parseStoredSettings(data),
+      invalid: settings === null,
+    };
+  });
 }
 
-export async function getSettingsVersion(id: number): Promise<Settings | null> {
+/** A stored version: missing, invalid under today's rules, or its settings. */
+export async function getSettingsVersion(
+  id: number,
+): Promise<{ found: false } | { found: true; settings: Settings | null }> {
   const [row] = await getDb()
     .select({ data: settingsVersion.data })
     .from(settingsVersion)
     .where(eq(settingsVersion.id, id))
     .limit(1);
-  return row ? parseStoredSettings(row.data) : null;
+  return row
+    ? { found: true, settings: readStoredSettings(row.data) }
+    : { found: false };
 }
 
 function isUniqueViolation(error: unknown): boolean {

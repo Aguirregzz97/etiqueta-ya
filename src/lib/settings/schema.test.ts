@@ -4,6 +4,7 @@ import { LASER_FORMATS } from "@/lib/laser/formats";
 import {
   DEFAULT_SETTINGS,
   parseStoredSettings,
+  readStoredSettings,
   validateSettings,
   type Settings,
 } from "./schema";
@@ -113,5 +114,29 @@ describe("parseStoredSettings", () => {
       DEFAULT_SETTINGS,
     );
     expect(parseStoredSettings("junk")).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("laser overflow errors", () => {
+  it("mark the margin the owner raised, even with a saved non-default gap", () => {
+    const s = structuredClone(DEFAULT_SETTINGS);
+    s.laser.formats["30"].gapXIn = 0.15;
+    s.laser.formats["30"].marginLeftIn = 1;
+    const r = validateSettings(s);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors["laser.formats.30.marginLeftIn"]).toBe(
+      "Las etiquetas se salen de la hoja a lo ancho.",
+    );
+  });
+});
+
+describe("readStoredSettings", () => {
+  it("returns null instead of the defaults for data today's rules reject", () => {
+    expect(readStoredSettings({ laser: { utilidad: 0.95 } })).toBeNull();
+    expect(readStoredSettings("junk")).toBeNull();
+    expect(
+      readStoredSettings({ laser: { utilidad: 0.12 } })?.laser.utilidad,
+    ).toBe(0.12);
   });
 });

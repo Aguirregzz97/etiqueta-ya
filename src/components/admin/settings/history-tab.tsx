@@ -53,6 +53,11 @@ export function HistoryTab({
                   {v.id === current ? (
                     <Badge variant="secondary">en uso</Badge>
                   ) : null}
+                  {v.invalid ? (
+                    <Badge variant="destructive">
+                      no cumple las reglas actuales
+                    </Badge>
+                  ) : null}
                   {v.restoredFrom ? (
                     <span className="text-muted-foreground font-normal">
                       · restaurada de la {v.restoredFrom}
@@ -72,7 +77,7 @@ export function HistoryTab({
                 )}
               </ul>
             </div>
-            {canEdit && v.id !== current ? (
+            {canEdit && v.id !== current && !v.invalid ? (
               confirming === v.id ? (
                 <div className="flex gap-2">
                   <Button

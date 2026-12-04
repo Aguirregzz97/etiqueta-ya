@@ -9,6 +9,8 @@ import {
 import {
   LASER_FORMATS,
   LETTER_IN,
+  leftoverMarginsIn,
+  runsOffSheet,
   type LaserFormatId,
 } from "@/lib/laser/formats";
 
@@ -109,7 +111,6 @@ const layout = z.object({
   gapYIn: inches(LETTER_IN.height, LEN),
 });
 
-const EPS = 1e-9;
 const laser = z
   .object({
     utilidad: pct,
@@ -124,34 +125,30 @@ const laser = z
   .superRefine((value, ctx) => {
     ratesRule(value, ctx);
     for (const f of LASER_FORMATS) {
-      const l = value.formats[f.id];
-      // The error goes on the gap when the owner changed it, else on the margin.
-      const d = DEFAULT_SETTINGS.laser.formats[f.id];
-      const right =
-        l.marginLeftIn + f.cols * f.labelWidthIn + (f.cols - 1) * l.gapXIn;
-      const bottom =
-        l.marginTopIn + f.rows * f.labelHeightIn + (f.rows - 1) * l.gapYIn;
-      if (right > LETTER_IN.width + EPS) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Las etiquetas se salen de la hoja a lo ancho.",
-          path: [
-            "formats",
-            f.id,
-            f.cols > 1 && l.gapXIn !== d.gapXIn ? "gapXIn" : "marginLeftIn",
-          ],
-        });
+      const left = leftoverMarginsIn({ ...f, ...value.formats[f.id] });
+      // Mark every field that moves labels that way: the margin, and the gap
+      // when there is more than one column (row).
+      if (runsOffSheet(left.right)) {
+        for (const key of f.cols > 1
+          ? ["marginLeftIn", "gapXIn"]
+          : ["marginLeftIn"]) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Las etiquetas se salen de la hoja a lo ancho.",
+            path: ["formats", f.id, key],
+          });
+        }
       }
-      if (bottom > LETTER_IN.height + EPS) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Las etiquetas se salen de la hoja a lo alto.",
-          path: [
-            "formats",
-            f.id,
-            f.rows > 1 && l.gapYIn !== d.gapYIn ? "gapYIn" : "marginTopIn",
-          ],
-        });
+      if (runsOffSheet(left.bottom)) {
+        for (const key of f.rows > 1
+          ? ["marginTopIn", "gapYIn"]
+          : ["marginTopIn"]) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Las etiquetas se salen de la hoja a lo alto.",
+            path: ["formats", f.id, key],
+          });
+        }
       }
     }
   });
@@ -195,16 +192,19 @@ function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
   return out as T;
 }
 
-/** A stored version over the defaults; invalid data falls back to the defaults. */
-export function parseStoredSettings(raw: unknown): Settings {
-  if (!raw || typeof raw !== "object") return DEFAULT_SETTINGS;
+/** A stored version over the defaults, or null when today's rules reject it. */
+export function readStoredSettings(raw: unknown): Settings | null {
+  if (!raw || typeof raw !== "object") return null;
   const result = validateSettings(
     merge(DEFAULT_SETTINGS, raw as DeepPartial<Settings>),
   );
-  if (result.ok) return result.settings;
-  console.error(
-    "settings: stored version is invalid, using defaults",
-    result.errors,
-  );
+  return result.ok ? result.settings : null;
+}
+
+/** A stored version over the defaults; invalid data falls back to the defaults. */
+export function parseStoredSettings(raw: unknown): Settings {
+  const settings = readStoredSettings(raw);
+  if (settings) return settings;
+  console.error("settings: stored version is invalid, using defaults");
   return DEFAULT_SETTINGS;
 }

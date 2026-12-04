@@ -20,18 +20,20 @@ import {
   variantPriceMxn,
   type ProductSlug,
 } from "@/lib/catalog/products";
-import type { TiendaSettings } from "@/lib/settings/schema";
+import type { LaserSettings, TiendaSettings } from "@/lib/settings/schema";
 
 export function ProductPage({
   slug,
   variantId,
   mxnPerUsd,
   tienda,
+  laserLayouts,
 }: {
   slug: ProductSlug;
   variantId?: string;
   mxnPerUsd: number;
   tienda: TiendaSettings;
+  laserLayouts: LaserSettings["formats"];
 }) {
   const product = getProduct(slug);
   const router = useRouter();
@@ -79,7 +81,11 @@ export function ProductPage({
   return (
     <main className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-4 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8 lg:py-16">
       <div className="bg-muted/30 flex min-h-72 items-center justify-center rounded-2xl border p-8 lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start lg:p-12">
-        <ProductArtwork product={product} variant={variant} />
+        <ProductArtwork
+          product={product}
+          variant={variant}
+          laserLayouts={laserLayouts}
+        />
       </div>
 
       <div className="space-y-8">

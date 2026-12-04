@@ -45,6 +45,7 @@ export default async function TiendaPage() {
               product={product}
               mxnPerUsd={fx.mxnPerUsd}
               tienda={settings.tienda}
+              laserLayouts={settings.laser.formats}
             />
           </li>
         ))}

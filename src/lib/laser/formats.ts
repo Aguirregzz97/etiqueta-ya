@@ -201,3 +201,33 @@ export function laserFormats(
 ): readonly LaserFormat[] {
   return LASER_FORMATS.map((f) => ({ ...f, ...laser.formats[f.id] }));
 }
+
+/** Overflow smaller than this (float noise) still counts as fitting. */
+export const SHEET_FIT_EPS_IN = 1e-9;
+
+/**
+ * The bottom and right margins a layout leaves on the letter sheet (what is
+ * left after the top/left margin, the labels and the gaps). Below
+ * `-SHEET_FIT_EPS_IN` the labels run off the sheet.
+ */
+export function leftoverMarginsIn(format: LaserFormat): {
+  bottom: number;
+  right: number;
+} {
+  return {
+    bottom:
+      LETTER_IN.height -
+      format.marginTopIn -
+      format.rows * format.labelHeightIn -
+      (format.rows - 1) * format.gapYIn,
+    right:
+      LETTER_IN.width -
+      format.marginLeftIn -
+      format.cols * format.labelWidthIn -
+      (format.cols - 1) * format.gapXIn,
+  };
+}
+
+export function runsOffSheet(leftoverIn: number): boolean {
+  return leftoverIn < -SHEET_FIT_EPS_IN;
+}

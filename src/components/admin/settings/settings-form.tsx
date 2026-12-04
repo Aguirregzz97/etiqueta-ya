@@ -27,6 +27,8 @@ const ERRORS: Record<
   stale:
     "Alguien guardó cambios mientras editabas. Recarga para ver la versión actual.",
   invalid: "Revisa los campos marcados.",
+  unrestorable:
+    "Esa versión ya no cumple las reglas actuales y no se puede restaurar.",
   server: "No pudimos guardar. Intenta de nuevo.",
 };
 
@@ -76,7 +78,6 @@ export function SettingsForm({
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
     // In-page link clicks (client-side navigation) don't fire beforeunload.
     const guardLinks = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0) return;

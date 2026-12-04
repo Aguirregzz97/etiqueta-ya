@@ -15,7 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { getSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
-import { findLaserFormat } from "@/lib/laser/formats";
+import { laserFormats } from "@/lib/laser/formats";
 import { cn } from "@/lib/utils";
 
 const stagger = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -147,7 +147,9 @@ export default async function Home() {
           <article className={productCard}>
             <div className="bg-brand/5 flex h-40 items-center justify-center rounded-2xl">
               <SheetDiagram
-                format={findLaserFormat("30")!}
+                format={laserFormats(settings.laser).find(
+                  (f) => f.id === "30",
+                )!}
                 className="max-h-32 max-w-24"
               />
             </div>
@@ -275,6 +277,7 @@ export default async function Home() {
                   compact
                   mxnPerUsd={fx.mxnPerUsd}
                   tienda={settings.tienda}
+                  laserLayouts={settings.laser.formats}
                 />
               </li>
             ))}

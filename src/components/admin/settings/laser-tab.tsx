@@ -4,6 +4,8 @@ import { SheetArt } from "@/components/laser/label-preview";
 import {
   LASER_FORMATS,
   formatSize,
+  leftoverMarginsIn,
+  runsOffSheet,
   laserFormats,
   type LaserFormatId,
 } from "@/lib/laser/formats";
@@ -12,6 +14,14 @@ import type { LaserLayout, Settings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 import type { TabProps } from "./digital-tab";
 import { NumberField, PriceExample, Section, sectionValid } from "./fields";
+
+/** What a side has left; "se sale" in red when the labels run off it. */
+function Leftover({ inches }: { inches: number }) {
+  if (runsOffSheet(inches)) {
+    return <span className="text-destructive font-medium">se sale</span>;
+  }
+  return <span>{Number(Math.max(0, inches).toFixed(4))}″</span>;
+}
 
 const FIELDS: { key: keyof LaserLayout; label: string }[] = [
   { key: "marginTopIn", label: "Margen superior" },
@@ -85,11 +95,12 @@ export function LaserTab({
       </Section>
       <Section
         title="Formatos"
-        description="Medidas de la hoja carta del proveedor, en pulgadas."
+        description="Medidas de la hoja carta del proveedor, en pulgadas. Pones el margen de arriba y el de la izquierda; el de abajo y el de la derecha es lo que sobra."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           {LASER_FORMATS.map((f) => {
             const resolved = formats.find((x) => x.id === f.id)!;
+            const left = leftoverMarginsIn({ ...f, ...l.formats[f.id] });
             const hasError = FIELDS.some(
               ({ key }) => errors[`laser.formats.${f.id}.${key}`],
             );
@@ -133,6 +144,13 @@ export function LaserTab({
                       />
                     ))}
                   </div>
+                  <p
+                    className="text-muted-foreground text-xs tabular-nums"
+                    data-testid={`laser-leftover-${f.id}`}
+                  >
+                    Sobra abajo <Leftover inches={left.bottom} /> · a la derecha{" "}
+                    <Leftover inches={left.right} />
+                  </p>
                 </div>
               </div>
             );

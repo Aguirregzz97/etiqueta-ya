@@ -23,7 +23,10 @@ beforeEach(() => {
   vi.resetAllMocks();
   getStaff.mockResolvedValue(owner);
   isOwner.mockReturnValue(true);
-  getSettingsVersion.mockResolvedValue(DEFAULT_SETTINGS);
+  getSettingsVersion.mockResolvedValue({
+    found: true,
+    settings: DEFAULT_SETTINGS,
+  });
   insertSettingsVersion.mockResolvedValue({ ok: true, id: 7 });
 });
 
@@ -89,10 +92,16 @@ describe("restoreSettings", () => {
       ok: false,
       error: "invalid",
     });
-    getSettingsVersion.mockResolvedValue(null);
+    getSettingsVersion.mockResolvedValue({ found: false });
     expect(await restoreSettings(2, null)).toEqual({
       ok: false,
       error: "invalid",
+    });
+    // A version today's rules reject is never swapped for the defaults.
+    getSettingsVersion.mockResolvedValue({ found: true, settings: null });
+    expect(await restoreSettings(2, null)).toEqual({
+      ok: false,
+      error: "unrestorable",
     });
     expect(insertSettingsVersion).not.toHaveBeenCalled();
   });

@@ -7,7 +7,7 @@ import {
   fromPrice,
   type Product,
 } from "@/lib/catalog/products";
-import type { TiendaSettings } from "@/lib/settings/schema";
+import type { LaserSettings, TiendaSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 
 /** A Tienda product: picture, name, one line, price, link to its page. */
@@ -16,11 +16,13 @@ export function ShopCard({
   compact = false,
   mxnPerUsd,
   tienda,
+  laserLayouts,
 }: {
   product: Product;
   compact?: boolean;
   mxnPerUsd: number;
   tienda: TiendaSettings;
+  laserLayouts: LaserSettings["formats"];
 }) {
   const from = fromPrice(product, mxnPerUsd, tienda);
   // The sheet product shows a mid-size format; others their first variant.
@@ -42,6 +44,7 @@ export function ShopCard({
         <ProductArtwork
           product={product}
           variant={variant}
+          laserLayouts={laserLayouts}
           className={compact ? "max-h-20 max-w-32" : "max-h-32 max-w-44"}
         />
       </div>

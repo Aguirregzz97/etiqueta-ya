@@ -11,6 +11,8 @@ import {
   prettyInches,
   labelRects,
   laserFormats,
+  leftoverMarginsIn,
+  runsOffSheet,
 } from "./formats";
 
 const EPS = 1e-9;
@@ -148,4 +150,25 @@ it("applies saved layouts and keeps the defaults unchanged", () => {
   expect(labelRects(f30)[1]).toMatchObject({ x: 0.2 + 2.625 + 0.1, y: 0.4 });
   // Row offsets are summed in floating point, so compare with a tolerance.
   expect(labelRects(f30)[3].y).toBeCloseTo(0.4 + 1 + 0.05, 12);
+});
+
+describe("leftoverMarginsIn", () => {
+  it("is what the top/left margin, labels and gaps leave on the sheet", () => {
+    const f30 = LASER_FORMATS.find((f) => f.id === "30")!;
+    expect(leftoverMarginsIn(f30)).toEqual({ bottom: 0.5, right: 0.1875 });
+    const full = LASER_FORMATS.find((f) => f.id === "1")!;
+    expect(leftoverMarginsIn(full)).toEqual({ bottom: 0, right: 0 });
+  });
+  it("goes negative when the labels run off the sheet", () => {
+    const f30 = LASER_FORMATS.find((f) => f.id === "30")!;
+    expect(leftoverMarginsIn({ ...f30, marginTopIn: 1.5 }).bottom).toBe(-0.5);
+  });
+});
+
+describe("runsOffSheet", () => {
+  it("uses the same tolerance as the settings rules", () => {
+    expect(runsOffSheet(0)).toBe(false);
+    expect(runsOffSheet(-1e-12)).toBe(false);
+    expect(runsOffSheet(-3e-7)).toBe(true);
+  });
 });

@@ -32,6 +32,7 @@ export async function ProductRoute({
       slug={slug}
       mxnPerUsd={fx.mxnPerUsd}
       tienda={settings.tienda}
+      laserLayouts={settings.laser.formats}
       variantId={typeof raw === "string" ? raw : undefined}
     />
   );

@@ -7,15 +7,19 @@ import type { LineImage } from "@/lib/cart/types";
 import { MATERIAL_COLORS } from "@/components/configurator/label-texture";
 import { artBox, artPath } from "@/lib/configurator/margin";
 import { shapePath } from "@/lib/configurator/shape-path";
+import type { LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 
 /** A small decorative picture for a cart line; the title sits right beside it. */
 export function CartLineImage({
   image,
   className,
+  laserLayouts,
 }: {
   image: LineImage;
   className?: string;
+  /** Saved laser sheet layouts; the built-in ones when absent. */
+  laserLayouts?: LaserSettings["formats"];
 }) {
   return (
     <div
@@ -26,12 +30,18 @@ export function CartLineImage({
         className,
       )}
     >
-      <Picture image={image} />
+      <Picture image={image} laserLayouts={laserLayouts} />
     </div>
   );
 }
 
-function Picture({ image }: { image: LineImage }) {
+function Picture({
+  image,
+  laserLayouts,
+}: {
+  image: LineImage;
+  laserLayouts?: LaserSettings["formats"];
+}) {
   if (image.kind === "thumbnail") {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- a small data: URL; next/image can't optimise it
@@ -79,6 +89,7 @@ function Picture({ image }: { image: LineImage }) {
     <ProductArtwork
       product={product}
       variant={variant}
+      laserLayouts={laserLayouts}
       className="max-h-full max-w-full"
     />
   );

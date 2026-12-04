@@ -146,6 +146,7 @@ export function CartView({
             >
               <CartLineImage
                 image={description.image}
+                laserLayouts={settings.laser.formats}
                 className="size-16 sm:row-span-2 sm:size-20"
               />
               <div className="space-y-1">
