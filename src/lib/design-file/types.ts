@@ -11,6 +11,8 @@ export type DesignAsset =
       widthPx: number;
       heightPx: number;
       physicalSizeIn?: { width: number; height: number };
+      /** The file has no size (an SVG without width/height): widthPx and heightPx are a stand-in square. */
+      sizeUnknown?: true;
       pageCount?: number;
     }
   | {

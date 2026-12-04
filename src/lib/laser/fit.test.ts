@@ -7,6 +7,8 @@ import {
   fitBadge,
   fitSentence,
   formatRatio,
+  designRatioText,
+  designShape,
   matchesRatio,
 } from "./fit";
 
@@ -21,6 +23,32 @@ describe("formatRatio", () => {
     expect(formatRatio(2.625, 1)).toBe("2.63 : 1");
     expect(formatRatio(1.75, 0.5)).toBe("7 : 2");
     expect(formatRatio(8.5, 11)).toBe("0.77 : 1");
+  });
+});
+
+describe("designShape", () => {
+  it("names the design's orientation", () => {
+    expect(designShape(1)).toBe("square");
+    expect(designShape(1.02)).toBe("square");
+    expect(designShape(1.5)).toBe("wide");
+    expect(designShape(2 / 3)).toBe("tall");
+  });
+});
+
+describe("designRatioText", () => {
+  it("reads exactly like the format it matches", () => {
+    expect(designRatioText(2000 / 571)).toBe("7 : 2");
+    expect(designRatioText(2625 / 1001)).toBe("2.63 : 1");
+    expect(designRatioText(1000 / 667)).toBe("3 : 2");
+  });
+  it("rounds to simple ratios, tall ones included", () => {
+    expect(designRatioText(1000 / 1497)).toBe("2 : 3");
+    expect(designRatioText(1)).toBe("1 : 1");
+    expect(designRatioText(1920 / 1080)).toBe("1.78 : 1");
+  });
+  it("falls back to decimals, never below 1 on the left", () => {
+    expect(designRatioText(1 / 2.37)).toBe("1 : 2.37");
+    expect(designRatioText(4.37)).toBe("4.37 : 1");
   });
 });
 
@@ -90,6 +118,32 @@ describe("designRatioOf", () => {
         fileName: "a.cdr",
         format: "cdr",
         reason: "cdr",
+      }),
+    ).toBeNull();
+  });
+  it("uses a PDF's exact page size over its rounded pixels", () => {
+    expect(
+      designRatioOf({
+        kind: "image",
+        fileName: "a.pdf",
+        format: "pdf",
+        src: "x",
+        widthPx: 2000,
+        heightPx: 571,
+        physicalSizeIn: { width: 1.75, height: 0.5 },
+      }),
+    ).toBe(3.5);
+  });
+  it("gives up on an SVG without a size", () => {
+    expect(
+      designRatioOf({
+        kind: "image",
+        fileName: "a.svg",
+        format: "svg",
+        src: "x",
+        widthPx: 1000,
+        heightPx: 1000,
+        sizeUnknown: true,
       }),
     ).toBeNull();
   });

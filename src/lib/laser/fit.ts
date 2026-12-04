@@ -91,8 +91,56 @@ export function fitSentence(
   return `${subject}: ${effect}.`;
 }
 
+export type DesignShape = "square" | "wide" | "tall";
+
+export function designShape(ratio: number): DesignShape {
+  if (matchesRatio(ratio, 1)) return "square";
+  return ratio > 1 ? "wide" : "tall";
+}
+
+/** A ratio within 1% of a small whole-number one reads as that one. */
+const SIMPLE_TOLERANCE = Math.log(1.01);
+
+/**
+ * The design's proportion, written to compare with the cards: a design that
+ * matches a format reads exactly like that format's "Diseño ideal"; others
+ * read as "2 : 3" when close to a simple ratio, else "1.78 : 1" / "1 : 1.42".
+ */
+export function designRatioText(
+  designRatio: number,
+  formats: readonly LaserFormat[] = LASER_FORMATS,
+): string {
+  const matching = formats
+    .filter((f) => matchesRatio(designRatio, labelRatio(f)))
+    .sort(
+      (a, b) =>
+        ratioMismatch(designRatio, labelRatio(a)) -
+        ratioMismatch(designRatio, labelRatio(b)),
+    )[0];
+  if (matching)
+    return formatRatio(matching.labelWidthIn, matching.labelHeightIn);
+  for (let b = 1; b <= 10; b++) {
+    const a = Math.round(designRatio * b);
+    if (
+      a >= 1 &&
+      a <= 10 &&
+      ratioMismatch(designRatio, a / b) <= SIMPLE_TOLERANCE
+    ) {
+      return `${a} : ${b}`;
+    }
+  }
+  return designRatio >= 1
+    ? `${Number(designRatio.toFixed(2))} : 1`
+    : `1 : ${Number((1 / designRatio).toFixed(2))}`;
+}
+
 /** Width ÷ height of a loaded design; null when it can't be measured. */
 export function designRatioOf(asset: DesignAsset): number | null {
-  if (asset.kind !== "image" || asset.heightPx <= 0) return null;
+  if (asset.kind !== "image" || asset.sizeUnknown) return null;
+  // PDFs know their page size exactly; the rendered pixels are rounded.
+  const size = asset.physicalSizeIn;
+  if (size && size.width > 0 && size.height > 0)
+    return size.width / size.height;
+  if (asset.heightPx <= 0) return null;
   return asset.widthPx / asset.heightPx;
 }

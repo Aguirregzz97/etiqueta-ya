@@ -13,6 +13,7 @@ export async function loadImage(
       el.src = src;
     });
     // SVGs without width/height report 0; fall back to a square so layout still works.
+    const sizeUnknown = !img.naturalWidth || !img.naturalHeight;
     return {
       kind: "image",
       fileName: file.name,
@@ -20,6 +21,7 @@ export async function loadImage(
       src,
       widthPx: img.naturalWidth || 1000,
       heightPx: img.naturalHeight || 1000,
+      ...(sizeUnknown ? { sizeUnknown: true as const } : {}),
     };
   } catch {
     URL.revokeObjectURL(src);

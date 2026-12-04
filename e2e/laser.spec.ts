@@ -27,6 +27,15 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
   await expect(page.getByTestId("fit-note")).toContainText(
     "✓ Tu diseño tiene la proporción correcta.",
   );
+  await expect(page.getByTestId("design-ratio")).toContainText(
+    "Tu diseño3 : 2",
+  );
+  await expect(
+    page.getByTestId("laser-format-50").getByTestId("ideal-ratio"),
+  ).toHaveAttribute("data-match", "true");
+  await expect(
+    page.getByTestId("laser-format-30").getByTestId("ideal-ratio"),
+  ).not.toHaveAttribute("data-match");
   await page.getByRole("radio", { name: /A color/ }).click();
   await page.getByLabel("Cantidad de etiquetas").fill("2010");
   await page.getByLabel("Cantidad de etiquetas").press("Enter");
@@ -66,6 +75,9 @@ test("a square design on a wide label explains borders and cropping", async ({
     mimeType: "application/pdf",
     buffer: makePdf(288, 288),
   });
+  await expect(page.getByTestId("design-ratio")).toContainText(
+    "Formato cuadrado",
+  );
   await page.getByTestId("laser-format-30").click();
   await expect(page.getByTestId("fit-note")).toContainText(
     "Tu archivo es cuadrado: quedarán bordes a los lados.",
