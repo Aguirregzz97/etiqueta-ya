@@ -3,7 +3,7 @@
 import { PRODUCTS, variantPriceMxn } from "@/lib/catalog/products";
 import type { Settings } from "@/lib/settings/schema";
 import type { TabProps } from "./digital-tab";
-import { NumberField, PriceExample, Section } from "./fields";
+import { NumberField, PriceExample, Section, sectionValid } from "./fields";
 
 const SHEETS = PRODUCTS.find((p) => p.slug === "hojas-laser")!;
 const PACK =
@@ -52,7 +52,7 @@ export function TiendaTab({
         testId="settings-example-tienda"
         text={`${SHEETS.name}, ${PACK.label}`}
         before={price(saved)}
-        after={price(draft)}
+        after={sectionValid(errors, "tienda") ? price(draft) : null}
       />
     </Section>
   );

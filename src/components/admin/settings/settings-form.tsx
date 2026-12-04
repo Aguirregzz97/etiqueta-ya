@@ -48,6 +48,9 @@ export function SettingsForm({
   const router = useRouter();
   const [draft, setDraft] = useState(settings);
   const [loadedVersion, setLoadedVersion] = useState(version);
+  // Bumped on discard and on a new version: remounts the tabs so every
+  // field's text matches the draft again, even one left blank.
+  const [resets, setResets] = useState(0);
   const [status, setStatus] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -58,6 +61,7 @@ export function SettingsForm({
   if (version !== loadedVersion) {
     setLoadedVersion(version);
     setDraft(settings);
+    setResets((n) => n + 1);
   }
   const dirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(settings),
@@ -156,13 +160,13 @@ export function SettingsForm({
           </TabsList>
         </div>
         <TabsContent value="digital" className="pt-4">
-          <DigitalTab {...tab} />
+          <DigitalTab key={resets} {...tab} />
         </TabsContent>
         <TabsContent value="laser" className="pt-4">
-          <LaserTab {...tab} />
+          <LaserTab key={resets} {...tab} />
         </TabsContent>
         <TabsContent value="tienda" className="pt-4">
-          <TiendaTab {...tab} />
+          <TiendaTab key={resets} {...tab} />
         </TabsContent>
         <TabsContent value="historial" className="pt-4">
           <HistoryTab
@@ -203,6 +207,7 @@ export function SettingsForm({
                 disabled={pending}
                 onClick={() => {
                   setDraft(settings);
+                  setResets((n) => n + 1);
                   setStatus(null);
                 }}
               >

@@ -11,7 +11,7 @@ import { quoteLaserLabels } from "@/lib/laser/pricing";
 import type { LaserLayout, Settings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 import type { TabProps } from "./digital-tab";
-import { NumberField, PriceExample, Section } from "./fields";
+import { NumberField, PriceExample, Section, sectionValid } from "./fields";
 
 const FIELDS: { key: keyof LaserLayout; label: string }[] = [
   { key: "marginTopIn", label: "Margen superior" },
@@ -45,7 +45,9 @@ export function LaserTab({
       mxnPerUsd,
       s.laser,
     ).total;
-  const formats = laserFormats(l);
+  // Invalid values keep the saved preview (see sectionValid).
+  const valid = sectionValid(errors, "laser");
+  const formats = laserFormats(valid ? l : saved.laser);
   return (
     <div className="space-y-6">
       <Section
@@ -78,7 +80,7 @@ export function LaserTab({
           testId="settings-example-laser"
           text="1,000 etiquetas de 50 por hoja, a color"
           before={price(saved)}
-          after={price(draft)}
+          after={valid ? price(draft) : null}
         />
       </Section>
       <Section

@@ -6,7 +6,7 @@ import { quoteOrder } from "@/lib/configurator/pricing";
 import { digitalSheetSpec, layoutSheet } from "@/lib/configurator/sheet-layout";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { Settings } from "@/lib/settings/schema";
-import { NumberField, PriceExample, Section } from "./fields";
+import { NumberField, PriceExample, Section, sectionValid } from "./fields";
 
 export interface TabProps {
   saved: Settings;
@@ -42,10 +42,12 @@ export function DigitalTab({
     const q = quoteOrder(EXAMPLE, mxnPerUsd, s.digital);
     return q.fits ? q.total : null;
   };
+  // Invalid values keep the saved preview (see sectionValid).
+  const valid = sectionValid(errors, "digital");
   const layout = layoutSheet(
     EXAMPLE.widthIn,
     EXAMPLE.heightIn,
-    digitalSheetSpec(d),
+    digitalSheetSpec(valid ? d : saved.digital),
   );
   return (
     <div className="space-y-6">
@@ -79,7 +81,7 @@ export function DigitalTab({
           testId="settings-example-digital"
           text="1,000 etiquetas de 3 × 2″, BOPP blanco, laminado mate"
           before={price(saved)}
-          after={price(draft)}
+          after={valid ? price(draft) : null}
         />
       </Section>
       <Section

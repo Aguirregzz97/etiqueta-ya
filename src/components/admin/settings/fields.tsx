@@ -5,6 +5,10 @@ import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+function toShown(value: number, scale: number): number {
+  return Number((value * scale).toFixed(6));
+}
+
 /** A number input that edits `value` (stored) shown as `value * scale` with a unit. */
 export function NumberField({
   label,
@@ -28,7 +32,7 @@ export function NumberField({
   hint?: string;
 }) {
   const id = useId();
-  const shown = Number((value * scale).toFixed(6));
+  const shown = toShown(value, scale);
   const [text, setText] = useState(String(shown));
   const [lastShown, setLastShown] = useState(shown);
   // The stored value changed from outside (discard, restore, a new version).
@@ -51,11 +55,17 @@ export function NumberField({
           value={text}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
+          // A blank or partial entry ("", "-") leaves the stored value alone;
+          // on blur the field shows the stored value again.
+          onBlur={() => setText(String(shown))}
           onChange={(e) => {
             setText(e.target.value);
             const n = Number(e.target.value);
-            if (e.target.value.trim() !== "" && Number.isFinite(n))
+            if (e.target.value.trim() !== "" && Number.isFinite(n)) {
+              // Our own edit: keep the typed text ("0.", "1.0").
+              setLastShown(toShown(n / scale, scale));
               onChange(n / scale);
+            }
           }}
           className={cn("pr-10 tabular-nums", error && "border-destructive")}
         />
@@ -95,6 +105,20 @@ export function Section({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * True when no validation error belongs to this section. Previews and prices
+ * only run on valid values: a negative gap can loop the sheet layout forever
+ * and rates of 100% or more divide by zero.
+ */
+export function sectionValid(
+  errors: Record<string, string>,
+  section: "digital" | "laser" | "tienda",
+): boolean {
+  return !Object.keys(errors).some(
+    (k) => k === section || k.startsWith(`${section}.`),
   );
 }
 
