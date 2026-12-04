@@ -44,7 +44,15 @@ export default async function AdminOrdersPage({
 
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Pedidos</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">Pedidos</h1>
+        <Link
+          href="/admin/ajustes"
+          className="text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Ajustes
+        </Link>
+      </div>
       <nav aria-label="Etapas" className="flex flex-wrap gap-2">
         {STAGES.map((s) => (
           <Link

@@ -5,6 +5,7 @@ import {
   LogInIcon,
   LogOutIcon,
   PackageIcon,
+  SlidersHorizontalIcon,
   UserIcon,
 } from "lucide-react";
 import Image from "next/image";
@@ -114,10 +115,16 @@ export function UserMenu() {
           Mis pedidos
         </DropdownMenuItem>
         {isStaffRole((session.user as { role?: unknown }).role) ? (
-          <DropdownMenuItem render={<Link href="/admin/pedidos" />}>
-            <ClipboardListIcon />
-            Pedidos (admin)
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem render={<Link href="/admin/pedidos" />}>
+              <ClipboardListIcon />
+              Pedidos (admin)
+            </DropdownMenuItem>
+            <DropdownMenuItem render={<Link href="/admin/ajustes" />}>
+              <SlidersHorizontalIcon />
+              Ajustes (admin)
+            </DropdownMenuItem>
+          </>
         ) : null}
         <DropdownMenuItem
           onClick={() =>

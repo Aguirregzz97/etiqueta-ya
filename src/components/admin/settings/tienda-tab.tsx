@@ -1,0 +1,59 @@
+"use client";
+
+import { PRODUCTS, variantPriceMxn } from "@/lib/catalog/products";
+import type { Settings } from "@/lib/settings/schema";
+import type { TabProps } from "./digital-tab";
+import { NumberField, PriceExample, Section } from "./fields";
+
+const SHEETS = PRODUCTS.find((p) => p.slug === "hojas-laser")!;
+const PACK =
+  SHEETS.variants.find((v) => v.laserFormatId === "30") ?? SHEETS.variants[0];
+
+export function TiendaTab({
+  saved,
+  draft,
+  setDraft,
+  errors,
+  disabled,
+  mxnPerUsd,
+}: TabProps) {
+  const t = draft.tienda;
+  const set = (patch: Partial<typeof t>) =>
+    setDraft({ ...draft, tienda: { ...t, ...patch } });
+  const price = (s: Settings) => variantPriceMxn(PACK, mxnPerUsd, s.tienda);
+  return (
+    <Section
+      title="Precio"
+      description="Para los productos de la Tienda: hojas en blanco ahora; rollos, ribbons e impresoras cuando tengan precio."
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <NumberField
+          label="Utilidad"
+          unit="%"
+          scale={100}
+          step={0.5}
+          value={t.utilidad}
+          onChange={(v) => set({ utilidad: v })}
+          error={errors["tienda.utilidad"]}
+          disabled={disabled}
+        />
+        <NumberField
+          label="Comisión"
+          unit="%"
+          scale={100}
+          step={0.5}
+          value={t.comision}
+          onChange={(v) => set({ comision: v })}
+          error={errors["tienda.comision"]}
+          disabled={disabled}
+        />
+      </div>
+      <PriceExample
+        testId="settings-example-tienda"
+        text={`${SHEETS.name}, ${PACK.label}`}
+        before={price(saved)}
+        after={price(draft)}
+      />
+    </Section>
+  );
+}

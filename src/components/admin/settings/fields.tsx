@@ -1,0 +1,150 @@
+"use client";
+
+import { ArrowRightIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+/** A number input that edits `value` (stored) shown as `value * scale` with a unit. */
+export function NumberField({
+  label,
+  value,
+  onChange,
+  unit,
+  scale = 1,
+  step = 0.01,
+  error,
+  disabled,
+  hint,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  unit: string;
+  scale?: number;
+  step?: number;
+  error?: string;
+  disabled?: boolean;
+  hint?: string;
+}) {
+  const id = useId();
+  const shown = Number((value * scale).toFixed(6));
+  const [text, setText] = useState(String(shown));
+  const [lastShown, setLastShown] = useState(shown);
+  // The stored value changed from outside (discard, restore, a new version).
+  if (shown !== lastShown) {
+    setLastShown(shown);
+    setText(String(shown));
+  }
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      <div className="relative">
+        <Input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          step={step}
+          disabled={disabled}
+          value={text}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(e) => {
+            setText(e.target.value);
+            const n = Number(e.target.value);
+            if (e.target.value.trim() !== "" && Number.isFinite(n))
+              onChange(n / scale);
+          }}
+          className={cn("pr-10 tabular-nums", error && "border-destructive")}
+        />
+        <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm">
+          {unit}
+        </span>
+      </div>
+      {error ? (
+        <p id={`${id}-error`} className="text-destructive text-xs">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="text-muted-foreground text-xs">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+export function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="bg-card space-y-5 rounded-2xl border p-4 shadow-xs sm:p-6">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {description ? (
+          <p className="text-muted-foreground text-sm text-pretty">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const mxnFmt = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+});
+
+/** "Ejemplo: … $X → $Y" comparing the saved and the edited price. */
+export function PriceExample({
+  testId,
+  text,
+  before,
+  after,
+}: {
+  testId: string;
+  text: string;
+  before: number | null;
+  after: number | null;
+}) {
+  const changed = before !== after;
+  return (
+    <p
+      data-testid={testId}
+      className="bg-muted/50 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-4 py-3 text-sm"
+    >
+      <span className="text-muted-foreground min-w-0 flex-1 basis-56">
+        Ejemplo: {text}:{" "}
+      </span>
+      <span className="flex items-center gap-2">
+        <span
+          className={cn(
+            "tabular-nums",
+            changed ? "text-muted-foreground line-through" : "font-semibold",
+          )}
+        >
+          {before === null ? "—" : mxnFmt.format(before)}
+        </span>
+        {changed ? (
+          <>
+            <ArrowRightIcon
+              aria-label="→"
+              className="text-muted-foreground size-4"
+            />
+            <strong className="tabular-nums">
+              {after === null ? "—" : mxnFmt.format(after)}
+            </strong>
+          </>
+        ) : null}
+      </span>
+    </p>
+  );
+}

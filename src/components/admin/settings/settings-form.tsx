@@ -1,0 +1,229 @@
+"use client";
+
+import { CircleAlertIcon, CheckCircle2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  restoreSettings,
+  saveSettings,
+  type SaveSettingsResult,
+} from "@/lib/settings/actions";
+import { validateSettings, type Settings } from "@/lib/settings/schema";
+// Type only: the server module is never bundled for the client.
+import type { SettingsVersion } from "@/lib/settings/server";
+import { cn } from "@/lib/utils";
+import { DigitalTab } from "./digital-tab";
+import { HistoryTab } from "./history-tab";
+import { LaserTab } from "./laser-tab";
+import { TiendaTab } from "./tienda-tab";
+
+const ERRORS: Record<
+  Exclude<SaveSettingsResult, { ok: true }>["error"],
+  string
+> = {
+  forbidden: "Solo el dueño puede cambiar los ajustes.",
+  stale:
+    "Alguien guardó cambios mientras editabas. Recarga para ver la versión actual.",
+  invalid: "Revisa los campos marcados.",
+  server: "No pudimos guardar. Intenta de nuevo.",
+};
+
+const TRIGGER = "px-2 data-active:shadow-sm sm:px-3";
+
+export function SettingsForm({
+  settings,
+  version,
+  history,
+  canEdit,
+  mxnPerUsd,
+}: {
+  settings: Settings;
+  version: number | null;
+  history: SettingsVersion[];
+  canEdit: boolean;
+  mxnPerUsd: number;
+}) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(settings);
+  const [loadedVersion, setLoadedVersion] = useState(version);
+  const [status, setStatus] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [pending, startTransition] = useTransition();
+  // A new version arrived (after a save or restore): start over from it, but
+  // keep the status message, which a remount would lose.
+  if (version !== loadedVersion) {
+    setLoadedVersion(version);
+    setDraft(settings);
+  }
+  const dirty = useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(settings),
+    [draft, settings],
+  );
+  const check = validateSettings(draft);
+  const errors = check.ok ? {} : check.errors;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const run = (action: () => Promise<SaveSettingsResult>, okText: string) => {
+    setStatus(null);
+    startTransition(async () => {
+      try {
+        const result = await action();
+        if (result.ok) {
+          setStatus({ kind: "ok", text: okText });
+          router.refresh();
+        } else {
+          setStatus({ kind: "error", text: ERRORS[result.error] });
+        }
+      } catch {
+        // Network failure or an expired session.
+        setStatus({ kind: "error", text: ERRORS.server });
+      }
+    });
+  };
+
+  const disabled = !canEdit || pending;
+  const tab = { saved: settings, draft, setDraft, errors, disabled, mxnPerUsd };
+  return (
+    <div className="space-y-4 pb-28">
+      {!canEdit ? (
+        <p className="bg-muted/50 rounded-xl border px-4 py-3 text-sm">
+          Solo el dueño puede cambiar los ajustes. Tú puedes verlos.
+        </p>
+      ) : null}
+      {status ? (
+        <p
+          role="status"
+          data-testid="settings-status"
+          className={cn(
+            "flex items-start gap-2 rounded-xl border px-4 py-3 text-sm",
+            status.kind === "ok"
+              ? "border-emerald-600/30 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+              : "border-destructive/30 bg-destructive/5 text-destructive",
+          )}
+        >
+          {status.kind === "ok" ? (
+            <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" />
+          ) : (
+            <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
+          )}
+          {status.text}
+        </p>
+      ) : null}
+      <Tabs defaultValue="digital">
+        {/* Scrolls sideways on narrow phones instead of widening the page. */}
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <TabsList className="h-10 w-full sm:w-max">
+            <TabsTrigger
+              value="digital"
+              data-testid="settings-tab-digital"
+              className={TRIGGER}
+            >
+              <span className="sm:hidden">Digital</span>
+              <span className="hidden sm:inline">Etiqueta digital</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="laser"
+              data-testid="settings-tab-laser"
+              className={TRIGGER}
+            >
+              <span className="sm:hidden">Láser</span>
+              <span className="hidden sm:inline">Etiqueta láser</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="tienda"
+              data-testid="settings-tab-tienda"
+              className={TRIGGER}
+            >
+              Tienda
+            </TabsTrigger>
+            <TabsTrigger
+              value="historial"
+              data-testid="settings-tab-historial"
+              className={TRIGGER}
+            >
+              Historial
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="digital" className="pt-4">
+          <DigitalTab {...tab} />
+        </TabsContent>
+        <TabsContent value="laser" className="pt-4">
+          <LaserTab {...tab} />
+        </TabsContent>
+        <TabsContent value="tienda" className="pt-4">
+          <TiendaTab {...tab} />
+        </TabsContent>
+        <TabsContent value="historial" className="pt-4">
+          <HistoryTab
+            history={history}
+            current={version}
+            canEdit={canEdit && !pending}
+            onRestore={(id) =>
+              run(
+                () => restoreSettings(id, version),
+                `Versión ${id} restaurada.`,
+              )
+            }
+          />
+        </TabsContent>
+      </Tabs>
+      {canEdit && dirty ? (
+        <div className="bg-background/90 fixed inset-x-0 bottom-0 z-40 border-t shadow-[0_-4px_16px_-8px_rgb(0_0_0/0.15)] backdrop-blur">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8">
+            <p
+              className={cn(
+                "flex items-center gap-2 text-sm font-medium",
+                !check.ok && "text-destructive",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 rounded-full",
+                  check.ok ? "bg-amber-500" : "bg-destructive",
+                )}
+              />
+              {check.ok ? "Cambios sin guardar" : "Revisa los campos marcados"}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                data-testid="settings-discard"
+                disabled={pending}
+                onClick={() => {
+                  setDraft(settings);
+                  setStatus(null);
+                }}
+              >
+                Descartar
+              </Button>
+              <Button
+                data-testid="settings-save"
+                disabled={pending || !check.ok}
+                onClick={() =>
+                  run(
+                    () => saveSettings(draft, version),
+                    "Cambios guardados. Los precios nuevos ya usan estos valores.",
+                  )
+                }
+              >
+                {pending ? "Guardando…" : "Guardar cambios"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
