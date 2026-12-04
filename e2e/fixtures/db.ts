@@ -87,3 +87,15 @@ export async function deleteSettingsVersions(ids: number[]) {
   if (ids.length === 0) return;
   await sql()`delete from settings_version where id = any(${ids})`;
 }
+
+/** Highest settings version id, or 0 when there are none. */
+export async function maxSettingsVersionId(): Promise<number> {
+  const rows =
+    await sql()`select coalesce(max(id), 0) as id from settings_version`;
+  return Number(rows[0].id);
+}
+
+/** Deletes every settings version newer than `id` (a maxSettingsVersionId snapshot). */
+export async function deleteSettingsVersionsAfter(id: number) {
+  await sql()`delete from settings_version where id > ${id}`;
+}

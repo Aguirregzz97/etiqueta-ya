@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import {
   cleanup,
-  deleteSettingsVersions,
+  deleteSettingsVersionsAfter,
   hasDb,
+  maxSettingsVersionId,
   signInAs,
 } from "./fixtures/db";
 
@@ -16,9 +17,10 @@ test.describe("with the staging database", () => {
     "Needs DATABASE_URL and BETTER_AUTH_SECRET (local only).",
   );
   const created = { userIds: [] as string[], orderIds: [] as string[] };
-  const versions: number[] = [];
+  let versionSnapshot: number | null = null;
   test.afterAll(async () => {
-    await deleteSettingsVersions(versions);
+    if (versionSnapshot !== null)
+      await deleteSettingsVersionsAfter(versionSnapshot);
     await cleanup(created);
   });
 
@@ -43,6 +45,8 @@ test.describe("with the staging database", () => {
     const { userId } = await signInAs(context, "owner");
     created.userIds.push(userId);
 
+    versionSnapshot = await maxSettingsVersionId();
+
     const priceOf = async () => {
       await page.goto("/etiquetas-laser?formato=50");
       const total = page
@@ -53,39 +57,34 @@ test.describe("with the staging database", () => {
       const text = await total.innerText();
       return Number(text.replace(/[^0-9.]/g, ""));
     };
-    const before = await priceOf();
+    const saveUtilidad = async (percent: string) => {
+      await page.goto("/admin/ajustes");
+      await page.getByTestId("settings-tab-laser").click();
+      // Only the visible tab panel is in the accessibility tree.
+      await page.getByRole("tabpanel").getByLabel("Utilidad").fill(percent);
+      await page.getByTestId("settings-save").click();
+      await expect(page.getByTestId("settings-status")).toHaveText(
+        /Cambios guardados/,
+      );
+      await page.getByTestId("settings-tab-historial").click();
+      await expect(page.getByTestId("history-row").first()).toContainText(
+        new RegExp(`Láser · utilidad .+ → ${percent} %`),
+      );
+    };
 
-    await page.goto("/admin/ajustes");
-    await page.getByTestId("settings-tab-laser").click();
-    // Only the visible tab panel is in the accessibility tree.
-    await page.getByRole("tabpanel").getByLabel("Utilidad").fill("10");
-    await page.getByTestId("settings-save").click();
-    await expect(page.getByTestId("settings-status")).toHaveText(
-      /Cambios guardados/,
-    );
-    await page.getByTestId("settings-tab-historial").click();
-    const row = page.getByTestId("history-row").first();
-    await expect(row).toContainText("Láser · utilidad 0 % → 10 %");
-    versions.push(Number((await row.innerText()).match(/Versión (\d+)/)![1]));
+    await saveUtilidad("5");
+    const at5 = await priceOf();
+    await saveUtilidad("10");
+    const at10 = await priceOf();
+    expect(at10 / at5).toBeCloseTo(0.87 / 0.82, 2);
 
-    const after = await priceOf();
-    expect(after / before).toBeCloseTo(0.92 / 0.82, 2);
-
-    // Restore the version in use before the test (or defaults): restoring
-    // the second row brings the old price back.
+    // Restore the 5 % version (second history row): its price comes back.
     await page.goto("/admin/ajustes");
     await page.getByTestId("settings-tab-historial").click();
     const rows = page.getByTestId("history-row");
-    if ((await rows.count()) > 1) {
-      await rows.nth(1).getByRole("button", { name: "Restaurar" }).click();
-      await page.getByRole("button", { name: "Sí, restaurar" }).click();
-      await expect(page.getByTestId("settings-status")).toHaveText(
-        /restaurada/,
-      );
-      versions.push(
-        Number((await rows.first().innerText()).match(/Versión (\d+)/)![1]),
-      );
-      expect(await priceOf()).toBeCloseTo(before, 2);
-    }
+    await rows.nth(1).getByRole("button", { name: "Restaurar" }).click();
+    await page.getByRole("button", { name: "Sí, restaurar" }).click();
+    await expect(page.getByTestId("settings-status")).toHaveText(/restaurada/);
+    expect(await priceOf()).toBeCloseTo(at5, 2);
   });
 });
