@@ -26,7 +26,7 @@ export function LabelArt({
   return (
     <div
       className={cn(
-        "bg-card @container relative overflow-hidden border shadow-xs",
+        "bg-paper @container relative overflow-hidden border shadow-xs",
         className,
       )}
       style={{
@@ -45,7 +45,7 @@ export function LabelArt({
           draggable={false}
         />
       ) : showPlaceholderText ? (
-        <div className="text-muted-foreground flex size-full items-center justify-center p-1 text-center text-[clamp(9px,9cqw,20px)] leading-tight font-semibold">
+        <div className="text-paper-foreground/60 flex size-full items-center justify-center p-1 text-center text-[clamp(9px,9cqw,20px)] leading-tight font-semibold">
           {asset ? asset.format.toUpperCase() : "Tu diseño"}
         </div>
       ) : null}
@@ -104,7 +104,7 @@ export function SheetArt({
   return (
     <div
       className={cn(
-        "bg-card relative mx-auto w-full max-w-sm border shadow-sm",
+        "bg-paper relative mx-auto w-full max-w-sm border shadow-sm",
         className,
       )}
       style={{

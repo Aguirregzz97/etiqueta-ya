@@ -286,7 +286,8 @@ export function LaserDesigner({
     onAdd: () => void addToCart(),
     busyLabel,
     actionLabel: editing ? "Actualizar carrito" : "Agregar al carrito",
-    disabled: !file || status === "loading",
+    // A replacement file still loading: adding now would add the old one.
+    disabled: !file || loadingFile || status === "loading",
     hint: !file ? "Sube tu diseño para continuar." : null,
     footer: <AddFeedback state={feedback} />,
   };
