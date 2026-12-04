@@ -199,11 +199,13 @@ queue.
   formats in `src/lib/laser/formats.ts`, id = labels per sheet, always in the
   order `1, 2, 30, 50, 80`: `1` (2537, 8.5 × 11 in), `2` (2539, 8.5 × 5.5),
   `30` (0530, 2.625 × 1), `50` (5030, 1.5 × 1), `80` (2538, 1.75 × 0.5).
-  Sheet margins and gaps are provisional (`TODO(owner)`). Pricing
+  Sheet margins and gaps are editable in `/admin/ajustes` (the defaults are still
+  provisional, `TODO(owner)`). Pricing
   (`src/lib/laser/pricing.ts`) starts from the supplier list price per 1,000
   labels (blank / bw / color; `src/lib/pricing/list-price.ts`), so sheet USD =
-  list × perSheet / 1000; sale = USD ÷ (1 − `AGENT_COMMISSION`) × MXN rate ×
-  (1 + `FX_BUFFER`), plus IVA, with the constants from `pricing-config.ts`.
+  list × perSheet / 1000; sale = USD ÷ (1 − utilidad − comisión) × MXN rate ×
+  (1 + `FX_BUFFER`), plus IVA; utilidad and comisión come from the laser
+  section of the admin settings, `FX_BUFFER` and IVA from `pricing-config.ts`.
   The printed minimum, min(ceil(1000 / perSheet), 100) sheets, is provisional
   (`TODO(owner)`). The designer takes a design file, recommends the format
   that fits its aspect ratio (3% tolerance; rules in `src/lib/laser/fit.ts`,
@@ -212,6 +214,7 @@ queue.
   or PNG with `?tipo=png`). The cart kind is `laser-label`
   (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
   formato ya no está disponible".
+- **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the digital planilla margins and gap, and each laser format's margins and gaps live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` equal the original constants. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings.
 - **Blank laser sheets** (`/hojas-laser`) are sold as "Paquete de 250 hojas"
   at a live price: `Variant.priceUsd` converted by `variantPriceMxn`.
 - The end-to-end specs `e2e/design-editing.spec.ts` and `e2e/laser.spec.ts` really upload to the staging

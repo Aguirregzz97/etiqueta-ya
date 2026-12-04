@@ -5,10 +5,10 @@ as they land. Code that waits on the owner is marked `TODO(owner)`.
 
 ## Waiting on the owner
 
-- [ ] **Laser sheet margins and gaps** (`src/lib/laser/formats.ts`).
-      Provisional today: 30 and 80 use the matching Avery layouts (5160,
-      5167), 1 and 2 have none, 50 is centered with no gap. Will be editable
-      from `/admin/ajustes` once the settings page exists.
+- [ ] **Laser sheet margins and gaps**: enter the real values in
+      `/admin/ajustes` → Etiqueta láser → Formatos. Provisional defaults
+      today: 30 and 80 use the matching Avery layouts (5160, 5167), 1 and 2
+      have none, 50 is centered with no gap.
 - [ ] **Printed laser minimum** (`src/lib/laser/pricing.ts`). The price lists
       say "Pedido mínimo 1 millar"; today the minimum is 1,000 labels, capped
       at 100 sheets. Confirm what it means for carta (1 per sheet) and media
@@ -59,10 +59,3 @@ Then:
 - [ ] Link the laser designer to the blank sheets in the Tienda?
 - [ ] A "contáctanos" message for very large orders, above Stripe's per-item
       amount limit?
-
-## In progress
-
-- [ ] **Admin settings page** (`/admin/ajustes`): commission and utilidad
-      for digital labels, laser labels and the Tienda; digital planilla
-      margins and gap; per-format laser margins and gaps; version history.
-      Design under discussion.
