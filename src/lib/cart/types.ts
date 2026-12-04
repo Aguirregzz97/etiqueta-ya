@@ -4,6 +4,7 @@
 // `config` whenever the cart is shown.
 import type { z } from "zod";
 import type { MaterialId, ShapeId } from "@/lib/configurator/types";
+import type { Settings } from "@/lib/settings/schema";
 
 export const ITEM_KINDS = ["catalog", "digital-label", "laser-label"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
@@ -30,6 +31,7 @@ export interface NewCartItem<C = unknown> {
 
 export interface PriceContext {
   mxnPerUsd: number;
+  settings: Settings;
 }
 
 /** What to draw beside a cart line. */

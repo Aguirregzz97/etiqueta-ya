@@ -48,6 +48,7 @@ describe("quoteLaserLabels", () => {
     const q = quoteLaserLabels(
       { formatId: "50", print: "bw", labels: 2010 },
       20,
+      DEFAULT_SETTINGS.laser,
     );
     expect(q.sheets).toBe(41);
     expect(q.labelsDelivered).toBe(2050);
@@ -56,6 +57,7 @@ describe("quoteLaserLabels", () => {
     const q = quoteLaserLabels(
       { formatId: "80", print: "color", labels: 10 },
       20,
+      DEFAULT_SETTINGS.laser,
     );
     expect(q.sheets).toBe(13);
     expect(q.minimumSheets).toBe(13);
@@ -65,6 +67,7 @@ describe("quoteLaserLabels", () => {
     const q = quoteLaserLabels(
       { formatId: "80", print: "bw", labels: 1040 },
       20,
+      DEFAULT_SETTINGS.laser,
     );
     const sheetUsd = (4.39 * 80) / 1000;
     const subtotal = Math.round((sheetUsd / 0.92) * 13 * 20 * 1.02 * 100) / 100;
@@ -77,10 +80,12 @@ describe("quoteLaserLabels", () => {
     const bw = quoteLaserLabels(
       { formatId: "30", print: "bw", labels: 3000 },
       20,
+      DEFAULT_SETTINGS.laser,
     );
     const color = quoteLaserLabels(
       { formatId: "30", print: "color", labels: 3000 },
       20,
+      DEFAULT_SETTINGS.laser,
     );
     expect(color.total).toBeGreaterThan(bw.total);
     expect(bw.sheetPriceMxn).toBeGreaterThan(8);
@@ -89,7 +94,7 @@ describe("quoteLaserLabels", () => {
 
 it("adds laser utilidad on top of the commission", () => {
   const input = { formatId: "50", print: "color", labels: 1000 } as const;
-  const today = quoteLaserLabels(input, 20);
+  const today = quoteLaserLabels(input, 20, DEFAULT_SETTINGS.laser);
   expect(quoteLaserLabels(input, 20, DEFAULT_SETTINGS.laser)).toEqual(today);
   const withProfit = quoteLaserLabels(input, 20, {
     utilidad: 0.1,

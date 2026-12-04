@@ -22,6 +22,7 @@ import type { DesignFileRef } from "@/lib/cart/kinds/digital-label";
 import { uploadDesignFile } from "@/lib/design-files/upload";
 import type { ExchangeRate } from "@/lib/fx/banxico";
 import { OptionsPanel } from "./options-panel";
+import type { DigitalSettings } from "@/lib/settings/schema";
 import { PreviewPanel } from "./preview-panel";
 import { PricePill, PriceSummary } from "./price-summary";
 import { useConfigurator } from "./use-configurator";
@@ -34,6 +35,8 @@ const CostBreakdown = dynamic(() =>
 
 interface ConfiguratorProps {
   fx: ExchangeRate;
+  /** Saved margins the quote is priced with. */
+  digital: DigitalSettings;
   /** Internal cost breakdown; the page sets it only when ENV=local. */
   showCosts?: boolean;
   /** Page heading: above the preview on phones, atop the options on desktop. */
@@ -45,12 +48,14 @@ interface ConfiguratorProps {
 
 export function Configurator({
   fx,
+  digital,
   showCosts = false,
   intro,
   editSource,
 }: ConfiguratorProps) {
   const { state, dispatch, uploadFile, quote, file, restore } = useConfigurator(
     fx.mxnPerUsd,
+    digital,
   );
   // Stable across renders, so the loader runs once per source.
   const sourceKey = editSource
@@ -264,7 +269,12 @@ export function Configurator({
           footer={<AddFeedback state={feedback} />}
         />
         {showCosts && !loadingEdit ? (
-          <CostBreakdown config={state.config} quote={quote} fx={fx} />
+          <CostBreakdown
+            config={state.config}
+            quote={quote}
+            fx={fx}
+            digital={digital}
+          />
         ) : null}
       </div>
       <PricePill

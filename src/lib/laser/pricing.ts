@@ -3,7 +3,7 @@
 // Utilidad and comisión come from the laser settings.
 import { FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
 import { listPriceMxn, round2, saleUsd } from "@/lib/pricing/list-price";
-import { DEFAULT_SETTINGS, type ProfitRates } from "@/lib/settings/schema";
+import type { ProfitRates } from "@/lib/settings/schema";
 import { findLaserFormat, type LaserFormatId } from "./formats";
 
 export type LaserPrint = "bw" | "color";
@@ -72,7 +72,7 @@ export interface LaserQuote {
 export function quoteLaserLabels(
   input: { formatId: LaserFormatId; print: LaserPrint; labels: number },
   mxnPerUsd: number,
-  laser: ProfitRates = DEFAULT_SETTINGS.laser,
+  laser: ProfitRates,
 ): LaserQuote {
   const { perSheet } = format(input.formatId);
   const minimumSheets = minPrintedSheets(input.formatId);

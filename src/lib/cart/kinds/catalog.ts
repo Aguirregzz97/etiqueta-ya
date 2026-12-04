@@ -54,7 +54,9 @@ export const catalogKind: KindModule<CatalogConfig> = {
   },
   price(config, ctx) {
     const found = find(config);
-    return found ? variantPriceMxn(found.variant, ctx.mxnPerUsd) : null;
+    return found
+      ? variantPriceMxn(found.variant, ctx.mxnPerUsd, ctx.settings.tienda)
+      : null;
   },
   sameLine(a, b) {
     return a.slug === b.slug && a.variantId === b.variantId;

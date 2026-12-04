@@ -7,6 +7,7 @@ import {
   fromPrice,
   type Product,
 } from "@/lib/catalog/products";
+import type { TiendaSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 
 /** A Tienda product: picture, name, one line, price, link to its page. */
@@ -14,12 +15,14 @@ export function ShopCard({
   product,
   compact = false,
   mxnPerUsd,
+  tienda,
 }: {
   product: Product;
   compact?: boolean;
   mxnPerUsd: number;
+  tienda: TiendaSettings;
 }) {
-  const from = fromPrice(product, mxnPerUsd);
+  const from = fromPrice(product, mxnPerUsd, tienda);
   // The sheet product shows a mid-size format; others their first variant.
   const variant = findVariant(
     product,

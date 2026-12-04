@@ -3,6 +3,7 @@ import type { EditSource } from "@/components/configurator/use-edit-line";
 import { LaserDesigner } from "@/components/laser/laser-designer";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { findLaserFormat } from "@/lib/laser/formats";
+import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
   title: "Etiquetas láser personalizadas · EtiquetaYa",
@@ -28,13 +29,17 @@ export default async function EtiquetasLaserPage({
     : pedido && linea && /^\d{1,3}$/.test(linea)
       ? { from: "order", orderId: pedido, position: Number(linea) }
       : undefined;
-  const fx = await getUsdMxnRate();
+  const [fx, { settings }] = await Promise.all([
+    getUsdMxnRate(),
+    getSettings(),
+  ]);
   const format = findLaserFormat(one("formato") ?? "");
   return (
     <main className="flex flex-1 flex-col">
       <LaserDesigner
         key={source ? JSON.stringify(source) : "new"}
         mxnPerUsd={fx.mxnPerUsd}
+        laser={settings.laser}
         initialFormatId={format?.id}
         source={source}
       />

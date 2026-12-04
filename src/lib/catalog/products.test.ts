@@ -90,15 +90,17 @@ describe("PRODUCTS", () => {
 
   it("prices USD variants at the live rate, fixed MXN variants as is", () => {
     const pack = findVariant(getProduct("hojas-laser"), "1");
-    expect(variantPriceMxn(pack, 20)).toBe(
+    expect(variantPriceMxn(pack, 20, DEFAULT_SETTINGS.tienda)).toBe(
       listPriceMxn(pack.priceUsd!, 20, DEFAULT_SETTINGS.tienda),
     );
     const printer = findVariant(getProduct("impresoras"), "compacta");
-    expect(variantPriceMxn(printer, 20)).toBeNull();
-    expect(fromPrice(getProduct("hojas-laser"), 20)).toBe(
+    expect(variantPriceMxn(printer, 20, DEFAULT_SETTINGS.tienda)).toBeNull();
+    expect(
+      fromPrice(getProduct("hojas-laser"), 20, DEFAULT_SETTINGS.tienda),
+    ).toBe(
       Math.min(
         ...getProduct("hojas-laser").variants.map((v) =>
-          variantPriceMxn(v, 20)!,
+          variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)!,
         ),
       ),
     );
@@ -127,8 +129,16 @@ describe("price helpers", () => {
   });
 
   it("fromPrice is the cheapest known price", () => {
-    expect(fromPrice(withPrices([null, 320, 250, null]), 20)).toBe(250);
-    expect(fromPrice(withPrices([null, null]), 20)).toBeNull();
+    expect(
+      fromPrice(
+        withPrices([null, 320, 250, null]),
+        20,
+        DEFAULT_SETTINGS.tienda,
+      ),
+    ).toBe(250);
+    expect(
+      fromPrice(withPrices([null, null]), 20, DEFAULT_SETTINGS.tienda),
+    ).toBeNull();
   });
 
   it("formatPrice shows MXN or the placeholder text", () => {
@@ -140,9 +150,9 @@ describe("price helpers", () => {
 it("prices Tienda variants with the Tienda settings", () => {
   const v = PRODUCTS[0].variants[0];
   expect(variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)).toBe(
-    variantPriceMxn(v, 20),
+    variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda),
   );
   expect(
     variantPriceMxn(v, 20, { utilidad: 0.2, comision: 0.08 })!,
-  ).toBeGreaterThan(variantPriceMxn(v, 20)!);
+  ).toBeGreaterThan(variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)!);
 });

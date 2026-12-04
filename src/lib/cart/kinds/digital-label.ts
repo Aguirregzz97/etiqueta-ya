@@ -157,7 +157,7 @@ export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
     };
   },
   price(config, ctx) {
-    const quote = quoteOrder(config, ctx.mxnPerUsd);
+    const quote = quoteOrder(config, ctx.mxnPerUsd, ctx.settings.digital);
     return quote.fits ? quote.total : null;
   },
   sameLine() {

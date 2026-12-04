@@ -20,15 +20,18 @@ import {
   variantPriceMxn,
   type ProductSlug,
 } from "@/lib/catalog/products";
+import type { TiendaSettings } from "@/lib/settings/schema";
 
 export function ProductPage({
   slug,
   variantId,
   mxnPerUsd,
+  tienda,
 }: {
   slug: ProductSlug;
   variantId?: string;
   mxnPerUsd: number;
+  tienda: TiendaSettings;
 }) {
   const product = getProduct(slug);
   const router = useRouter();
@@ -44,7 +47,7 @@ export function ProductPage({
     setSelectedId(findVariant(product, variantId).id);
   }
   const variant = findVariant(product, selectedId);
-  const price = variantPriceMxn(variant, mxnPerUsd);
+  const price = variantPriceMxn(variant, mxnPerUsd, tienda);
   const { add, status } = useCart();
   const [adding, setAdding] = useState(false);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });

@@ -7,8 +7,9 @@ import {
   stripeLineItems,
   toCentavos,
 } from "./build";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 
-const ctx = { mxnPerUsd: 18 };
+const ctx = { mxnPerUsd: 18, settings: DEFAULT_SETTINGS };
 const designId = "0b6b2c1e-4f3a-4c2e-9d1a-2f5e6a7b8c9d";
 
 // A catalog variant with a null price ("Precio por confirmar").

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseItem, parseNewItem, priceItem, describeItem } from "./index";
 import { quoteLaserLabels } from "@/lib/laser/pricing";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 
 const design = {
   designFileId: "0b6f7c1e-0000-4000-8000-0000000000aa",
@@ -31,8 +32,12 @@ describe("laser-label kind", () => {
 
   it("prices like the laser quote", () => {
     const item = { kind: "laser-label" as const, config };
-    expect(priceItem(item, { mxnPerUsd: 20 })).toBe(
-      quoteLaserLabels({ formatId: "50", print: "bw", labels: 1000 }, 20).total,
+    expect(priceItem(item, { mxnPerUsd: 20, settings: DEFAULT_SETTINGS })).toBe(
+      quoteLaserLabels(
+        { formatId: "50", print: "bw", labels: 1000 },
+        20,
+        DEFAULT_SETTINGS.laser,
+      ).total,
     );
   });
 
@@ -57,7 +62,9 @@ describe("laser-label kind", () => {
       addedAt: "2026-12-03T00:00:00Z",
     });
     expect(stored).not.toBeNull();
-    expect(priceItem(stored!, { mxnPerUsd: 20 })).toBeNull();
+    expect(
+      priceItem(stored!, { mxnPerUsd: 20, settings: DEFAULT_SETTINGS }),
+    ).toBeNull();
     expect(describeItem(stored!).details).toContain(
       "Este formato ya no está disponible",
     );

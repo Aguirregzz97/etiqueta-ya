@@ -61,35 +61,39 @@ describe("sheetCost", () => {
 
 describe("quoteOrder", () => {
   it("prices the default order", () => {
-    expect(quoteOrder(defaults, 19.75)).toMatchObject({
-      fits: true,
-      perSheet: 21,
-      sheets: 48,
-      labelsDelivered: 1008,
-      subtotal: 1294.77,
-      iva: 207.16,
-      total: 1501.93,
-      unitPrice: 1.49,
-    });
+    expect(quoteOrder(defaults, 19.75, DEFAULT_SETTINGS.digital)).toMatchObject(
+      {
+        fits: true,
+        perSheet: 21,
+        sheets: 48,
+        labelsDelivered: 1008,
+        subtotal: 1294.77,
+        iva: 207.16,
+        total: 1501.93,
+        unitPrice: 1.49,
+      },
+    );
   });
 
   it("charges the 40-sheet minimum for small orders", () => {
-    expect(quoteOrder({ ...defaults, labels: 100 }, 19.75)).toMatchObject({
+    expect(
+      quoteOrder({ ...defaults, labels: 100 }, 19.75, DEFAULT_SETTINGS.digital),
+    ).toMatchObject({
       sheets: 40,
       labelsDelivered: 840,
     });
   });
 
   it("applies the FX buffer to the rate", () => {
-    const a = quoteOrder(defaults, 20);
-    const b = quoteOrder(defaults, 20 * 1.02);
+    const a = quoteOrder(defaults, 20, DEFAULT_SETTINGS.digital);
+    const b = quoteOrder(defaults, 20 * 1.02, DEFAULT_SETTINGS.digital);
     expect(b.subtotal).toBeGreaterThan(a.subtotal);
     expect(a.subtotal).toBeCloseTo(a.sheetPriceUsd * 48 * 20 * 1.02, 1);
   });
 
   it("orders materials and laminates by cost", () => {
     const total = (o: Partial<Pick<LabelConfig, "material" | "laminate">>) =>
-      quoteOrder({ ...defaults, ...o }, 19.75).total;
+      quoteOrder({ ...defaults, ...o }, 19.75, DEFAULT_SETTINGS.digital).total;
     expect(total({ material: "bopp-white" })).toBeGreaterThan(total({}));
     expect(total({ laminate: "gloss" })).toBeGreaterThan(total({}));
     expect(total({ laminate: "matte" })).toBeGreaterThan(
@@ -101,17 +105,23 @@ describe("quoteOrder", () => {
     const square = quoteOrder(
       { ...defaults, shape: "rectangle", widthIn: 2, heightIn: 2 },
       19.75,
+      DEFAULT_SETTINGS.digital,
     );
     const circle = quoteOrder(
       { ...defaults, shape: "circle", widthIn: 2, heightIn: 2 },
       19.75,
+      DEFAULT_SETTINGS.digital,
     );
     expect(circle.sheetPriceUsd).toBeLessThan(square.sheetPriceUsd);
   });
 
   it("returns an unpriced quote when the label does not fit", () => {
     expect(
-      quoteOrder({ ...defaults, widthIn: 10.5, heightIn: 16 }, 19.75),
+      quoteOrder(
+        { ...defaults, widthIn: 10.5, heightIn: 16 },
+        19.75,
+        DEFAULT_SETTINGS.digital,
+      ),
     ).toMatchObject({ fits: false, total: 0, sheets: 0 });
   });
 
@@ -138,6 +148,7 @@ describe("quoteOrder", () => {
                   labels,
                 },
                 rate,
+                DEFAULT_SETTINGS.digital,
               );
               const cents =
                 Math.round(q.subtotal * 100) + Math.round(q.iva * 100);
@@ -162,7 +173,7 @@ it("defaults to today's settings and follows a new utilidad", () => {
     heightIn: 2,
     labels: 1000,
   } as const;
-  const today = quoteOrder(config, 20);
+  const today = quoteOrder(config, 20, DEFAULT_SETTINGS.digital);
   expect(quoteOrder(config, 20, DEFAULT_SETTINGS.digital)).toEqual(today);
   const more = quoteOrder(config, 20, {
     ...DEFAULT_SETTINGS.digital,

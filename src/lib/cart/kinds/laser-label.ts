@@ -9,6 +9,7 @@ import {
 } from "@/lib/laser/formats";
 import type { FitMode } from "@/lib/laser/fit";
 import { quoteLaserLabels, type LaserPrint } from "@/lib/laser/pricing";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import type { KindModule, LineImage } from "../types";
 import { designFileRefSchema, type DesignFileRef } from "./digital-label";
 
@@ -67,6 +68,8 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
         labels: config.labels,
       },
       1,
+      // Counts only: they don't depend on prices or margins.
+      DEFAULT_SETTINGS.laser,
     );
     const image: LineImage = {
       kind: "label-art",
@@ -96,6 +99,7 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
     return quoteLaserLabels(
       { formatId: format.id, print: config.print, labels: config.labels },
       ctx.mxnPerUsd,
+      ctx.settings.laser,
     ).total;
   },
   sameLine() {

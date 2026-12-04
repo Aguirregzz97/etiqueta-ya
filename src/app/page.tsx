@@ -13,6 +13,7 @@ import { HeroArt } from "@/components/site/hero-art";
 import { SheetDiagram } from "@/components/site/sheet-diagram";
 import { buttonVariants } from "@/components/ui/button";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
+import { getSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { findLaserFormat } from "@/lib/laser/formats";
 import { cn } from "@/lib/utils";
@@ -90,7 +91,10 @@ const productTag =
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const fx = await getUsdMxnRate();
+  const [fx, { settings }] = await Promise.all([
+    getUsdMxnRate(),
+    getSettings(),
+  ]);
   return (
     <main className="flex-1">
       {/* Hero: what you can do, and the two ways to do it */}
@@ -266,7 +270,12 @@ export default async function Home() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {PRODUCTS.map((product) => (
               <li key={product.slug}>
-                <ShopCard product={product} compact mxnPerUsd={fx.mxnPerUsd} />
+                <ShopCard
+                  product={product}
+                  compact
+                  mxnPerUsd={fx.mxnPerUsd}
+                  tienda={settings.tienda}
+                />
               </li>
             ))}
           </ul>

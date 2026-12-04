@@ -11,6 +11,7 @@ import {
   parseNewItem,
   priceItem,
 } from "./index";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 
 const sheet = {
   kind: "catalog",
@@ -82,7 +83,9 @@ describe("catalog kind", () => {
     ]) {
       const stored = parseItem(item({ kind: "catalog", config }));
       expect(stored).not.toBeNull();
-      expect(priceItem(stored!, { mxnPerUsd: 20 })).toBeNull();
+      expect(
+        priceItem(stored!, { mxnPerUsd: 20, settings: DEFAULT_SETTINGS }),
+      ).toBeNull();
       expect(describeItem(stored!)).toMatchObject({
         title: "Producto no disponible",
         unavailable: true,
@@ -106,17 +109,21 @@ describe("catalog kind", () => {
   });
 
   it("prices sheets live from USD and leaves unpriced products null", () => {
-    expect(priceItem(sheet, { mxnPerUsd: 20 })).toBe(
-      variantPriceMxn(PRODUCTS[0].variants[0], 20),
+    expect(
+      priceItem(sheet, { mxnPerUsd: 20, settings: DEFAULT_SETTINGS }),
+    ).toBe(
+      variantPriceMxn(PRODUCTS[0].variants[0], 20, DEFAULT_SETTINGS.tienda),
     );
-    expect(priceItem(sheet, { mxnPerUsd: 20 })).toBeGreaterThan(0);
+    expect(
+      priceItem(sheet, { mxnPerUsd: 20, settings: DEFAULT_SETTINGS }),
+    ).toBeGreaterThan(0);
     expect(
       priceItem(
         {
           kind: "catalog",
           config: { slug: "rollos-termicos", variantId: "4x6" },
         },
-        { mxnPerUsd: 20 },
+        { mxnPerUsd: 20, settings: DEFAULT_SETTINGS },
       ),
     ).toBeNull();
   });
@@ -187,9 +194,9 @@ describe("digital-label kind", () => {
   });
 
   it("prices with the configurator's quote", () => {
-    expect(priceItem(label, { mxnPerUsd: 20 })).toBe(
-      quoteOrder(labelConfig, 20).total,
-    );
+    expect(
+      priceItem(label, { mxnPerUsd: 20, settings: DEFAULT_SETTINGS }),
+    ).toBe(quoteOrder(labelConfig, 20, DEFAULT_SETTINGS.digital).total);
   });
 
   it("describes options, size, count and file", () => {

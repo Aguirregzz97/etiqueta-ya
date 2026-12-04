@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { Configurator } from "@/components/configurator/configurator";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
+import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
   title: "Etiquetas digitales personalizadas · EtiquetaYa",
@@ -34,7 +35,10 @@ export default async function EtiquetasDigitalesPage({
       : typeof pedido === "string" && Number.isInteger(position)
         ? { from: "order", orderId: pedido, position }
         : undefined;
-  const fx = await getUsdMxnRate();
+  const [fx, { settings }] = await Promise.all([
+    getUsdMxnRate(),
+    getSettings(),
+  ]);
   // Internal costs are shown only by `pnpm dev` with ENV=local in .env.local.
   // Next also loads .env.local for `next start`, so require development mode too.
   const showCosts =
@@ -51,6 +55,7 @@ export default async function EtiquetasDigitalesPage({
               : "new"
         }
         fx={fx}
+        digital={settings.digital}
         showCosts={showCosts}
         editSource={editSource}
         intro={

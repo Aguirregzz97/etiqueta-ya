@@ -14,6 +14,7 @@ import {
   type LineMaker,
 } from "./ops";
 import type { CartItem, NewCartItem } from "./types";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 
 function maker(): LineMaker {
   let n = 0;
@@ -176,7 +177,10 @@ describe("cartCount / cartTotals", () => {
 
   it("totals priced lines and counts unpriced ones", () => {
     const items = [line("a", roll()), line("b", label())];
-    const totals = cartTotals(items, { mxnPerUsd: 20 });
+    const totals = cartTotals(items, {
+      mxnPerUsd: 20,
+      settings: DEFAULT_SETTINGS,
+    });
     expect(totals.lines[0].unitPrice).toBeNull(); // rolls have no price yet
     expect(totals.lines[0].lineTotal).toBeNull();
     expect(totals.unpricedCount).toBe(1);
@@ -194,7 +198,10 @@ describe("cartCount / cartTotals", () => {
       config: { slug: "hojas-laser", variantId: "84" },
       quantity: 1,
     });
-    const totals = cartTotals([line("a", roll()), gone], { mxnPerUsd: 20 });
+    const totals = cartTotals([line("a", roll()), gone], {
+      mxnPerUsd: 20,
+      settings: DEFAULT_SETTINGS,
+    });
     expect(totals.unpricedCount).toBe(1);
     expect(totals.unavailableCount).toBe(1);
   });

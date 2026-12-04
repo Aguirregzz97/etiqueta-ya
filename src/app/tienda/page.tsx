@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { ShopCard } from "@/components/catalog/shop-card";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
+import { getSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
 
 export const metadata: Metadata = {
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function TiendaPage() {
-  const fx = await getUsdMxnRate();
+  const [fx, { settings }] = await Promise.all([
+    getUsdMxnRate(),
+    getSettings(),
+  ]);
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-12 lg:px-8 lg:py-16">
       <header className="max-w-2xl space-y-3">
@@ -37,7 +41,11 @@ export default async function TiendaPage() {
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {PRODUCTS.map((product) => (
           <li key={product.slug}>
-            <ShopCard product={product} mxnPerUsd={fx.mxnPerUsd} />
+            <ShopCard
+              product={product}
+              mxnPerUsd={fx.mxnPerUsd}
+              tienda={settings.tienda}
+            />
           </li>
         ))}
       </ul>

@@ -1,8 +1,4 @@
-import {
-  DEFAULT_SETTINGS,
-  type DigitalSettings,
-  type ProfitRates,
-} from "@/lib/settings/schema";
+import { type DigitalSettings, type ProfitRates } from "@/lib/settings/schema";
 import { perimeterIn } from "./perimeter";
 import {
   CUT,
@@ -114,7 +110,7 @@ export function quoteOrder(
     "material" | "laminate" | "shape" | "widthIn" | "heightIn" | "labels"
   >,
   mxnPerUsd: number,
-  digital: DigitalSettings = DEFAULT_SETTINGS.digital,
+  digital: DigitalSettings,
 ): Quote {
   const layout = layoutSheet(
     config.widthIn,

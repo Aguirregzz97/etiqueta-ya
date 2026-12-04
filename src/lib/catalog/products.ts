@@ -8,7 +8,7 @@ import {
 } from "@/lib/laser/formats";
 import { blankPackListUsd } from "@/lib/laser/pricing";
 import { listPriceMxn } from "@/lib/pricing/list-price";
-import { DEFAULT_SETTINGS, type ProfitRates } from "@/lib/settings/schema";
+import type { ProfitRates } from "@/lib/settings/schema";
 
 export const PRODUCT_SLUGS = [
   "hojas-laser",
@@ -222,7 +222,7 @@ export function findVariant(product: Product, id: string | undefined): Variant {
 export function variantPriceMxn(
   variant: Variant,
   mxnPerUsd: number,
-  tienda: ProfitRates = DEFAULT_SETTINGS.tienda,
+  tienda: ProfitRates,
 ): number | null {
   if (variant.priceMxn !== null) return variant.priceMxn;
   return variant.priceUsd !== undefined
@@ -234,7 +234,7 @@ export function variantPriceMxn(
 export function fromPrice(
   product: Product,
   mxnPerUsd: number,
-  tienda: ProfitRates = DEFAULT_SETTINGS.tienda,
+  tienda: ProfitRates,
 ): number | null {
   const known = product.variants
     .map((v) => variantPriceMxn(v, mxnPerUsd, tienda))

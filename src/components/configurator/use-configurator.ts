@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { LabelConfig } from "@/lib/configurator/types";
+import type { DigitalSettings } from "@/lib/settings/schema";
 import { quoteOrder } from "@/lib/configurator/pricing";
 import { configuratorReducer, initialState } from "@/lib/configurator/state";
 import { checkFile } from "@/lib/design-file/check-file";
@@ -19,7 +20,7 @@ function revoke(asset: DesignAsset | null) {
   if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
 }
 
-export function useConfigurator(mxnPerUsd: number) {
+export function useConfigurator(mxnPerUsd: number, digital: DigitalSettings) {
   const [state, dispatch] = useReducer(configuratorReducer, initialState);
   const [file, setFile] = useState<File | null>(null);
   const assetRef = useRef<DesignAsset | null>(null);
@@ -68,8 +69,8 @@ export function useConfigurator(mxnPerUsd: number) {
   );
 
   const quote = useMemo(
-    () => quoteOrder(state.config, mxnPerUsd),
-    [state.config, mxnPerUsd],
+    () => quoteOrder(state.config, mxnPerUsd, digital),
+    [state.config, mxnPerUsd, digital],
   );
 
   return { state, dispatch, uploadFile, quote, file, restore };

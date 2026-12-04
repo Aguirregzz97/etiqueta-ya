@@ -9,6 +9,7 @@ import { KIND_EDIT_PATH } from "@/lib/cart/kinds";
 import { cartTotals } from "@/lib/cart/ops";
 import { MAX_QUANTITY } from "@/lib/cart/types";
 import type { LineProblemReason } from "@/lib/orders/build";
+import type { Settings } from "@/lib/settings/schema";
 import { CartLineImage } from "./cart-line-image";
 import { useCart, type CartOpResult } from "./cart-provider";
 
@@ -65,9 +66,11 @@ function PayButton({
 
 export function CartView({
   mxnPerUsd,
+  settings,
   checkoutEnabled,
 }: {
   mxnPerUsd: number;
+  settings: Settings;
   checkoutEnabled: boolean;
 }) {
   const { items, status, loadError, setQuantity, remove, checkout } = useCart();
@@ -125,7 +128,7 @@ export function CartView({
 
   const { lines, subtotal, unpricedCount, unavailableCount } = cartTotals(
     items,
-    { mxnPerUsd },
+    { mxnPerUsd, settings },
   );
   // Removed products don't count as lines to pay or to price.
   const forSale = lines.length - unavailableCount;

@@ -43,8 +43,8 @@ import {
 } from "@/lib/laser/fit";
 import { FIT_MODES_TEXT } from "@/lib/laser/fit-text";
 import {
-  findLaserFormat,
   formatSize,
+  laserFormats,
   type LaserFormat,
   type LaserFormatId,
 } from "@/lib/laser/formats";
@@ -54,6 +54,7 @@ import {
   type LaserPrint,
   type LaserQuote,
 } from "@/lib/laser/pricing";
+import type { LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 import { FormatPicker } from "./format-picker";
 import { FittedLabel, FittedSheet } from "./label-preview";
@@ -78,8 +79,11 @@ function revoke(asset: DesignAsset | null) {
   if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
 }
 
-function formatById(id: LaserFormatId): LaserFormat {
-  const found = findLaserFormat(id);
+function formatById(
+  formats: readonly LaserFormat[],
+  id: LaserFormatId,
+): LaserFormat {
+  const found = formats.find((f) => f.id === id);
   if (!found) throw new Error(`Unknown laser format: ${id}`);
   return found;
 }
@@ -89,6 +93,8 @@ const STEPS: readonly Step[] = [1, 2, 3, 4];
 
 interface LaserDesignerProps {
   mxnPerUsd: number;
+  /** Saved margins and sheet layouts. */
+  laser: LaserSettings;
   /** From ?formato=; counts as the customer's choice. */
   initialFormatId?: LaserFormatId;
   /** Cart line to edit (?editar=), or a past order's line (?pedido=&linea=). */
@@ -97,6 +103,7 @@ interface LaserDesignerProps {
 
 export function LaserDesigner({
   mxnPerUsd,
+  laser,
   initialFormatId,
   source: sourceProp,
 }: LaserDesignerProps) {
@@ -176,13 +183,15 @@ export function LaserDesigner({
     () => false,
   );
 
-  const format = formatById(formatId);
+  const formats = useMemo(() => laserFormats(laser), [laser]);
+  const format = formatById(formats, formatId);
   const ratio = asset ? designRatioOf(asset) : null;
   const minimumLabels = minPrintedSheets(formatId) * format.perSheet;
   const requested = labels ?? minimumLabels;
   const quote = quoteLaserLabels(
     { formatId, print, labels: requested },
     mxnPerUsd,
+    laser,
   );
 
   const touch = (step: Step) =>
@@ -461,6 +470,7 @@ export function LaserDesigner({
             summary={`${sizeText(format)} · ${format.perSheet} por hoja`}
           >
             <FormatPicker
+              formats={formats}
               asset={asset}
               ratio={ratio}
               fit={fit}
@@ -494,6 +504,7 @@ export function LaserDesigner({
                 quoteLaserLabels(
                   { formatId, print: p, labels: requested },
                   mxnPerUsd,
+                  laser,
                 )
               }
               onChange={(p) => {

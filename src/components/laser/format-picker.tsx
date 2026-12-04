@@ -12,8 +12,8 @@ import {
   type FitMode,
 } from "@/lib/laser/fit";
 import {
-  LASER_FORMATS,
   formatSize,
+  type LaserFormat,
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import { DESIGN_SHAPE_TEXT } from "@/lib/laser/fit-text";
@@ -21,12 +21,14 @@ import { cn } from "@/lib/utils";
 import { FittedLabel, SheetArt } from "./label-preview";
 
 export function FormatPicker({
+  formats,
   asset,
   ratio,
   fit,
   value,
   onChange,
 }: {
+  formats: readonly LaserFormat[];
   asset: DesignAsset | null;
   /** The design's width ÷ height; null when unknown or not uploaded. */
   ratio: number | null;
@@ -43,7 +45,7 @@ export function FormatPicker({
         aria-label="Formato de etiqueta"
         className="grid grid-cols-2 gap-3 sm:grid-cols-3"
       >
-        {LASER_FORMATS.map((f) => {
+        {formats.map((f) => {
           const selected = f.id === value;
           const badge =
             ratio !== null && best ? fitBadge(ratio, f, fit, best) : null;
