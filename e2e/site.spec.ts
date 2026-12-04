@@ -75,7 +75,7 @@ test("laser sheets: choosing a format updates the drawing and URL", async ({
   await expect(page).toHaveURL(/\/hojas-laser\?formato=80$/);
   await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(80);
   await expect(page.getByTestId("variant-specs")).toContainText(
-    "80 etiquetas de 1 3/4 × 1/2 in",
+    "80 etiquetas de 1¾ × ½″",
   );
 });
 

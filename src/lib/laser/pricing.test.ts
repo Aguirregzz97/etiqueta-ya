@@ -70,7 +70,7 @@ describe("quoteLaserLabels", () => {
     expect(q.subtotal).toBe(subtotal);
     expect(q.iva).toBe(Math.round(subtotal * 0.16 * 100) / 100);
     expect(q.total).toBe(Math.round((q.subtotal + q.iva) * 100) / 100);
-    expect(q.unitPrice).toBe(Math.round((q.total / 1040) * 100) / 100);
+    expect(q.unitPrice).toBeCloseTo(q.total / 1040, 10);
   });
   it("color costs more than black and white", () => {
     const bw = quoteLaserLabels(

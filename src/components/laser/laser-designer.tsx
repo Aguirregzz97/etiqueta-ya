@@ -44,7 +44,7 @@ import {
 import { FIT_MODES_TEXT } from "@/lib/laser/fit-text";
 import {
   findLaserFormat,
-  formatInches,
+  formatSize,
   type LaserFormat,
   type LaserFormatId,
 } from "@/lib/laser/formats";
@@ -63,9 +63,16 @@ const mxn = new Intl.NumberFormat("es-MX", {
   style: "currency",
   currency: "MXN",
 });
+/** Per-label prices: small labels cost about $0.10, so show a third decimal. */
+const unitMxn = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 3,
+});
 const count = (n: number) => n.toLocaleString("es-MX");
 const sizeText = (f: LaserFormat) =>
-  `${formatInches(f.labelWidthIn)} × ${formatInches(f.labelHeightIn)} in`;
+  formatSize(f.labelWidthIn, f.labelHeightIn);
 
 function revoke(asset: DesignAsset | null) {
   if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
@@ -219,7 +226,9 @@ export function LaserDesigner({
     // Keep any other query params (e.g. ?editar=, utm_*).
     const params = new URLSearchParams(window.location.search);
     params.set("formato", id);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    // History API only: router.replace would re-render this dynamic page on
+    // the server (and could re-read the exchange rate) on every click.
+    window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
   };
 
   const addToCart = async () => {
@@ -816,7 +825,7 @@ function LaserPrice({
           {mxn.format(quote.total)}
         </p>
         <p className="text-muted-foreground text-xs text-pretty">
-          {mxn.format(quote.unitPrice)} por etiqueta · {count(quote.sheets)}{" "}
+          {unitMxn.format(quote.unitPrice)} por etiqueta · {count(quote.sheets)}{" "}
           hojas · IVA incluido
         </p>
       </div>

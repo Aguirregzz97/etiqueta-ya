@@ -161,7 +161,10 @@ queue.
 - Items are `{ id, kind, config, quantity, addedAt }`. Prices are never
   stored: they're computed from `config` (catalog price, or the configurator
   quote at the current exchange rate). Unpriced lines show "Precio por
-  confirmar". Limits: 50 lines, quantity 1–999.
+  confirmar". Lines for a product, variant or laser format that was later
+  removed still load (each kind's stored `schema` is loose; `newSchema` is
+  strict for new adds) and are described with `unavailable: true`: no price,
+  no quantity or "Editar", only "Quitar". Limits: 50 lines, quantity 1–999.
 - Adding a product type: create `src/lib/cart/kinds/<kind>.ts` (schema,
   describe, price, sameLine), add the kind to `ITEM_KINDS` in
   `src/lib/cart/types.ts` and to `KINDS` in `src/lib/cart/kinds/index.ts`,

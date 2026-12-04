@@ -3,7 +3,7 @@
 import {
   LASER_FORMATS,
   LETTER_IN,
-  formatInches,
+  formatSize,
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import { blankPackListUsd } from "@/lib/laser/pricing";
@@ -56,8 +56,8 @@ const laserSheetVariants: Variant[] = LASER_FORMATS.map((f) => ({
   id: f.id,
   label: `${f.perSheet} por hoja`,
   specs: [
-    `${f.perSheet} ${f.perSheet === 1 ? "etiqueta" : "etiquetas"} de ${formatInches(f.labelWidthIn)} × ${formatInches(f.labelHeightIn)} in`,
-    `Hoja carta (${formatInches(LETTER_IN.width)} × ${formatInches(LETTER_IN.height)} in)`,
+    `${f.perSheet} ${f.perSheet === 1 ? "etiqueta" : "etiquetas"} de ${formatSize(f.labelWidthIn, f.labelHeightIn)}`,
+    `Hoja carta (${formatSize(LETTER_IN.width, LETTER_IN.height)})`,
     f.cornerRadiusIn > 0 ? "Esquinas redondeadas" : "Esquinas rectas",
     `Modelo ${f.model}`,
     ...(f.reference ? [`Equivalente a ${f.reference}`] : []),

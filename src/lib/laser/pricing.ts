@@ -93,7 +93,8 @@ export function quoteLaserLabels(
     subtotal,
     iva,
     total,
-    unitPrice: round2(total / labelsDelivered),
+    // Not rounded: small labels cost fractions of a centavo-level price.
+    unitPrice: total / labelsDelivered,
     sheetPriceMxn: listPriceMxn(sheetUsd, mxnPerUsd),
   };
 }

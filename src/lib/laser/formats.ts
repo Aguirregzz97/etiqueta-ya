@@ -23,6 +23,8 @@ export interface LaserFormat {
   cornerRadiusIn: number;
   /** Owner's catalog model number, e.g. "0530". */
   model: string;
+  /** Short customer-facing name, e.g. "Mediana". */
+  name: string;
   reference?: string;
 }
 
@@ -43,6 +45,7 @@ export const LASER_FORMAT_IDS = [
 export const LASER_FORMATS: readonly LaserFormat[] = [
   {
     id: "1",
+    name: "Hoja completa",
     model: "2537",
     perSheet: 1,
     cols: 1,
@@ -57,6 +60,7 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
   },
   {
     id: "2",
+    name: "Media hoja",
     model: "2539",
     perSheet: 2,
     cols: 1,
@@ -71,6 +75,7 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
   },
   {
     id: "30",
+    name: "Mediana",
     model: "0530",
     perSheet: 30,
     cols: 3,
@@ -86,6 +91,7 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
   },
   {
     id: "50",
+    name: "Chica",
     model: "5030",
     perSheet: 50,
     cols: 5,
@@ -100,6 +106,7 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
   },
   {
     id: "80",
+    name: "Mini",
     model: "2538",
     perSheet: 80,
     cols: 4,
@@ -158,4 +165,30 @@ export function formatInches(value: number): string {
     return whole > 0 ? `${whole} ${num}/${den}` : `${num}/${den}`;
   }
   return String(Number(value.toFixed(2)));
+}
+
+const FRACTION_GLYPHS: Record<string, string> = {
+  "1/2": "½",
+  "1/3": "⅓",
+  "2/3": "⅔",
+  "1/4": "¼",
+  "3/4": "¾",
+  "1/8": "⅛",
+  "3/8": "⅜",
+  "5/8": "⅝",
+  "7/8": "⅞",
+};
+
+/** Inches for display: single-glyph fractions where one exists (8½, 2⅝, ½). */
+export function prettyInches(value: number): string {
+  const plain = formatInches(value);
+  const match = /^(?:(\d+) )?(\d+\/\d+)$/.exec(plain);
+  const glyph = match ? FRACTION_GLYPHS[match[2]] : undefined;
+  if (!match || !glyph) return plain;
+  return `${match[1] ?? ""}${glyph}`;
+}
+
+/** A label size for display, e.g. "8½ × 11″". */
+export function formatSize(widthIn: number, heightIn: number): string {
+  return `${prettyInches(widthIn)} × ${prettyInches(heightIn)}″`;
 }

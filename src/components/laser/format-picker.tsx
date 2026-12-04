@@ -5,15 +5,16 @@ import {
   FIT_BADGE_TEXT,
   bestFormatId,
   fitBadge,
+  formatRatio,
   type FitMode,
 } from "@/lib/laser/fit";
 import {
   LASER_FORMATS,
-  formatInches,
+  formatSize,
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import { cn } from "@/lib/utils";
-import { FittedLabel } from "./label-preview";
+import { FittedLabel, SheetArt } from "./label-preview";
 
 export function FormatPicker({
   asset,
@@ -50,23 +51,45 @@ export function FormatPicker({
             data-testid={`laser-format-${f.id}`}
             data-badge={badge ?? undefined}
             className={cn(
-              "bg-card hover:border-foreground/30 focus-visible:ring-ring/50 flex min-w-0 flex-col items-center gap-1.5 rounded-xl border p-3 text-center text-sm transition-colors outline-none focus-visible:ring-3",
+              "bg-card hover:border-foreground/30 focus-visible:ring-ring/50 flex min-w-0 flex-col items-center gap-1 rounded-xl border p-3 text-center text-sm transition-colors outline-none focus-visible:ring-3",
               selected &&
                 "border-brand ring-brand/20 hover:border-brand ring-4",
             )}
           >
-            <FittedLabel
-              asset={asset}
-              format={f}
-              fit={fit}
-              className="mb-1 h-16 w-full"
-            />
-            <span className="font-semibold tabular-nums">
-              {formatInches(f.labelWidthIn)} × {formatInches(f.labelHeightIn)}{" "}
-              in
+            <div className="flex h-[4.5rem] w-full items-center justify-center gap-2">
+              <SheetArt
+                // Small formats: a tinted grid; drawing the design in all
+                // 30–80 labels would paint 160+ copies of the image.
+                asset={f.perSheet <= 2 ? asset : null}
+                format={f}
+                fit={fit}
+                testId={null}
+                className="mx-0 h-full w-auto max-w-none shrink-0 shadow-xs"
+              />
+              <FittedLabel
+                asset={asset}
+                format={f}
+                fit={fit}
+                className="h-12 max-w-28 min-w-0 flex-1"
+              />
+            </div>
+            <span className="text-muted-foreground mt-1 text-xs">
+              <span className="text-foreground text-xl font-bold tabular-nums">
+                {f.perSheet}
+              </span>{" "}
+              por hoja
             </span>
-            <span className="text-muted-foreground text-xs">
-              {f.perSheet} por hoja
+            <span className="text-sm leading-tight font-semibold whitespace-nowrap tabular-nums">
+              {formatSize(f.labelWidthIn, f.labelHeightIn)}
+            </span>
+            <span className="text-muted-foreground text-xs leading-tight">
+              {f.name}
+            </span>
+            <span className="bg-brand/10 text-brand-ink rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap">
+              Diseño ideal{" "}
+              <strong className="tabular-nums">
+                {formatRatio(f.labelWidthIn, f.labelHeightIn)}
+              </strong>
             </span>
             {badge ? (
               <span

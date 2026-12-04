@@ -55,9 +55,7 @@ describe("PRODUCTS", () => {
       expect(findLaserFormat(v.laserFormatId ?? "")).toBeDefined();
       expect(v.sellingUnit).toBe("Paquete de 250 hojas");
     }
-    expect(findVariant(sheets, "30").specs[0]).toBe(
-      "30 etiquetas de 2 5/8 × 1 in",
-    );
+    expect(findVariant(sheets, "30").specs[0]).toBe("30 etiquetas de 2⅝ × 1″");
   });
 
   it("offers the four thermal roll sizes", () => {

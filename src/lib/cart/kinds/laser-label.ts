@@ -4,7 +4,7 @@ import { FIT_MODES_TEXT } from "@/lib/laser/fit-text";
 import {
   LASER_FORMAT_IDS,
   findLaserFormat,
-  formatInches,
+  formatSize,
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import type { FitMode } from "@/lib/laser/fit";
@@ -57,6 +57,7 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
           `Archivo: ${config.design.fileName}`,
         ],
         editable: false,
+        unavailable: true,
       };
     }
     const quote = quoteLaserLabels(
@@ -81,7 +82,7 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
       title: "Etiquetas láser personalizadas",
       image,
       details: [
-        `${formatInches(format.labelWidthIn)} × ${formatInches(format.labelHeightIn)} in · ${format.perSheet} por hoja`,
+        `${format.name} · ${formatSize(format.labelWidthIn, format.labelHeightIn)} · ${format.perSheet} por hoja`,
         `${LASER_PRINT_TEXT[config.print]} · ${FIT_MODES_TEXT[config.fit]}`,
         `${count(quote.labelsDelivered)} etiquetas (${count(quote.sheets)} hojas)`,
         `Archivo: ${config.design.fileName}`,

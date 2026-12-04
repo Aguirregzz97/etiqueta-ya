@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { findLaserFormat, formatInches } from "@/lib/laser/formats";
-import { labelTemplatePdf } from "@/lib/laser/template";
+import { fitCaption, labelTemplatePdf } from "@/lib/laser/template";
 
 const DPI = 300;
 
@@ -24,6 +24,13 @@ export async function GET(
   const width = Math.round(format.labelWidthIn * DPI);
   const height = Math.round(format.labelHeightIn * DPI);
   const safe = Math.round(DPI / 16);
+  const size = `${formatInches(format.labelWidthIn)} × ${formatInches(format.labelHeightIn)} in`;
+  const caption = fitCaption(
+    [`Plantilla ${size} · área segura punteada`, size],
+    width - 2 * safe - 22,
+    height,
+    { min: 16, max: 48 },
+  );
   const response = new ImageResponse(
     <div
       style={{
@@ -47,10 +54,10 @@ export async function GET(
           alignItems: "flex-end",
           padding: 8,
           color: "#6b7184",
-          fontSize: Math.max(16, Math.min(48, height / 12)),
+          fontSize: caption.fontSize,
         }}
       >
-        {`Plantilla ${formatInches(format.labelWidthIn)} × ${formatInches(format.labelHeightIn)} in · área segura punteada`}
+        {caption.text}
       </div>
     </div>,
     { width, height },

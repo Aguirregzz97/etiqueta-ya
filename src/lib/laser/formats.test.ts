@@ -6,6 +6,8 @@ import {
   LETTER_IN,
   findLaserFormat,
   formatInches,
+  formatSize,
+  prettyInches,
   labelRects,
 } from "./formats";
 
@@ -102,6 +104,22 @@ describe("formatInches", () => {
   it("falls back to two decimals for other values", () => {
     expect(formatInches(0.123)).toBe("0.12");
     expect(formatInches(2.7)).toBe("2.7");
+  });
+});
+
+describe("prettyInches and formatSize", () => {
+  it("uses single-glyph fractions where they exist", () => {
+    expect(prettyInches(8.5)).toBe("8½");
+    expect(prettyInches(2.625)).toBe("2⅝");
+    expect(prettyInches(0.5)).toBe("½");
+    expect(prettyInches(11)).toBe("11");
+    expect(prettyInches(1 + 7 / 16)).toBe("1 7/16");
+    expect(prettyInches(2.7)).toBe("2.7");
+  });
+
+  it("writes a label size with the inch mark", () => {
+    expect(formatSize(8.5, 11)).toBe("8½ × 11″");
+    expect(formatSize(1.75, 0.5)).toBe("1¾ × ½″");
   });
 });
 

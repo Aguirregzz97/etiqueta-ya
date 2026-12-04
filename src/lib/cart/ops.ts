@@ -157,6 +157,11 @@ export function cartTotals(items: CartItem[], ctx: PriceContext) {
   return {
     lines,
     subtotal: round2(lines.reduce((sum, l) => sum + (l.lineTotal ?? 0), 0)),
-    unpricedCount: lines.filter((l) => l.lineTotal === null).length,
+    /** Lines still for sale that wait for a price ("Precio por confirmar"). */
+    unpricedCount: lines.filter(
+      (l) => l.lineTotal === null && !l.description.unavailable,
+    ).length,
+    /** Lines whose product was removed; they can only be removed. */
+    unavailableCount: lines.filter((l) => l.description.unavailable).length,
   };
 }

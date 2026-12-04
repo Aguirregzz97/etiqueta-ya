@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { DesignAsset } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
 import { LETTER_IN, labelRects, type LaserFormat } from "@/lib/laser/formats";
+import { FileIcon, ImagePlusIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** The design inside one label, as it will print (contain = whole, cover = cropped). */
@@ -26,7 +27,9 @@ export function LabelArt({
   return (
     <div
       className={cn(
-        "bg-paper @container relative overflow-hidden border shadow-xs",
+        "bg-paper border-paper-foreground/15 @container relative overflow-hidden border shadow-xs",
+        // Tiny empty labels on the sheet: a faint tint so the grid shows.
+        !asset && !showPlaceholderText && "bg-brand/[0.07]",
         className,
       )}
       style={{
@@ -45,9 +48,11 @@ export function LabelArt({
           draggable={false}
         />
       ) : showPlaceholderText ? (
-        <div className="text-paper-foreground/60 flex size-full items-center justify-center p-1 text-center text-[clamp(9px,9cqw,20px)] leading-tight font-semibold">
-          {asset ? asset.format.toUpperCase() : "Tu diseño"}
-        </div>
+        <LabelPlaceholder
+          wide={format.labelWidthIn / format.labelHeightIn > 1.6}
+          text={asset ? asset.format.toUpperCase() : "Tu diseño"}
+          file={Boolean(asset)}
+        />
       ) : null}
     </div>
   );
@@ -94,24 +99,27 @@ export function SheetArt({
   fit,
   className,
   style,
+  testId = "laser-sheet",
 }: {
   asset: DesignAsset | null;
   format: LaserFormat;
   fit: FitMode;
   className?: string;
   style?: CSSProperties;
+  /** null for decorative copies (the format cards). */
+  testId?: string | null;
 }) {
   return (
     <div
       className={cn(
-        "bg-paper relative mx-auto w-full max-w-sm border shadow-sm",
+        "bg-paper border-paper-foreground/15 relative mx-auto w-full max-w-sm border shadow-sm",
         className,
       )}
       style={{
         aspectRatio: `${LETTER_IN.width} / ${LETTER_IN.height}`,
         ...style,
       }}
-      data-testid="laser-sheet"
+      data-testid={testId ?? undefined}
     >
       {labelRects(format).map((r, i) => (
         <LabelArt
@@ -153,6 +161,47 @@ export function FittedSheet(props: {
           width: `min(100cqw, ${LETTER_IN.width / LETTER_IN.height} * 100cqh)`,
         }}
       />
+    </div>
+  );
+}
+
+/**
+ * The empty label: a dashed artwork area with an icon, so it reads as "your
+ * design goes here". Sizes follow the label (container units).
+ */
+function LabelPlaceholder({
+  wide,
+  text,
+  file,
+}: {
+  wide: boolean;
+  text: string;
+  /** A file we can't draw (CDR, AI): file icon instead of "add image". */
+  file: boolean;
+}) {
+  const Icon = file ? FileIcon : ImagePlusIcon;
+  return (
+    <div className="size-full p-[clamp(2px,5cqw,14px)]">
+      <div
+        className={cn(
+          "border-brand/40 bg-brand/[0.06] flex size-full items-center justify-center gap-[clamp(2px,3cqw,10px)] rounded-[clamp(2px,3cqw,12px)] border border-dashed",
+          wide ? "flex-row" : "flex-col",
+        )}
+      >
+        <Icon
+          aria-hidden
+          strokeWidth={1.75}
+          className={cn(
+            "text-brand shrink-0",
+            wide
+              ? "size-[clamp(8px,9cqw,28px)]"
+              : "size-[clamp(10px,16cqw,44px)]",
+          )}
+        />
+        <span className="text-paper-foreground/60 truncate text-[clamp(8px,7cqw,16px)] leading-none font-medium tracking-tight @max-[4.5rem]:hidden">
+          {text}
+        </span>
+      </div>
     </div>
   );
 }

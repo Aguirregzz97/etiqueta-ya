@@ -75,6 +75,21 @@ describe("catalog kind", () => {
     ).toBeNull();
   });
 
+  it("keeps stored lines for removed products, unpriced and unavailable", () => {
+    for (const config of [
+      { slug: "hojas-laser", variantId: "84" },
+      { slug: "producto-retirado", variantId: "x" },
+    ]) {
+      const stored = parseItem(item({ kind: "catalog", config }));
+      expect(stored).not.toBeNull();
+      expect(priceItem(stored!, { mxnPerUsd: 20 })).toBeNull();
+      expect(describeItem(stored!)).toMatchObject({
+        title: "Producto no disponible",
+        unavailable: true,
+      });
+    }
+  });
+
   it("describes the product, variant and selling unit with a link", () => {
     const product = PRODUCTS[0];
     const variant = product.variants[0];

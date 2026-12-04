@@ -123,7 +123,12 @@ export function CartView({
     );
   }
 
-  const { lines, subtotal, unpricedCount } = cartTotals(items, { mxnPerUsd });
+  const { lines, subtotal, unpricedCount, unavailableCount } = cartTotals(
+    items,
+    { mxnPerUsd },
+  );
+  // Removed products don't count as lines to pay or to price.
+  const forSale = lines.length - unavailableCount;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
@@ -158,6 +163,11 @@ export function CartView({
                     </li>
                   ))}
                 </ul>
+                {description.unavailable && !problems.has(item.id) ? (
+                  <p className="text-destructive text-sm">
+                    {PROBLEM_TEXT.unavailable}
+                  </p>
+                ) : null}
                 {problems.has(item.id) ? (
                   <p className="text-destructive text-sm">
                     {problems.get(item.id)}
@@ -168,35 +178,41 @@ export function CartView({
                   Wider screens: controls under the details, price on the right. */}
               <div className="col-span-2 flex items-center justify-between gap-4 sm:contents">
                 <div className="flex flex-wrap items-center gap-1 sm:col-start-2 sm:row-start-2">
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Restar uno"
-                    disabled={item.quantity <= 1}
-                    onClick={() =>
-                      void run(setQuantity(item.id, item.quantity - 1))
-                    }
-                  >
-                    <MinusIcon />
-                  </Button>
-                  <span
-                    data-testid="line-quantity"
-                    className="w-10 text-center tabular-nums"
-                  >
-                    {item.quantity}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Sumar uno"
-                    disabled={item.quantity >= MAX_QUANTITY}
-                    onClick={() =>
-                      void run(setQuantity(item.id, item.quantity + 1))
-                    }
-                  >
-                    <PlusIcon />
-                  </Button>
-                  {description.editable && KIND_EDIT_PATH[item.kind] ? (
+                  {description.unavailable ? null : (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Restar uno"
+                        disabled={item.quantity <= 1}
+                        onClick={() =>
+                          void run(setQuantity(item.id, item.quantity - 1))
+                        }
+                      >
+                        <MinusIcon />
+                      </Button>
+                      <span
+                        data-testid="line-quantity"
+                        className="w-10 text-center tabular-nums"
+                      >
+                        {item.quantity}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Sumar uno"
+                        disabled={item.quantity >= MAX_QUANTITY}
+                        onClick={() =>
+                          void run(setQuantity(item.id, item.quantity + 1))
+                        }
+                      >
+                        <PlusIcon />
+                      </Button>
+                    </>
+                  )}
+                  {description.editable &&
+                  !description.unavailable &&
+                  KIND_EDIT_PATH[item.kind] ? (
                     <Link
                       href={`${KIND_EDIT_PATH[item.kind]}?editar=${item.id}`}
                       className={cn(
@@ -211,7 +227,10 @@ export function CartView({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground ml-2"
+                    className={cn(
+                      "text-muted-foreground",
+                      description.unavailable ? "-ml-2" : "ml-2",
+                    )}
                     onClick={() => void run(remove(item.id))}
                   >
                     <Trash2Icon />
@@ -220,9 +239,11 @@ export function CartView({
                 </div>
                 <div className="text-right sm:col-start-3 sm:row-span-2 sm:row-start-1">
                   <p className="font-medium tabular-nums">
-                    {lineTotal === null
-                      ? "Precio por confirmar"
-                      : mxn.format(lineTotal)}
+                    {description.unavailable
+                      ? "No disponible"
+                      : lineTotal === null
+                        ? "Precio por confirmar"
+                        : mxn.format(lineTotal)}
                   </p>
                   {unitPrice !== null && item.quantity > 1 ? (
                     <p className="text-muted-foreground text-xs tabular-nums">
@@ -242,7 +263,7 @@ export function CartView({
             data-testid="cart-subtotal"
             className="text-xl font-semibold tabular-nums"
           >
-            {unpricedCount === lines.length
+            {forSale > 0 && unpricedCount === forSale
               ? "Precio por confirmar"
               : mxn.format(subtotal)}
           </p>
@@ -254,16 +275,14 @@ export function CartView({
             : ""}
         </p>
         <PayButton
-          lines={lines.length}
+          lines={forSale}
           unpricedCount={unpricedCount}
           subtotal={subtotal}
           paying={paying}
           checkoutEnabled={checkoutEnabled}
           onPay={() => void pay()}
         />
-        {checkoutEnabled &&
-        unpricedCount > 0 &&
-        unpricedCount < lines.length ? (
+        {checkoutEnabled && unpricedCount > 0 && unpricedCount < forSale ? (
           <p className="text-muted-foreground text-xs">
             Los productos con precio por confirmar se quedan en tu carrito.
           </p>

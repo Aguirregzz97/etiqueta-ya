@@ -3,7 +3,6 @@
 // stores what the customer chose, never a price: prices are computed from
 // `config` whenever the cart is shown.
 import type { z } from "zod";
-import type { ProductSlug } from "@/lib/catalog/products";
 import type { MaterialId, ShapeId } from "@/lib/configurator/types";
 
 export const ITEM_KINDS = ["catalog", "digital-label", "laser-label"] as const;
@@ -53,7 +52,7 @@ export type LineImage =
       marginIn: number;
       badge: string;
     }
-  | { kind: "catalog"; slug: ProductSlug; variantId: string };
+  | { kind: "catalog"; slug: string; variantId: string };
 
 export interface LineDescription {
   image: LineImage;
@@ -63,6 +62,12 @@ export interface LineDescription {
   href?: string;
   /** The configurator can reopen this line ("Editar"). */
   editable?: boolean;
+  /**
+   * The product or format was removed from the shop: no price, no quantity
+   * changes, it can only be removed. Kept (not dropped) so the customer sees
+   * what happened.
+   */
+  unavailable?: boolean;
 }
 
 /** One product type. Method syntax keeps modules assignable to KindModule<unknown>. */

@@ -3,14 +3,14 @@ import {
   PRODUCTS,
   PRODUCT_SLUGS,
   type Product,
-  type ProductSlug,
   variantPriceMxn,
   type Variant,
 } from "@/lib/catalog/products";
 import type { KindModule } from "../types";
 
 export interface CatalogConfig {
-  slug: ProductSlug;
+  /** A ProductSlug when added; stored lines may name a removed product. */
+  slug: string;
   variantId: string;
 }
 
@@ -24,7 +24,9 @@ function find(
 
 /** Ready-made products from the catalog (sheets, rolls, ribbons, printers, software). */
 export const catalogKind: KindModule<CatalogConfig> = {
-  schema: z
+  // Stored lines keep removed products and variants, shown as unavailable.
+  schema: z.object({ slug: z.string().min(1), variantId: z.string().min(1) }),
+  newSchema: z
     .object({ slug: z.enum(PRODUCT_SLUGS), variantId: z.string() })
     .refine((config) => find(config) !== null, "Producto desconocido"),
   describe(config) {
@@ -34,7 +36,14 @@ export const catalogKind: KindModule<CatalogConfig> = {
       slug: config.slug,
       variantId: config.variantId,
     } as const;
-    if (!found) return { title: "Producto no disponible", details: [], image };
+    if (!found) {
+      return {
+        title: "Producto no disponible",
+        details: [],
+        image,
+        unavailable: true,
+      };
+    }
     const { product, variant } = found;
     return {
       title: product.name,

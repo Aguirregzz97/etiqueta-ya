@@ -40,7 +40,7 @@ describe("laser-label kind", () => {
     const d = describeItem({ kind: "laser-label", config });
     expect(d.title).toBe("Etiquetas láser personalizadas");
     expect(d.details).toEqual([
-      "1 1/2 × 1 in · 50 por hoja",
+      "Chica · 1½ × 1″ · 50 por hoja",
       "Blanco y negro · Completo, con bordes",
       "1,000 etiquetas (20 hojas)",
       "Archivo: logo.pdf",
@@ -62,5 +62,6 @@ describe("laser-label kind", () => {
       "Este formato ya no está disponible",
     );
     expect(describeItem(stored!).editable).toBe(false);
+    expect(describeItem(stored!).unavailable).toBe(true);
   });
 });

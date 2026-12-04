@@ -180,11 +180,23 @@ describe("cartCount / cartTotals", () => {
     expect(totals.lines[0].unitPrice).toBeNull(); // rolls have no price yet
     expect(totals.lines[0].lineTotal).toBeNull();
     expect(totals.unpricedCount).toBe(1);
+    expect(totals.unavailableCount).toBe(0);
     expect(totals.lines[1].lineTotal).toBe(totals.lines[1].unitPrice);
     expect(totals.subtotal).toBe(totals.lines[1].lineTotal);
     expect(totals.lines[1].description.title).toBe(
       "Etiquetas digitales personalizadas",
     );
+  });
+
+  it("counts removed products apart from lines waiting for a price", () => {
+    const gone = line("c", {
+      kind: "catalog",
+      config: { slug: "hojas-laser", variantId: "84" },
+      quantity: 1,
+    });
+    const totals = cartTotals([line("a", roll()), gone], { mxnPerUsd: 20 });
+    expect(totals.unpricedCount).toBe(1);
+    expect(totals.unavailableCount).toBe(1);
   });
 });
 
