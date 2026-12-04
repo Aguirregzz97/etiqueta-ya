@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import { PRINTABLE_IN, SHEET_IN } from "@/lib/configurator/sheet-layout";
+import { LASER_FORMATS } from "@/lib/laser/formats";
+import {
+  DEFAULT_SETTINGS,
+  parseStoredSettings,
+  validateSettings,
+  type Settings,
+} from "./schema";
+
+const clone = (s: Settings): Settings => structuredClone(s);
+
+describe("DEFAULT_SETTINGS", () => {
+  it("holds today's values", () => {
+    expect(DEFAULT_SETTINGS.digital.utilidad).toBe(0.34);
+    expect(DEFAULT_SETTINGS.digital.comision).toBe(0.08);
+    expect(DEFAULT_SETTINGS.digital.labelGapMm).toBe(2);
+    expect(
+      SHEET_IN.width - 2 * DEFAULT_SETTINGS.digital.sheetMarginXIn,
+    ).toBeCloseTo(PRINTABLE_IN.width, 9);
+    expect(
+      SHEET_IN.height - 2 * DEFAULT_SETTINGS.digital.sheetMarginYIn,
+    ).toBeCloseTo(PRINTABLE_IN.height, 9);
+    expect(DEFAULT_SETTINGS.laser).toMatchObject({
+      utilidad: 0,
+      comision: 0.08,
+    });
+    expect(DEFAULT_SETTINGS.tienda).toEqual({ utilidad: 0, comision: 0.08 });
+    for (const f of LASER_FORMATS) {
+      expect(DEFAULT_SETTINGS.laser.formats[f.id]).toEqual({
+        marginTopIn: f.marginTopIn,
+        marginLeftIn: f.marginLeftIn,
+        gapXIn: f.gapXIn,
+        gapYIn: f.gapYIn,
+      });
+    }
+  });
+  it("is valid", () => {
+    expect(validateSettings(DEFAULT_SETTINGS)).toEqual({
+      ok: true,
+      settings: DEFAULT_SETTINGS,
+    });
+  });
+});
+
+describe("validateSettings", () => {
+  it("rejects percentages out of range and sums of 100 % or more", () => {
+    const s = clone(DEFAULT_SETTINGS);
+    s.digital.utilidad = 0.95;
+    s.tienda = { utilidad: 0.5, comision: 0.5 };
+    const r = validateSettings(s);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors["digital.utilidad"]).toBe("Debe estar entre 0 % y 90 %.");
+    expect(r.errors["tienda.comision"]).toBe(
+      "Utilidad y comisión deben sumar menos de 100 %.",
+    );
+  });
+  it("rejects negative lengths and huge digital margins", () => {
+    const s = clone(DEFAULT_SETTINGS);
+    s.digital.labelGapMm = -1;
+    s.digital.sheetMarginXIn = 5.5;
+    const r = validateSettings(s);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors["digital.labelGapMm"]).toBe("Debe estar entre 0 y 25 mm.");
+    expect(r.errors["digital.sheetMarginXIn"]).toBe(
+      "Debe ser menor a la mitad de la hoja.",
+    );
+  });
+  it("rejects a laser layout that leaves the letter sheet", () => {
+    const s = clone(DEFAULT_SETTINGS);
+    s.laser.formats["30"].gapXIn = 1;
+    s.laser.formats["80"].marginTopIn = 2;
+    const r = validateSettings(s);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors["laser.formats.30.gapXIn"]).toBe(
+      "Las etiquetas se salen de la hoja a lo ancho.",
+    );
+    expect(r.errors["laser.formats.80.marginTopIn"]).toBe(
+      "Las etiquetas se salen de la hoja a lo alto.",
+    );
+  });
+  it("strips unknown fields", () => {
+    const r = validateSettings({ ...DEFAULT_SETTINGS, extra: 1 });
+    expect(r.ok && "extra" in r.settings).toBe(false);
+  });
+});
+
+describe("parseStoredSettings", () => {
+  it("fills missing fields from the defaults", () => {
+    const stored = { digital: { utilidad: 0.3 } };
+    const s = parseStoredSettings(stored);
+    expect(s.digital.utilidad).toBe(0.3);
+    expect(s.digital.comision).toBe(0.08);
+    expect(s.laser).toEqual(DEFAULT_SETTINGS.laser);
+  });
+  it("falls back to the defaults for invalid data", () => {
+    expect(parseStoredSettings({ digital: { utilidad: 5 } })).toEqual(
+      DEFAULT_SETTINGS,
+    );
+    expect(parseStoredSettings("junk")).toEqual(DEFAULT_SETTINGS);
+  });
+});

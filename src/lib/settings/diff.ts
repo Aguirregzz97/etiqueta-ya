@@ -1,0 +1,65 @@
+// Spanish one-liners for the settings history ("Láser · utilidad 0 % → 10 %").
+import { LASER_FORMATS } from "@/lib/laser/formats";
+import type { Settings } from "./schema";
+
+const pct = (n: number) => `${Number((n * 100).toFixed(2))} %`;
+const inch = (n: number) => `${Number(n.toFixed(4))}″`;
+const mm = (n: number) => `${Number(n.toFixed(2))} mm`;
+
+type Field = {
+  label: string;
+  get: (s: Settings) => number;
+  show: (n: number) => string;
+};
+
+const FIELDS: Field[] = [
+  { label: "Digital · utilidad", get: (s) => s.digital.utilidad, show: pct },
+  { label: "Digital · comisión", get: (s) => s.digital.comision, show: pct },
+  {
+    label: "Digital · margen de hoja izquierda/derecha",
+    get: (s) => s.digital.sheetMarginXIn,
+    show: inch,
+  },
+  {
+    label: "Digital · margen de hoja arriba/abajo",
+    get: (s) => s.digital.sheetMarginYIn,
+    show: inch,
+  },
+  {
+    label: "Digital · separación entre etiquetas",
+    get: (s) => s.digital.labelGapMm,
+    show: mm,
+  },
+  { label: "Láser · utilidad", get: (s) => s.laser.utilidad, show: pct },
+  { label: "Láser · comisión", get: (s) => s.laser.comision, show: pct },
+  ...LASER_FORMATS.flatMap((f): Field[] => [
+    {
+      label: `Láser · ${f.perSheet} por hoja · margen superior`,
+      get: (s) => s.laser.formats[f.id].marginTopIn,
+      show: inch,
+    },
+    {
+      label: `Láser · ${f.perSheet} por hoja · margen izquierdo`,
+      get: (s) => s.laser.formats[f.id].marginLeftIn,
+      show: inch,
+    },
+    {
+      label: `Láser · ${f.perSheet} por hoja · separación entre columnas`,
+      get: (s) => s.laser.formats[f.id].gapXIn,
+      show: inch,
+    },
+    {
+      label: `Láser · ${f.perSheet} por hoja · separación entre filas`,
+      get: (s) => s.laser.formats[f.id].gapYIn,
+      show: inch,
+    },
+  ]),
+  { label: "Tienda · utilidad", get: (s) => s.tienda.utilidad, show: pct },
+  { label: "Tienda · comisión", get: (s) => s.tienda.comision, show: pct },
+];
+
+export function diffSettings(before: Settings, after: Settings): string[] {
+  return FIELDS.filter((f) => f.get(before) !== f.get(after)).map(
+    (f) => `${f.label} ${f.show(f.get(before))} → ${f.show(f.get(after))}`,
+  );
+}
