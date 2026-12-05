@@ -592,6 +592,16 @@ function FitNote({
           PNG
         </a>
       </div>
+      <p className="text-muted-foreground text-pretty">
+        ¿Prefieres imprimirlas tú?{" "}
+        <Link
+          href={`/hojas-laser?formato=${format.id}`}
+          className="text-brand-ink font-medium underline-offset-4 hover:underline"
+          data-testid="blank-sheets-link"
+        >
+          Compra las hojas en blanco de este formato
+        </Link>
+      </p>
       {asset ? (
         ratio !== null ? (
           <div className="space-y-3 border-t pt-3">

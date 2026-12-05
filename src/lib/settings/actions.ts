@@ -3,7 +3,11 @@
 import { z } from "zod";
 import { getStaff, isOwner } from "@/lib/admin/staff";
 import { validateSettings } from "./schema";
-import { getSettingsVersion, insertSettingsVersion } from "./server";
+import {
+  getSettingsStrict,
+  getSettingsVersion,
+  insertSettingsVersion,
+} from "./server";
 
 const baseVersionSchema = z.number().int().positive().nullable();
 const versionIdSchema = z.number().int().positive();
@@ -57,8 +61,11 @@ export async function restoreSettings(
     if (!target.found) return { ok: false, error: "invalid" };
     // Never restore the defaults in place of a version today's rules reject.
     if (!target.settings) return { ok: false, error: "unrestorable" };
+    // Restore brings back prices and layouts; who gets the new-order email
+    // stays as it is now (old versions may have no list at all).
+    const { settings: current } = await getSettingsStrict();
     const saved = await insertSettingsVersion({
-      settings: target.settings,
+      settings: { ...target.settings, avisos: current.avisos },
       baseVersion,
       userId: staff.userId,
       restoredFrom: versionId,

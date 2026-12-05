@@ -5,6 +5,7 @@ const getStaff = vi.fn();
 const isOwner = vi.fn();
 const insertSettingsVersion = vi.fn();
 const getSettingsVersion = vi.fn();
+const getSettingsStrict = vi.fn();
 
 vi.mock("@/lib/admin/staff", () => ({
   getStaff: () => getStaff(),
@@ -13,6 +14,7 @@ vi.mock("@/lib/admin/staff", () => ({
 vi.mock("./server", () => ({
   insertSettingsVersion: (a: unknown) => insertSettingsVersion(a),
   getSettingsVersion: (id: number) => getSettingsVersion(id),
+  getSettingsStrict: () => getSettingsStrict(),
 }));
 
 import { restoreSettings, saveSettings } from "./actions";
@@ -28,6 +30,10 @@ beforeEach(() => {
     settings: DEFAULT_SETTINGS,
   });
   insertSettingsVersion.mockResolvedValue({ ok: true, id: 7 });
+  getSettingsStrict.mockResolvedValue({
+    version: 5,
+    settings: DEFAULT_SETTINGS,
+  });
 });
 
 describe("saveSettings", () => {
@@ -112,5 +118,31 @@ describe("restoreSettings", () => {
     );
     insertSettingsVersion.mockResolvedValue({ ok: false, error: "stale" });
     expect(await restoreSettings(2, 5)).toEqual({ ok: false, error: "stale" });
+  });
+  it("keeps today's notify list instead of the old version's", async () => {
+    getSettingsVersion.mockResolvedValue({
+      found: true,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        laser: { ...DEFAULT_SETTINGS.laser, utilidad: 0.05 },
+        avisos: { notifyEmails: [] },
+      },
+    });
+    getSettingsStrict.mockResolvedValue({
+      version: 5,
+      settings: { ...DEFAULT_SETTINGS, avisos: { notifyEmails: ["a@x.com"] } },
+    });
+    await restoreSettings(2, 5);
+    const saved = insertSettingsVersion.mock.calls[0][0].settings;
+    expect(saved.laser.utilidad).toBe(0.05);
+    expect(saved.avisos.notifyEmails).toEqual(["a@x.com"]);
+  });
+  it("fails as server when today's settings can't be read", async () => {
+    getSettingsStrict.mockRejectedValue(new Error("db down"));
+    expect(await restoreSettings(2, 5)).toEqual({
+      ok: false,
+      error: "server",
+    });
+    expect(insertSettingsVersion).not.toHaveBeenCalled();
   });
 });

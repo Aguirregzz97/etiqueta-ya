@@ -79,23 +79,29 @@ export function HistoryTab({
             </div>
             {canEdit && v.id !== current && !v.invalid ? (
               confirming === v.id ? (
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setConfirming(null);
-                      onRestore(v.id);
-                    }}
-                  >
-                    Sí, restaurar
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setConfirming(null)}
-                  >
-                    Cancelar
-                  </Button>
+                <div className="space-y-2 sm:max-w-56">
+                  <p className="text-muted-foreground text-xs text-pretty">
+                    Regresan precios y acomodo; los correos de Avisos no
+                    cambian.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setConfirming(null);
+                        onRestore(v.id);
+                      }}
+                    >
+                      Sí, restaurar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setConfirming(null)}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <Button

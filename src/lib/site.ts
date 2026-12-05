@@ -29,8 +29,11 @@ export const NAV_LINKS: readonly NavLink[] = [
 /** Where "Crear etiqueta" goes. */
 export const CREATE_LABEL_HREF = "/etiquetas-digitales";
 
-/** Shown in the footer; null values are not rendered. */
+/**
+ * Shown in the footer and the cart's large-order notice; null values are not
+ * rendered. TODO(owner): provisional, replace with the shop's own contact.
+ */
 export const CONTACT: { email: string | null; whatsapp: string | null } = {
-  email: null,
-  whatsapp: null,
+  email: "aguirregzz97@gmail.com",
+  whatsapp: "+52 81 1022 3215",
 };

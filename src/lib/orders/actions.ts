@@ -17,6 +17,7 @@ import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { getSettingsStrict } from "@/lib/settings/server";
 import { getStripe, requestOrigin } from "@/lib/stripe/server";
 import {
+  MAX_CHECKOUT_CENTAVOS,
   buildOrderLines,
   orderTotalCentavos,
   stripeLineItems,
@@ -28,7 +29,7 @@ export type StartCheckoutResult =
   | { ok: true; url: string }
   | {
       ok: false;
-      error: "empty" | "problems" | "server";
+      error: "empty" | "problems" | "too-large" | "server";
       problems?: LineProblem[];
     };
 
@@ -83,6 +84,10 @@ export async function startCheckout(
       return { ok: false, error: "problems", problems: allProblems };
     }
     if (lines.length === 0) return { ok: false, error: "empty" };
+    const totalCentavos = orderTotalCentavos(lines);
+    if (totalCentavos > MAX_CHECKOUT_CENTAVOS) {
+      return { ok: false, error: "too-large" };
+    }
 
     const stripe = getStripe();
     if (!stripe) {
@@ -99,7 +104,7 @@ export async function startCheckout(
       ownerUserId: who.userId,
       ownerGuestId,
       email,
-      totalCentavos: orderTotalCentavos(lines),
+      totalCentavos,
       lines,
     });
 

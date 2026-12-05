@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SettingsForm } from "@/components/admin/settings/settings-form";
 import { getStaff, isOwner } from "@/lib/admin/staff";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
+import { parseEmailList } from "@/lib/orders/email-list";
 import {
   getSettingsStrict,
   listSettingsVersions,
@@ -33,8 +34,9 @@ export default async function AjustesPage() {
         <div className="space-y-1">
           <h1 className="text-3xl font-semibold tracking-tight">Ajustes</h1>
           <p className="text-muted-foreground max-w-2xl text-sm text-pretty">
-            Utilidad, comisión y acomodo de etiquetas. Los cambios aplican a los
-            precios nuevos; los pedidos pagados no cambian.
+            Utilidad, comisión, acomodo de etiquetas y avisos de pedidos. Los
+            cambios aplican a los precios nuevos; los pedidos pagados no
+            cambian.
           </p>
         </div>
         <Link
@@ -84,6 +86,7 @@ function SettingsFormFor({
       historyLimit={HISTORY_LIMIT}
       canEdit={canEdit}
       mxnPerUsd={mxnPerUsd}
+      serverNotifyEmails={parseEmailList(process.env.ORDER_NOTIFY_EMAIL)}
     />
   );
 }

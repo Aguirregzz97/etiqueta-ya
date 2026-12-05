@@ -16,8 +16,9 @@ as they land. Code that waits on the owner is marked `TODO(owner)`.
 - [ ] **Tienda prices and specs** for thermal rolls, ribbons, printers and
       DinLabel (`src/lib/catalog/products.ts`). They show "Precio por
       confirmar" and can't be added to the cart until priced.
-- [ ] **Contact email and WhatsApp** for the site (`CONTACT` in
-      `src/lib/site.ts`).
+- [ ] **Contact email and WhatsApp** (`CONTACT` in `src/lib/site.ts`):
+      provisional values for now; replace them with the shop's own. They show
+      in the footer and in the cart's large-order notice.
 
 ## Production setup (Vercel → Production environment)
 
@@ -33,15 +34,19 @@ Set every variable the code reads:
 | `STRIPE_WEBHOOK_SECRET` | From a live-mode webhook endpoint pointing at `https://<domain>/api/stripe/webhook` |
 | `RESEND_API_KEY` | Resend key for the verified domain |
 | `ORDER_FROM_EMAIL` | Sender address on the verified domain (falls back to `onboarding@resend.dev`) |
-| `ORDER_NOTIFY_EMAIL` | Who gets the shop's new-order email (one address today) |
+| `ORDER_NOTIFY_EMAIL` | Fallback for the new-order email while `/admin/ajustes` → Avisos is empty; several addresses separated by commas |
 | `BANXICO_TOKEN` | Live exchange rate; without it prices use the 19.75 fallback |
 | `ETIQUETA_YA_DESIGNS_READ_WRITE_TOKEN` | Production Blob store for design files |
 
 Then:
 
-- [ ] Run `pnpm db:migrate` against the production database.
+- Migrations need no manual step: every production deploy runs
+  `pnpm db:migrate:deploy` (`vercel.ts`), so the first deploy of `main`
+  creates `settings_version`.
 - [ ] Make the owner account an owner: `pnpm auth:set-role <email> owner`
-      (with `DATABASE_URL` pointing at production), so `/admin` works.
+      (with `DATABASE_URL` pointing at production), so `/admin` works and
+      `/admin/ajustes` can be edited (`staff` can only look). The person
+      must have signed in with Google once.
 - [ ] Place one real low-value order end to end (payment, webhook, both
       emails, admin panel) and refund it.
 
@@ -49,13 +54,10 @@ Then:
 
 - [ ] Verify the sending domain in Resend (add its DNS records).
 - [ ] Set `ORDER_FROM_EMAIL` to an address on that domain.
-- [ ] Decide which admins get the new-order email. `ORDER_NOTIFY_EMAIL`
-      takes a single address today; several recipients need a small code
-      change (a comma-separated list, or a setting in `/admin/ajustes`).
+- [ ] Decide which admins get the new-order email and enter them in
+      `/admin/ajustes` → Avisos (up to 10). While that list is empty,
+      `ORDER_NOTIFY_EMAIL` is used (comma-separated for several).
 
 ## Open decisions
 
 - [ ] Should a square logo prefer the small laser formats over carta?
-- [ ] Link the laser designer to the blank sheets in the Tienda?
-- [ ] A "contáctanos" message for very large orders, above Stripe's per-item
-      amount limit?

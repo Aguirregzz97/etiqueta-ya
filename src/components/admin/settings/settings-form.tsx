@@ -14,7 +14,9 @@ import { validateSettings, type Settings } from "@/lib/settings/schema";
 // Type only: the server module is never bundled for the client.
 import type { SettingsVersion } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
+import { AvisosTab } from "./avisos-tab";
 import { DigitalTab } from "./digital-tab";
+import { sectionValid } from "./fields";
 import { HistoryTab } from "./history-tab";
 import { LaserTab } from "./laser-tab";
 import { TiendaTab } from "./tienda-tab";
@@ -34,6 +36,27 @@ const ERRORS: Record<
 
 const TRIGGER = "px-2 data-active:shadow-sm sm:px-3";
 
+/** A red dot on a tab whose fields have errors, so a disabled save is explained. */
+function ErrorDot({
+  errors,
+  section,
+}: {
+  errors: Record<string, string>;
+  section: "digital" | "laser" | "tienda" | "avisos";
+}) {
+  if (sectionValid(errors, section)) return null;
+  return (
+    <>
+      <span
+        aria-hidden
+        className="bg-destructive size-1.5 shrink-0 rounded-full"
+        data-testid={`settings-tab-error-${section}`}
+      />
+      <span className="sr-only">(revisar)</span>
+    </>
+  );
+}
+
 export function SettingsForm({
   settings,
   version,
@@ -41,6 +64,7 @@ export function SettingsForm({
   historyLimit,
   canEdit,
   mxnPerUsd,
+  serverNotifyEmails,
 }: {
   settings: Settings;
   version: number | null;
@@ -49,6 +73,8 @@ export function SettingsForm({
   historyLimit: number;
   canEdit: boolean;
   mxnPerUsd: number;
+  /** ORDER_NOTIFY_EMAIL: used while the Avisos list is empty. */
+  serverNotifyEmails: string[];
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(settings);
@@ -158,6 +184,7 @@ export function SettingsForm({
             >
               <span className="sm:hidden">Digital</span>
               <span className="hidden sm:inline">Etiqueta digital</span>
+              <ErrorDot errors={errors} section="digital" />
             </TabsTrigger>
             <TabsTrigger
               value="laser"
@@ -166,6 +193,7 @@ export function SettingsForm({
             >
               <span className="sm:hidden">Láser</span>
               <span className="hidden sm:inline">Etiqueta láser</span>
+              <ErrorDot errors={errors} section="laser" />
             </TabsTrigger>
             <TabsTrigger
               value="tienda"
@@ -173,6 +201,15 @@ export function SettingsForm({
               className={TRIGGER}
             >
               Tienda
+              <ErrorDot errors={errors} section="tienda" />
+            </TabsTrigger>
+            <TabsTrigger
+              value="avisos"
+              data-testid="settings-tab-avisos"
+              className={TRIGGER}
+            >
+              Avisos
+              <ErrorDot errors={errors} section="avisos" />
             </TabsTrigger>
             <TabsTrigger
               value="historial"
@@ -191,6 +228,13 @@ export function SettingsForm({
         </TabsContent>
         <TabsContent value="tienda" className="pt-4">
           <TiendaTab key={resets} {...tab} />
+        </TabsContent>
+        <TabsContent value="avisos" className="pt-4">
+          <AvisosTab
+            key={resets}
+            {...tab}
+            serverNotifyEmails={serverNotifyEmails}
+          />
         </TabsContent>
         <TabsContent value="historial" className="pt-4">
           <HistoryTab

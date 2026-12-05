@@ -59,6 +59,8 @@ export type CheckoutOpResult =
 const CHECKOUT_MESSAGES = {
   empty: "No hay productos con precio para pagar.",
   problems: "Algunos productos de tu carrito necesitan revisión.",
+  "too-large":
+    "Tu pedido pasa del máximo que podemos cobrar en línea. Escríbenos y lo armamos contigo.",
   server: "No pudimos iniciar el pago. Intenta de nuevo.",
 } as const;
 

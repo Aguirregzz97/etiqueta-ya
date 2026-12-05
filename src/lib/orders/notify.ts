@@ -1,5 +1,7 @@
 import "server-only";
+import { getSettingsStrict } from "@/lib/settings/server";
 import { stripeTestMode } from "@/lib/stripe/server";
+import { parseEmailList } from "./email-list";
 import { renderShopEmail } from "./email";
 import { renderCustomerEmail } from "./customer-email";
 import { signOrderToken } from "./order-token";
@@ -14,15 +16,33 @@ import { getOrder, markNotified } from "./server";
 import { sendsEmail } from "./stages";
 import type { OrderRecord } from "./types";
 
+/**
+ * Who gets the new-order email: the list in /admin/ajustes → Avisos, else
+ * ORDER_NOTIFY_EMAIL (one address or several separated by commas). Throws
+ * when the settings can't be read: guessing could mail the wrong people.
+ */
+export async function shopRecipients(): Promise<string[]> {
+  const { avisos } = (await getSettingsStrict()).settings;
+  if (avisos.notifyEmails.length > 0) return avisos.notifyEmails;
+  return parseEmailList(process.env.ORDER_NOTIFY_EMAIL);
+}
+
 /** Sends the new-order email to the shop; false (and logged) on any failure. */
 export async function sendShopEmail(
   paid: OrderRecord,
   origin: string,
 ): Promise<boolean> {
-  const to = process.env.ORDER_NOTIFY_EMAIL;
-  if (!process.env.RESEND_API_KEY || !to) {
+  let to: string[];
+  try {
+    to = await shopRecipients();
+  } catch (error) {
+    // false: the webhook answers 500 and Stripe retries later.
+    console.error("orders: shop email not sent, settings unreadable:", error);
+    return false;
+  }
+  if (!process.env.RESEND_API_KEY || to.length === 0) {
     console.error(
-      "orders: RESEND_API_KEY or ORDER_NOTIFY_EMAIL missing; shop email not sent",
+      "orders: RESEND_API_KEY or the shop's recipients missing; shop email not sent",
     );
     return false;
   }

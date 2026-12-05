@@ -19,4 +19,11 @@ describe("diffSettings", () => {
       "Láser · 30 por hoja · margen superior 0.5″ → 0.45″",
     ]);
   });
+  it("describes a changed notify list", () => {
+    const after: Settings = structuredClone(DEFAULT_SETTINGS);
+    after.avisos.notifyEmails = ["a@x.com", "b@x.com"];
+    expect(diffSettings(DEFAULT_SETTINGS, after)).toEqual([
+      "Avisos · correos ninguno → a@x.com, b@x.com",
+    ]);
+  });
 });

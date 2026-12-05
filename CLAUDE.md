@@ -214,7 +214,7 @@ queue.
   or PNG with `?tipo=png`). The cart kind is `laser-label`
   (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
   formato ya no está disponible".
-- **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the digital planilla margins and gap, and each laser format's margins and gaps live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` equal the original constants. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
+- **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` equal the original constants. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
 - **Blank laser sheets** (`/hojas-laser`) are sold as "Paquete de 250 hojas"
   at a live price: `Variant.priceUsd` converted by `variantPriceMxn`.
 - The end-to-end specs `e2e/design-editing.spec.ts` and `e2e/laser.spec.ts` really upload to the staging
@@ -227,7 +227,7 @@ queue.
   only). The webhook, not the redirect, moves orders `pending` →
   `paid` / `canceled` (`awaiting_payment` exists for delayed payment methods,
   which aren't enabled); each transition only applies from the expected status,
-  so retries are harmless. On paid it removes the lines from a signed-in cart
+  so retries are harmless. Orders above `MAX_CHECKOUT_CENTAVOS` ($999,999.99, Stripe's maximum) can't be paid online: the cart shows a contact notice instead of "Pagar" and `startCheckout` returns `too-large`. On paid it removes the lines from a signed-in cart
   (guests: on `/pedido/<id>`) and emails the shop through Resend; if that
   email fails (missing env or a Resend error) the webhook answers 500 so Stripe
   retries (for up to ~3 days) until it is sent. Staff

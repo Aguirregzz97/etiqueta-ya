@@ -7,7 +7,7 @@ const MAX_ERROR = 200;
 
 /** Sends one email through Resend. Never throws; errors come back short. */
 export async function sendEmail(msg: {
-  to: string;
+  to: string | string[];
   subject: string;
   html: string;
   text: string;

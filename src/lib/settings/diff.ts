@@ -58,8 +58,16 @@ const FIELDS: Field[] = [
   { label: "Tienda · comisión", get: (s) => s.tienda.comision, show: pct },
 ];
 
+const emails = (list: string[]) => (list.length ? list.join(", ") : "ninguno");
+
 export function diffSettings(before: Settings, after: Settings): string[] {
-  return FIELDS.filter((f) => f.get(before) !== f.get(after)).map(
+  const lines = FIELDS.filter((f) => f.get(before) !== f.get(after)).map(
     (f) => `${f.label} ${f.show(f.get(before))} → ${f.show(f.get(after))}`,
   );
+  const was = before.avisos.notifyEmails;
+  const now = after.avisos.notifyEmails;
+  if (was.join("\n") !== now.join("\n")) {
+    lines.push(`Avisos · correos ${emails(was)} → ${emails(now)}`);
+  }
+  return lines;
 }

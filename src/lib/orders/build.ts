@@ -14,6 +14,12 @@ export interface LineProblem {
   reason: LineProblemReason;
 }
 
+/**
+ * The most Stripe charges in one payment: 8 digits of centavos
+ * ($999,999.99 MXN). Larger orders are arranged by hand.
+ */
+export const MAX_CHECKOUT_CENTAVOS = 99_999_999;
+
 export function toCentavos(mxn: number): number {
   return Math.round(mxn * 100);
 }
@@ -61,6 +67,25 @@ export function orderTotalCentavos(
   lines: Pick<OrderLineDraft, "unitCentavos" | "quantity">[],
 ): number {
   return lines.reduce((sum, l) => sum + l.unitCentavos * l.quantity, 0);
+}
+
+/**
+ * Whether these priced lines fit in one Stripe payment, totalled the way
+ * checkout does (unit price in centavos × quantity). "line": a single line
+ * is already over the maximum, so splitting the order won't help.
+ */
+export function checkoutLimit(
+  lines: { unitPrice: number | null; quantity: number }[],
+): "ok" | "order" | "line" {
+  const priced = lines.flatMap((l) =>
+    l.unitPrice === null
+      ? []
+      : [{ unitCentavos: toCentavos(l.unitPrice), quantity: l.quantity }],
+  );
+  if (priced.some((l) => orderTotalCentavos([l]) > MAX_CHECKOUT_CENTAVOS)) {
+    return "line";
+  }
+  return orderTotalCentavos(priced) > MAX_CHECKOUT_CENTAVOS ? "order" : "ok";
 }
 
 export function stripeLineItems(

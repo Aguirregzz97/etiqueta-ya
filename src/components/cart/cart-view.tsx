@@ -8,8 +8,13 @@ import { cn } from "@/lib/utils";
 import { KIND_EDIT_PATH } from "@/lib/cart/kinds";
 import { cartTotals } from "@/lib/cart/ops";
 import { MAX_QUANTITY } from "@/lib/cart/types";
-import type { LineProblemReason } from "@/lib/orders/build";
+import {
+  MAX_CHECKOUT_CENTAVOS,
+  checkoutLimit,
+  type LineProblemReason,
+} from "@/lib/orders/build";
 import type { Settings } from "@/lib/settings/schema";
+import { CONTACT } from "@/lib/site";
 import { CartLineImage } from "./cart-line-image";
 import { useCart, type CartOpResult } from "./cart-provider";
 
@@ -61,6 +66,49 @@ function PayButton({
     >
       {paying ? "Redirigiendo al pago…" : label}
     </Button>
+  );
+}
+
+/** Instead of "Pagar" when the order is more than Stripe can charge at once. */
+function LargeOrderNotice({ singleLine }: { singleLine: boolean }) {
+  const whatsapp = CONTACT.whatsapp?.replace(/\D/g, "");
+  return (
+    <div
+      className="bg-muted/40 space-y-2 rounded-xl border p-4 text-sm"
+      data-testid="large-order"
+    >
+      <p className="font-medium text-pretty">
+        Tu pedido es más grande de lo que podemos cobrar en línea (máximo{" "}
+        {mxn.format(MAX_CHECKOUT_CENTAVOS / 100)}).
+      </p>
+      <p className="text-muted-foreground text-pretty">
+        {singleLine
+          ? "Contáctanos y lo cotizamos contigo."
+          : "Contáctanos y lo cotizamos contigo, o divídelo en pedidos más pequeños."}
+      </p>
+      {CONTACT.email || whatsapp ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {CONTACT.email ? (
+            <a
+              href={`mailto:${CONTACT.email}`}
+              className="text-brand-ink font-medium underline-offset-4 hover:underline"
+            >
+              {CONTACT.email}
+            </a>
+          ) : null}
+          {whatsapp ? (
+            <a
+              href={`https://wa.me/${whatsapp}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-brand-ink font-medium underline-offset-4 hover:underline"
+            >
+              WhatsApp {CONTACT.whatsapp}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -132,6 +180,9 @@ export function CartView({
   );
   // Removed products don't count as lines to pay or to price.
   const forSale = lines.length - unavailableCount;
+  const limit = checkoutLimit(
+    lines.map((l) => ({ unitPrice: l.unitPrice, quantity: l.item.quantity })),
+  );
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
@@ -278,14 +329,18 @@ export function CartView({
             ? ` No incluye ${unpricedCount} ${unpricedCount === 1 ? "producto" : "productos"} con precio por confirmar.`
             : ""}
         </p>
-        <PayButton
-          lines={forSale}
-          unpricedCount={unpricedCount}
-          subtotal={subtotal}
-          paying={paying}
-          checkoutEnabled={checkoutEnabled}
-          onPay={() => void pay()}
-        />
+        {checkoutEnabled && limit !== "ok" ? (
+          <LargeOrderNotice singleLine={limit === "line"} />
+        ) : (
+          <PayButton
+            lines={forSale}
+            unpricedCount={unpricedCount}
+            subtotal={subtotal}
+            paying={paying}
+            checkoutEnabled={checkoutEnabled}
+            onPay={() => void pay()}
+          />
+        )}
         {checkoutEnabled && unpricedCount > 0 && unpricedCount < forSale ? (
           <p className="text-muted-foreground text-xs">
             Los productos con precio por confirmar se quedan en tu carrito.

@@ -43,11 +43,19 @@ export interface LaserSettings extends ProfitRates {
 
 export type TiendaSettings = ProfitRates;
 
+export interface AvisosSettings {
+  /** Who gets the new-order email; empty = ORDER_NOTIFY_EMAIL. */
+  notifyEmails: string[];
+}
+
 export interface Settings {
   digital: DigitalSettings;
   laser: LaserSettings;
   tienda: TiendaSettings;
+  avisos: AvisosSettings;
 }
+
+export const MAX_NOTIFY_EMAILS = 10;
 
 export const DEFAULT_SETTINGS: Settings = {
   digital: {
@@ -73,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
     ) as Record<LaserFormatId, LaserLayout>,
   },
   tienda: { utilidad: 0, comision: 0.08 },
+  avisos: { notifyEmails: [] },
 };
 
 const PCT = "Debe estar entre 0 % y 90 %.";
@@ -153,10 +162,36 @@ const laser = z
     }
   });
 
+const EMAIL = "Escribe un correo válido.";
+const avisos = z.object({
+  notifyEmails: z
+    .array(
+      z
+        .string()
+        .trim()
+        .toLowerCase()
+        .min(1, "Escribe un correo o quita la fila.")
+        .pipe(z.email(EMAIL)),
+    )
+    .max(MAX_NOTIFY_EMAILS, `Máximo ${MAX_NOTIFY_EMAILS} correos.`)
+    .superRefine((emails, ctx) => {
+      emails.forEach((email, i) => {
+        if (emails.indexOf(email) !== i) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Este correo ya está en la lista.",
+            path: [i],
+          });
+        }
+      });
+    }),
+});
+
 export const settingsSchema = z.object({
   digital,
   laser,
   tienda: z.object({ utilidad: pct, comision: pct }).superRefine(ratesRule),
+  avisos,
 });
 
 export function validateSettings(
@@ -175,7 +210,11 @@ export function validateSettings(
 }
 
 type DeepPartial<T> = {
-  [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K];
+  [K in keyof T]?: T[K] extends unknown[]
+    ? T[K]
+    : T[K] extends object
+      ? DeepPartial<T[K]>
+      : T[K];
 };
 
 function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
@@ -184,10 +223,15 @@ function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
   const out = { ...base } as Record<string, unknown>;
   for (const [k, v] of Object.entries(over)) {
     const b = (base as Record<string, unknown>)[k];
-    out[k] =
-      b && typeof b === "object" && v && typeof v === "object"
-        ? merge(b, v as DeepPartial<typeof b>)
-        : v;
+    // Arrays (and anything that isn't a plain object) replace the default.
+    const nested =
+      b &&
+      typeof b === "object" &&
+      !Array.isArray(b) &&
+      v &&
+      typeof v === "object" &&
+      !Array.isArray(v);
+    out[k] = nested ? merge(b, v as DeepPartial<typeof b>) : v;
   }
   return out as T;
 }

@@ -3,6 +3,7 @@ import { PRINTABLE_IN, SHEET_IN } from "@/lib/configurator/sheet-layout";
 import { LASER_FORMATS } from "@/lib/laser/formats";
 import {
   DEFAULT_SETTINGS,
+  MAX_NOTIFY_EMAILS,
   parseStoredSettings,
   readStoredSettings,
   validateSettings,
@@ -138,5 +139,52 @@ describe("readStoredSettings", () => {
     expect(
       readStoredSettings({ laser: { utilidad: 0.12 } })?.laser.utilidad,
     ).toBe(0.12);
+  });
+});
+
+describe("avisos.notifyEmails", () => {
+  const withEmails = (notifyEmails: unknown) => ({
+    ...DEFAULT_SETTINGS,
+    avisos: { notifyEmails },
+  });
+  it("trims and lowercases valid addresses", () => {
+    const r = validateSettings(withEmails([" Ventas@Shop.MX ", "b@x.com"]));
+    expect(r.ok && r.settings.avisos.notifyEmails).toEqual([
+      "ventas@shop.mx",
+      "b@x.com",
+    ]);
+  });
+  it("marks invalid, blank and repeated addresses by position", () => {
+    const r = validateSettings(withEmails(["nope", "", "a@x.com", "A@x.com"]));
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors["avisos.notifyEmails.0"]).toBe("Escribe un correo válido.");
+    expect(r.errors["avisos.notifyEmails.1"]).toBe(
+      "Escribe un correo o quita la fila.",
+    );
+    expect(r.errors["avisos.notifyEmails.2"]).toBeUndefined();
+    expect(r.errors["avisos.notifyEmails.3"]).toBe(
+      "Este correo ya está en la lista.",
+    );
+  });
+  it(`allows at most ${MAX_NOTIFY_EMAILS}`, () => {
+    const many = Array.from(
+      { length: MAX_NOTIFY_EMAILS + 1 },
+      (_, i) => `a${i}@x.com`,
+    );
+    const r = validateSettings(withEmails(many));
+    expect(r.ok === false && r.errors["avisos.notifyEmails"]).toBe(
+      `Máximo ${MAX_NOTIFY_EMAILS} correos.`,
+    );
+  });
+  it("defaults to an empty list for versions saved before Avisos", () => {
+    const stored = { ...DEFAULT_SETTINGS } as Partial<typeof DEFAULT_SETTINGS>;
+    delete stored.avisos;
+    expect(readStoredSettings(stored)?.avisos.notifyEmails).toEqual([]);
+  });
+  it("takes a stored list as is, not merged into the default", () => {
+    expect(
+      readStoredSettings(withEmails(["a@x.com"]))?.avisos.notifyEmails,
+    ).toEqual(["a@x.com"]);
   });
 });

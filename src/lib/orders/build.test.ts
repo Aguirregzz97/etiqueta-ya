@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { PRODUCTS } from "@/lib/catalog/products";
 import type { CartItem } from "@/lib/cart/types";
 import {
+  MAX_CHECKOUT_CENTAVOS,
   buildOrderLines,
+  checkoutLimit,
   orderTotalCentavos,
   stripeLineItems,
   toCentavos,
@@ -142,5 +144,35 @@ describe("totals and Stripe line items", () => {
     expect(item.price_data?.product_data).toEqual({
       name: "Etiquetas personalizadas",
     });
+  });
+});
+
+describe("checkoutLimit", () => {
+  const max = MAX_CHECKOUT_CENTAVOS / 100;
+  it("is ok up to the maximum and skips unpriced lines", () => {
+    expect(
+      checkoutLimit([
+        { unitPrice: max, quantity: 1 },
+        { unitPrice: null, quantity: 999 },
+      ]),
+    ).toBe("ok");
+  });
+  it("totals per-unit centavos times quantity, like checkout", () => {
+    // 3 × 333,333.333 rounds per unit to 333,333.33 each: 999,999.99, ok.
+    expect(checkoutLimit([{ unitPrice: 333_333.333, quantity: 3 }])).toBe("ok");
+    expect(
+      checkoutLimit([
+        { unitPrice: 600_000, quantity: 1 },
+        { unitPrice: 400_000, quantity: 1 },
+      ]),
+    ).toBe("order");
+  });
+  it("says when a single line is already too large", () => {
+    expect(
+      checkoutLimit([
+        { unitPrice: 10, quantity: 1 },
+        { unitPrice: 2_000, quantity: 999 },
+      ]),
+    ).toBe("line");
   });
 });

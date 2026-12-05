@@ -45,7 +45,7 @@ test.describe("with the staging database", () => {
     const { userId } = await signInAs(context, "owner");
     created.userIds.push(userId);
 
-    versionSnapshot = await maxSettingsVersionId();
+    versionSnapshot ??= await maxSettingsVersionId();
 
     const priceOf = async () => {
       await page.goto("/etiquetas-laser?formato=50");
@@ -86,5 +86,44 @@ test.describe("with the staging database", () => {
     await page.getByRole("button", { name: "Sí, restaurar" }).click();
     await expect(page.getByTestId("settings-status")).toHaveText(/restaurada/);
     expect(await priceOf()).toBeCloseTo(at5, 2);
+  });
+
+  test("the owner sets who gets the new-order email", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "owner");
+    created.userIds.push(userId);
+    versionSnapshot ??= await maxSettingsVersionId();
+
+    await page.goto("/admin/ajustes");
+    await page.getByTestId("settings-tab-avisos").click();
+    const panel = page.getByRole("tabpanel");
+    await panel.getByRole("button", { name: "Agregar correo" }).click();
+    await expect(
+      panel.getByText("Escribe un correo o quita la fila."),
+    ).toBeVisible();
+    await expect(page.getByTestId("settings-tab-error-avisos")).toBeVisible();
+    await expect(page.getByTestId("settings-tab-error-laser")).toHaveCount(0);
+    await panel.getByRole("textbox", { name: "Correo 1" }).fill("no-es-correo");
+    await expect(panel.getByText("Escribe un correo válido.")).toBeVisible();
+    await expect(page.getByTestId("settings-save")).toBeDisabled();
+
+    await panel
+      .getByRole("textbox", { name: "Correo 1" })
+      .fill("Ventas@Example.com");
+    await panel.getByRole("button", { name: "Agregar correo" }).click();
+    await panel
+      .getByRole("textbox", { name: "Correo 2" })
+      .fill("taller@example.com");
+    await expect(page.getByTestId("settings-tab-error-avisos")).toHaveCount(0);
+    await page.getByTestId("settings-save").click();
+    await expect(page.getByTestId("settings-status")).toHaveText(
+      /Cambios guardados/,
+    );
+    await page.getByTestId("settings-tab-historial").click();
+    await expect(page.getByTestId("history-row").first()).toContainText(
+      "Avisos · correos ninguno → ventas@example.com, taller@example.com",
+    );
   });
 });
