@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import NextTopLoader from "nextjs-toploader";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { AuthNotice } from "@/components/site/auth-notice";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -35,6 +36,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
+        <NextTopLoader
+          color="var(--primary)"
+          showSpinner={false}
+          height={3}
+          shadow={false}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
