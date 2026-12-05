@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CartLineImage } from "@/components/cart/cart-line-image";
 import { OrderStatusPanel } from "@/components/admin/order-status-panel";
 import { ResendButton } from "@/components/admin/resend-button";
 import { staffStepDetails } from "@/components/admin/staff-step-details";
@@ -16,6 +17,9 @@ import { OrderTimeline } from "@/components/orders/order-timeline";
 import { requireStaff } from "@/lib/admin/staff";
 import { getAdminOrder } from "@/lib/orders/admin";
 import { formatCentavos } from "@/lib/orders/email";
+import { lineImage } from "@/lib/orders/line-image";
+import { getPaidLines } from "@/lib/orders/server";
+import { getSettings } from "@/lib/settings/server";
 import { timeAgo, whatsAppLink } from "@/lib/orders/format";
 import {
   STAGE_LABEL,
@@ -52,9 +56,22 @@ export default async function AdminOrderPage({
 }) {
   await requireStaff();
   const { id } = await params;
-  const found = await getAdminOrder(id);
+  // The lines' frozen configs are for the Tienda products' pictures; best
+  // effort (without them those lines show an empty box), and loaded alongside
+  // the order since they need only its id.
+  const [found, paidLines, { settings }] = await Promise.all([
+    getAdminOrder(id),
+    getPaidLines(id).catch((error) => {
+      console.error("admin: could not load the order's lines:", error);
+      return [];
+    }),
+    getSettings(),
+  ]);
   if (!found) notFound();
   const { order, events } = found;
+  const configByCartLine = new Map(
+    paidLines.map((l) => [l.cartLineId, l.config]),
+  );
   const steps = buildTimeline(order.stage, events);
   const previous = undoTarget(
     order.stage,
@@ -136,50 +153,66 @@ export default async function AdminOrderPage({
               Productos · {products} {products === 1 ? "pieza" : "piezas"}
             </h2>
             <ul className="divide-y">
-              {order.lines.map((line) => (
-                <li
-                  key={line.position}
-                  className="flex gap-4 py-4 first:pt-0 last:pb-0"
-                >
-                  {line.designFileId ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked route
-                    <img
-                      src={`/api/design-files/${line.designFileId}/thumbnail`}
-                      alt=""
-                      loading="lazy"
-                      className="bg-muted size-20 shrink-0 rounded-xl border object-contain"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden
-                      className="bg-muted size-20 shrink-0 rounded-xl border"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <p className="font-medium">{line.title}</p>
-                      <p className="font-medium tabular-nums">
-                        {formatCentavos(line.unitCentavos * line.quantity)}
-                      </p>
-                    </div>
-                    <p className="text-muted-foreground text-sm">
-                      {line.details.join(" · ")}
-                    </p>
-                    <p className="text-muted-foreground text-sm">
-                      {line.quantity} × {formatCentavos(line.unitCentavos)}
-                    </p>
+              {order.lines.map((line) => {
+                const image = line.designFileId
+                  ? null
+                  : lineImage(
+                      line.kind,
+                      configByCartLine.get(line.cartLineId),
+                      // Staff may open the designs of paid orders.
+                      true,
+                    );
+                return (
+                  <li
+                    key={line.position}
+                    className="flex gap-4 py-4 first:pt-0 last:pb-0"
+                  >
                     {line.designFileId ? (
-                      <a
-                        href={`/api/design-files/${line.designFileId}`}
-                        className="text-brand-ink inline-flex items-center gap-1 pt-1 text-sm font-medium hover:underline"
-                      >
-                        <DownloadIcon className="size-4" aria-hidden />
-                        Descargar diseño
-                      </a>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
+                      // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked route
+                      <img
+                        src={`/api/design-files/${line.designFileId}/thumbnail`}
+                        alt=""
+                        loading="lazy"
+                        className="bg-muted size-20 shrink-0 rounded-xl border object-contain"
+                      />
+                    ) : image ? (
+                      <CartLineImage
+                        image={image}
+                        laserLayouts={settings.laser.formats}
+                        className="rounded-xl"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden
+                        className="bg-muted size-20 shrink-0 rounded-xl border"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <p className="font-medium">{line.title}</p>
+                        <p className="font-medium tabular-nums">
+                          {formatCentavos(line.unitCentavos * line.quantity)}
+                        </p>
+                      </div>
+                      <p className="text-muted-foreground text-sm">
+                        {line.details.join(" · ")}
+                      </p>
+                      <p className="text-muted-foreground text-sm">
+                        {line.quantity} × {formatCentavos(line.unitCentavos)}
+                      </p>
+                      {line.designFileId ? (
+                        <a
+                          href={`/api/design-files/${line.designFileId}`}
+                          className="text-brand-ink inline-flex items-center gap-1 pt-1 text-sm font-medium hover:underline"
+                        >
+                          <DownloadIcon className="size-4" aria-hidden />
+                          Descargar diseño
+                        </a>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </section>
 

@@ -82,6 +82,27 @@ test.describe("with the staging database", () => {
     await expect(current).toHaveText(/Nuevo/);
   });
 
+  test("staff see the picture of a Tienda product in an order", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder({
+      line: {
+        kind: "catalog",
+        config: { slug: "hojas-laser", variantId: "30" },
+        title: "Hojas de etiquetas láser",
+      },
+    });
+    created.orderIds.push(seeded.orderId);
+
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    await expect(
+      page.getByTestId("cart-line-image").locator("svg"),
+    ).toBeVisible();
+  });
+
   test("an emailed order link opens on any device, a forged one doesn't", async ({
     page,
   }) => {

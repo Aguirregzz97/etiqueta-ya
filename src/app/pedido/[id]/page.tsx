@@ -7,11 +7,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { SyncCartAfterPayment } from "@/components/orders/sync-cart-after-payment";
-import { KINDS } from "@/lib/cart/kinds";
-import { ITEM_KINDS, type ItemKind, type LineImage } from "@/lib/cart/types";
 import { getRequester } from "@/lib/design-files/server";
 import { formatCentavos } from "@/lib/orders/email";
 import { listEvents } from "@/lib/orders/events";
+import { lineImage } from "@/lib/orders/line-image";
 import {
   findOrderForLink,
   findOrderForRequester,
@@ -20,6 +19,7 @@ import {
 import { reorderHref } from "@/lib/orders/reorder";
 import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
 import { buildTimeline } from "@/lib/orders/timeline";
+import { getSettings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
 import { orderLabel, type OrderStatus } from "@/lib/orders/types";
 
@@ -67,10 +67,13 @@ export default async function OrderPage({
     const linked = await findOrderForLink(id, t);
     return linked ? { order: linked, owner: false } : null;
   };
-  const found = await load().catch((error) => {
-    console.error("orders: could not load the order page:", error);
-    return null;
-  });
+  const [found, { settings }] = await Promise.all([
+    load().catch((error) => {
+      console.error("orders: could not load the order page:", error);
+      return null;
+    }),
+    getSettings(),
+  ]);
   if (!found) notFound();
   const { order, owner } = found;
 
@@ -210,7 +213,12 @@ export default async function OrderPage({
                     className="bg-card overflow-hidden rounded-2xl border"
                   >
                     <div className="flex gap-4 p-4">
-                      {image ? <CartLineImage image={image} /> : null}
+                      {image ? (
+                        <CartLineImage
+                          image={image}
+                          laserLayouts={settings.laser.formats}
+                        />
+                      ) : null}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                           <p className="font-medium">{line.title}</p>
@@ -275,29 +283,4 @@ export default async function OrderPage({
       </div>
     </main>
   );
-}
-
-/**
- * The same small picture the cart shows for a line (none if unknown). Only
- * the owner can fetch a design's thumbnail, so anyone else (an email link on
- * another device) gets the label's shape instead.
- */
-function lineImage(
-  kind: string,
-  config: unknown,
-  owner: boolean,
-): LineImage | null {
-  if (config === undefined) return null;
-  if (!(ITEM_KINDS as readonly string[]).includes(kind)) return null;
-  const parsed = KINDS[kind as ItemKind].schema.safeParse(config);
-  if (!parsed.success) return null;
-  const image = KINDS[kind as ItemKind].describe(parsed.data).image;
-  if (owner || image.kind !== "label-art") return image;
-  return {
-    kind: "label-shape",
-    shape: image.shape,
-    widthIn: image.widthIn,
-    heightIn: image.heightIn,
-    badge: image.badge,
-  };
 }
