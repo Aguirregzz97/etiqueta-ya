@@ -96,7 +96,7 @@ export function ProductPage({
             </Badge>
           ) : null}
           <h1
-            className="rise-in text-4xl font-semibold tracking-tight text-balance"
+            className="rise-in text-4xl leading-[1.05] font-bold tracking-tight text-balance"
             style={{ "--i": 1 } as CSSProperties}
           >
             {product.name}
@@ -164,9 +164,7 @@ export function ProductPage({
 
         <section className="space-y-3">
           <p className="text-pretty">{product.description}</p>
-          <h2 className="text-muted-foreground pt-2 text-xs font-semibold tracking-wide uppercase">
-            Características
-          </h2>
+          <h2 className="pt-2 text-base font-semibold">Características</h2>
           <ul className="grid gap-2 text-sm sm:grid-cols-2">
             {product.highlights.map((h) => (
               <li key={h} className="flex gap-2">

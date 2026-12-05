@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
+import { PageIntro } from "@/components/site/page-intro";
 import { Configurator } from "@/components/configurator/configurator";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
@@ -59,24 +59,11 @@ export default async function EtiquetasDigitalesPage({
         showCosts={showCosts}
         editSource={editSource}
         intro={
-          <header className="space-y-2">
-            <p className="rise-in text-brand-ink text-sm font-semibold tracking-wide uppercase">
-              Impresas y cortadas en Monterrey
-            </p>
-            <h1
-              className="rise-in text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
-              style={{ "--i": 1 } as CSSProperties}
-            >
-              Etiquetas digitales personalizadas
-            </h1>
-            <p
-              className="rise-in text-muted-foreground max-w-2xl text-pretty"
-              style={{ "--i": 2 } as CSSProperties}
-            >
-              Sube tu diseño, elige material, forma y tamaño, y ve el precio al
-              instante.
-            </p>
-          </header>
+          <PageIntro
+            title="Etiquetas digitales personalizadas"
+            text="Sube tu diseño, elige material, forma y tamaño, y ve el precio al instante. Las imprimimos y cortamos con láser."
+            local
+          />
         }
       />
     </main>

@@ -18,9 +18,7 @@ export function MarginPicker({ config, dispatch }: MarginPickerProps) {
   const limited = allowed.length < MARGIN_PRESETS_IN.length;
   return (
     <fieldset className="space-y-2">
-      <legend className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-        Margen
-      </legend>
+      <legend className="mb-2 text-sm font-medium">Margen</legend>
       <div
         role="group"
         aria-describedby={helpId}

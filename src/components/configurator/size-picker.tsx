@@ -101,9 +101,7 @@ export function SizePicker({ config, dispatch }: SizePickerProps) {
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-        Tamaño
-      </legend>
+      <legend className="mb-2 text-sm font-medium">Tamaño</legend>
       <div className="flex gap-3">
         <SizeInput
           key={`w-${config.widthIn}-${config.unit}`}

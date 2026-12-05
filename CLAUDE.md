@@ -60,6 +60,7 @@ cart, design-file storage and Stripe checkout now exist.
 - **TypeScript 6**, pinned below 7 on purpose — see [Version constraints](#version-constraints)
 - **Tailwind CSS 4** (CSS-first config, no `tailwind.config.ts`; theme tokens live in `src/app/globals.css`)
 - The site uses the "D · Confianza" palette (blue) defined in `src/app/globals.css`; the emails mirror it as hex in `src/lib/orders/email-parts.ts`.
+- Type is **Archivo** (one family, `next/font` with the `wdth` axis): body at normal width, `h1`/`h2` at 112.5% (`globals.css`), the home headline at 125%. The magenta `--cut` token is only for laser cut lines (CutContour), never as a general accent.
 - **shadcn/ui**, style `base-nova`, built on **`@base-ui/react`** primitives (not Radix)
 - **next-themes** for dark mode
 - **pnpm** as the package manager (version pinned via `packageManager` in `package.json`)
@@ -372,21 +373,21 @@ ordinary project source, not a dependency.
 
 ```
 src/app/            # App Router routes, layout, globals.css (Tailwind + theme tokens + motion)
-  page.tsx                 # home: two label cards (digital, laser), how it works, "¿Cuál elijo?", Tienda strip, trust strip
-  tienda/                  # /tienda: every PRODUCTS entry as a ShopCard
+  page.tsx                 # home: hero with the CutSheet planilla (cut lines trace on load), digital vs láser columns with a row-by-row comparison, how it works, Tienda strip (ShopCard compact), trust line
+  tienda/                  # /tienda: store grid of ProductTile with category filters (?categoria=laser|termica) from src/lib/catalog/groups.ts
   etiquetas-digitales/     # custom digital label configurator (/configurador redirects here)
   etiquetas-laser/         # custom laser label designer (src/components/laser/)
   hojas-laser/ rollos-termicos/ impresoras/ software/ ribbons/   # catalog product pages (ribbons: placeholder, price null, "Medidas y tipo por confirmar")
 src/components/ui/  # shadcn-generated primitives (vendored)
-src/components/site/       # header, footer, illustrations (sheet, roll, hero)
-src/components/catalog/    # shared product page; shop-card.tsx (ShopCard, `compact` on the homepage)
+src/components/site/       # header, footer, illustrations (sheet, roll, hero), cut-sheet.tsx (home hero), page-intro.tsx (shared title block of Tienda and both designers)
+src/components/catalog/    # shared product page; product-tile.tsx (/tienda grid); shop-card.tsx (ShopCard, `compact` on the homepage)
 src/components/configurator/  # digital configurator
 src/lib/configurator/  # label catalog, sheet layout, pricing (pure, unit-tested)
 src/lib/laser/      # laser formats, fit rules (fit.ts), printed-label pricing (pricing.ts), template PDFs/PNGs
 src/lib/pricing/    # list-price → sale-price conversion for laser lines (list-price.ts)
 src/components/laser/  # laser designer, format picker, label preview
 src/app/api/laser/plantilla/[formato]/  # blank template download (PDF, or ?tipo=png)
-src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar")
+src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar"); groups.ts = Tienda categories (a new product must be added to a group, or it won't show on /tienda; groups.test.ts checks)
 src/lib/site.ts     # flat NAV_LINKS, CREATE_LABEL_HREF ("Crear etiqueta" button → /etiquetas-digitales), contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)

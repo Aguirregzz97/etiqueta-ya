@@ -198,9 +198,7 @@ export default function Preview3D({
           onChange={(next) => onContainerChange(withShape(container, next))}
         />
         <fieldset className="space-y-2">
-          <legend className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-            Color
-          </legend>
+          <legend className="mb-2 text-sm font-medium">Color</legend>
           <div className="flex flex-wrap gap-2">
             {COLORS_FOR[container.shape].map((id) => {
               const { label, swatch } = CONTAINER_COLORS[id];

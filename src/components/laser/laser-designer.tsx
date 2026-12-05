@@ -11,7 +11,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
 } from "react";
 import {
   AddFeedback,
@@ -20,6 +19,7 @@ import {
 import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
 import { FileDrop } from "@/components/configurator/file-drop";
 import { StepCard, type StepStatus } from "@/components/configurator/step-card";
+import { PageIntro } from "@/components/site/page-intro";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -312,24 +312,12 @@ export function LaserDesigner({
 
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:gap-8 lg:p-8">
-      <header className="space-y-2 lg:col-start-2">
-        <p className="rise-in text-brand-ink text-sm font-semibold tracking-wide uppercase">
-          Impresas en Monterrey
-        </p>
-        <h1
-          className="rise-in text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
-          style={{ "--i": 1 } as CSSProperties}
-        >
-          Etiquetas láser personalizadas
-        </h1>
-        <p
-          className="rise-in text-muted-foreground max-w-2xl text-pretty"
-          style={{ "--i": 2 } as CSSProperties}
-        >
-          Sube tu diseño, elige el tamaño y lo imprimimos en hojas carta, en
-          blanco y negro o a color.
-        </p>
-      </header>
+      <PageIntro
+        className="lg:col-start-2"
+        title="Etiquetas láser personalizadas"
+        text="Sube tu diseño, elige el tamaño y lo imprimimos en hojas carta, en blanco y negro o a color."
+        local
+      />
 
       <div className="relative flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-2xl lg:border">
         <div className="contents" inert={loadingEdit}>

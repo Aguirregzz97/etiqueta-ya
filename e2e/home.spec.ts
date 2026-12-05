@@ -36,17 +36,25 @@ test("the hero explains the two kinds of label", async ({ page }) => {
   ).toBeVisible();
   const main = page.getByRole("main");
   await expect(
-    main.getByRole("heading", { level: 2, name: "Etiqueta digital" }),
+    main.getByRole("heading", { level: 3, name: "Etiqueta digital" }),
   ).toBeVisible();
   await expect(
     main.getByText("La más económica", { exact: true }),
   ).toBeVisible();
-  await main.getByRole("link", { name: "Crear etiqueta digital" }).click();
+  // Each kind is linked from the hero and from its column.
+  await expect(
+    main.getByRole("link", { name: "Crear etiqueta digital" }),
+  ).toHaveCount(2);
+  await main
+    .getByRole("link", { name: "Crear etiqueta digital" })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/etiquetas-digitales$/);
   await page.goto("/");
   await page
     .getByRole("main")
     .getByRole("link", { name: "Crear etiqueta láser" })
+    .first()
     .click();
   await expect(page).toHaveURL(/\/etiquetas-laser$/);
 });
@@ -85,4 +93,25 @@ test.describe("on a tablet", () => {
       page.getByRole("button", { name: "Abrir menú" }),
     ).toBeVisible();
   });
+});
+
+test("the Tienda filters by printer type", async ({ page }) => {
+  await page.goto("/tienda");
+  const main = page.getByRole("main");
+  const tiles = main.getByRole("list").last().getByRole("listitem");
+  await expect(tiles).toHaveCount(5);
+  await main
+    .getByRole("navigation", { name: "Categorías" })
+    .getByRole("link", { name: /Para impresora térmica/ })
+    .click();
+  await expect(page).toHaveURL(/\/tienda\?categoria=termica$/);
+  await expect(tiles).toHaveCount(4);
+  await expect(main.locator('a[href="/hojas-laser"]')).toHaveCount(0);
+  await main.getByRole("link", { name: /Para impresora láser/ }).click();
+  await expect(page).toHaveURL(/\/tienda\?categoria=laser$/);
+  await expect(tiles).toHaveCount(2);
+  await expect(main.locator('a[href="/software"]')).toHaveCount(1);
+  await main.getByRole("link", { name: /^Todo/ }).click();
+  await expect(page).toHaveURL(/\/tienda$/);
+  await expect(tiles).toHaveCount(5);
 });

@@ -22,9 +22,7 @@ export function ChoiceGroup<T extends string | number>({
 }: ChoiceGroupProps<T>) {
   return (
     <fieldset className={cn("space-y-2", className)}>
-      <legend className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-        {title}
-      </legend>
+      <legend className="mb-2 text-sm font-medium">{title}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <Button
