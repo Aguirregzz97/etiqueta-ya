@@ -1,13 +1,20 @@
 "use client";
 
-import { MenuIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CartButton } from "@/components/cart/cart-button";
 import { ModeToggle } from "@/components/mode-toggle";
+import { LabelKindIcon } from "@/components/site/label-kind-icon";
 import { UserMenu } from "@/components/site/user-menu";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetClose,
@@ -17,7 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { PRODUCTS } from "@/lib/catalog/products";
-import { CREATE_LABEL_HREF, NAV_LINKS } from "@/lib/site";
+import { CREATE_LABEL_OPTIONS, NAV_LINKS, type CreateOption } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 function matches(pathname: string, href: string) {
@@ -30,6 +37,24 @@ function isActive(pathname: string, href: string) {
   return (
     href === "/tienda" &&
     PRODUCTS.some((product) => matches(pathname, `/${product.slug}`))
+  );
+}
+
+/** Icon, name and what sets it apart: one kind of custom label. */
+function CreateOptionText({ option }: { option: CreateOption }) {
+  return (
+    <>
+      <span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
+        <LabelKindIcon kind={option.kind} />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-medium">{option.label}</span>
+        {/* Stays grey on a focused menu item (the item recolors children). */}
+        <span className="text-muted-foreground! block text-xs text-pretty">
+          {option.description}
+        </span>
+      </span>
+    </>
   );
 }
 
@@ -54,16 +79,11 @@ export function SiteHeader() {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                      "text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                       active && "text-foreground bg-muted",
                     )}
                   >
                     {link.label}
-                    {link.tag ? (
-                      <span className="bg-brand/10 text-brand-ink rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
-                        {link.tag}
-                      </span>
-                    ) : null}
                   </Link>
                 </li>
               );
@@ -75,12 +95,30 @@ export function SiteHeader() {
           <CartButton />
           <UserMenu />
           <ModeToggle />
-          <Link
-            href={CREATE_LABEL_HREF}
-            className={cn(buttonVariants(), "hidden lg:inline-flex")}
-          >
-            Crear etiqueta
-          </Link>
+          {/* Two kinds of custom label: the button asks which one. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button className="hidden lg:inline-flex" />}
+            >
+              Crear etiqueta
+              <ChevronDownIcon aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-80 p-1.5"
+              data-testid="create-label-menu"
+            >
+              {CREATE_LABEL_OPTIONS.map((option) => (
+                <DropdownMenuItem
+                  key={option.href}
+                  render={<Link href={option.href} />}
+                  className="items-start gap-3 rounded-lg p-2.5"
+                >
+                  <CreateOptionText option={option} />
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
@@ -114,44 +152,59 @@ export function SiteHeader() {
               <SheetHeader>
                 <SheetTitle>Menú</SheetTitle>
               </SheetHeader>
-              <nav aria-label="Menú principal" className="space-y-4 px-4 pb-6">
-                <ul className="space-y-1">
-                  {NAV_LINKS.map((link) => {
-                    const active = isActive(pathname, link.href);
-                    return (
-                      <li key={link.href}>
-                        <Link
-                          href={link.href}
-                          onClick={() => setOpen(false)}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "hover:bg-muted block rounded-xl px-3 py-2.5 transition-colors",
-                            active && "bg-muted",
-                          )}
-                        >
-                          <span className="flex items-center gap-2 font-medium">
-                            {link.label}
-                            {link.tag ? (
-                              <span className="bg-brand/10 text-brand-ink rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
-                                {link.tag}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="text-muted-foreground block text-xs">
-                            {link.description}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+              <nav aria-label="Menú principal" className="space-y-5 px-4 pb-6">
+                <div className="space-y-1">
+                  <p className="text-muted-foreground px-3 text-sm">
+                    Crear etiqueta
+                  </p>
+                  <ul className="space-y-1">
+                    {CREATE_LABEL_OPTIONS.map((option) => {
+                      const active = isActive(pathname, option.href);
+                      return (
+                        <li key={option.href}>
+                          <Link
+                            href={option.href}
+                            onClick={() => setOpen(false)}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "hover:bg-muted flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors",
+                              active && "bg-muted",
+                            )}
+                          >
+                            <CreateOptionText option={option} />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+                <ul className="space-y-1 border-t pt-4">
+                  {NAV_LINKS.filter((link) => link.kind === undefined).map(
+                    (link) => {
+                      const active = isActive(pathname, link.href);
+                      return (
+                        <li key={link.href}>
+                          <Link
+                            href={link.href}
+                            onClick={() => setOpen(false)}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "hover:bg-muted block rounded-xl px-3 py-2.5 transition-colors",
+                              active && "bg-muted",
+                            )}
+                          >
+                            <span className="block font-medium">
+                              {link.label}
+                            </span>
+                            <span className="text-muted-foreground block text-xs">
+                              {link.description}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    },
+                  )}
                 </ul>
-                <Link
-                  href={CREATE_LABEL_HREF}
-                  onClick={() => setOpen(false)}
-                  className={cn(buttonVariants({ size: "lg" }), "w-full")}
-                >
-                  Crear etiqueta
-                </Link>
               </nav>
             </SheetContent>
           </Sheet>

@@ -420,7 +420,7 @@ src/lib/pricing/    # list-price → sale-price conversion for laser lines (list
 src/components/laser/  # laser designer, format picker, label preview
 src/app/api/laser/plantilla/[formato]/  # blank template download (PDF, or ?tipo=png)
 src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar"); groups.ts = Tienda categories (a new product must be added to a group, or it won't show on /tienda; groups.test.ts checks)
-src/lib/site.ts     # flat NAV_LINKS, CREATE_LABEL_HREF ("Crear etiqueta" button → /etiquetas-digitales), contact info
+src/lib/site.ts     # flat NAV_LINKS, CREATE_LABEL_OPTIONS ("Crear etiqueta" menu: digital or láser, with LabelKindIcon), contact info
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)
 src/lib/auth/       # Better Auth config, server/client helpers, roles

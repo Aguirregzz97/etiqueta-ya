@@ -22,11 +22,19 @@ test("the desktop navbar has the three links and Crear etiqueta", async ({
   ).not.toContainText("Pronto");
   await nav.getByRole("link", { name: "Tienda" }).click();
   await expect(page).toHaveURL(/\/tienda$/);
+
+  // "Crear etiqueta" asks which kind: digital or láser.
   await page
     .getByRole("banner")
-    .getByRole("link", { name: "Crear etiqueta" })
+    .getByRole("button", { name: "Crear etiqueta" })
     .click();
-  await expect(page).toHaveURL(/\/etiquetas-digitales$/);
+  const menu = page.getByTestId("create-label-menu");
+  await expect(menu.getByRole("menuitem")).toHaveCount(2);
+  await expect(
+    menu.getByRole("menuitem", { name: /Etiqueta digital/ }),
+  ).toContainText("Cualquier forma y tamaño");
+  await menu.getByRole("menuitem", { name: /Etiqueta láser/ }).click();
+  await expect(page).toHaveURL(/\/etiquetas-laser$/);
 });
 
 test("Tienda is the current page on a product page", async ({ page }) => {
@@ -48,9 +56,12 @@ test.describe("on a phone", () => {
     await expect(
       menu.getByRole("button", { name: "Cerrar menú" }),
     ).toBeVisible();
+    // Both kinds of custom label, then the shop.
+    await expect(menu.getByText("Crear etiqueta")).toBeVisible();
     await expect(
-      menu.getByRole("link", { name: "Crear etiqueta" }),
-    ).toBeVisible();
+      menu.getByRole("link", { name: /Etiqueta láser/ }),
+    ).toContainText("hojas carta");
+    await expect(menu.getByRole("link", { name: /Tienda/ })).toBeVisible();
     await menu.getByRole("link", { name: /Etiqueta digital/ }).click();
     await expect(page).toHaveURL(/\/etiquetas-digitales$/);
     await expect(menu).toBeHidden();
