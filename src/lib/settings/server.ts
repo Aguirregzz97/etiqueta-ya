@@ -95,9 +95,13 @@ export async function listSettingsVersions(
   });
 }
 
-/** A stored version: missing, invalid under today's rules, or its settings. */
+/**
+ * A stored version: missing, invalid under today's rules, or its settings,
+ * with fields it lacks taken from `base` (the defaults unless given).
+ */
 export async function getSettingsVersion(
   id: number,
+  base?: Settings,
 ): Promise<{ found: false } | { found: true; settings: Settings | null }> {
   const [row] = await getDb()
     .select({ data: settingsVersion.data })
@@ -105,7 +109,7 @@ export async function getSettingsVersion(
     .where(eq(settingsVersion.id, id))
     .limit(1);
   return row
-    ? { found: true, settings: readStoredSettings(row.data) }
+    ? { found: true, settings: readStoredSettings(row.data, base) }
     : { found: false };
 }
 

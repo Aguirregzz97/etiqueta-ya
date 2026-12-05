@@ -5,6 +5,12 @@ import type { Settings } from "./schema";
 const pct = (n: number) => `${Number((n * 100).toFixed(2))} %`;
 const inch = (n: number) => `${Number(n.toFixed(4))}″`;
 const mm = (n: number) => `${Number(n.toFixed(2))} mm`;
+const mxn = (n: number) =>
+  `$${n.toLocaleString("es-MX", { maximumFractionDigits: 2 })} MXN`;
+const usd = (n: number) =>
+  `${n.toLocaleString("es-MX", { maximumFractionDigits: 4 })} USD`;
+const sheets = (n: number) => `${n.toLocaleString("es-MX")} hojas`;
+const planillas = (n: number) => `${n.toLocaleString("es-MX")} planillas`;
 
 type Field = {
   label: string;
@@ -15,6 +21,16 @@ type Field = {
 const FIELDS: Field[] = [
   { label: "Digital · utilidad", get: (s) => s.digital.utilidad, show: pct },
   { label: "Digital · comisión", get: (s) => s.digital.comision, show: pct },
+  {
+    label: "Digital · cargo por trabajo",
+    get: (s) => s.digital.fixedMxn,
+    show: mxn,
+  },
+  {
+    label: "Digital · pedido mínimo",
+    get: (s) => s.digital.minSheets,
+    show: planillas,
+  },
   {
     label: "Digital · margen de hoja izquierda/derecha",
     get: (s) => s.digital.sheetMarginXIn,
@@ -32,6 +48,28 @@ const FIELDS: Field[] = [
   },
   { label: "Láser · utilidad", get: (s) => s.laser.utilidad, show: pct },
   { label: "Láser · comisión", get: (s) => s.laser.comision, show: pct },
+  {
+    label: "Láser · pedido mínimo",
+    get: (s) => s.laser.minSheets,
+    show: sheets,
+  },
+  ...(
+    [
+      ["bw", "blanco y negro"],
+      ["color", "a color"],
+    ] as const
+  ).flatMap(([key, name]): Field[] => [
+    {
+      label: `Láser · ${name} · costo por hoja`,
+      get: (s) => s.laser[key].sheetUsd,
+      show: usd,
+    },
+    {
+      label: `Láser · ${name} · cargo por trabajo`,
+      get: (s) => s.laser[key].fixedMxn,
+      show: mxn,
+    },
+  ]),
   ...LASER_FORMATS.flatMap((f): Field[] => [
     {
       label: `Láser · ${f.perSheet} por hoja · margen superior`,
@@ -56,6 +94,16 @@ const FIELDS: Field[] = [
   ]),
   { label: "Tienda · utilidad", get: (s) => s.tienda.utilidad, show: pct },
   { label: "Tienda · comisión", get: (s) => s.tienda.comision, show: pct },
+  {
+    label: "Tienda · hoja láser en blanco · costo por hoja",
+    get: (s) => s.tienda.laserSheetUsd,
+    show: usd,
+  },
+  {
+    label: "Tienda · hojas por paquete",
+    get: (s) => s.tienda.laserPackSheets,
+    show: sheets,
+  },
 ];
 
 const emails = (list: string[]) => (list.length ? list.join(", ") : "ninguno");

@@ -13,7 +13,8 @@ vi.mock("@/lib/admin/staff", () => ({
 }));
 vi.mock("./server", () => ({
   insertSettingsVersion: (a: unknown) => insertSettingsVersion(a),
-  getSettingsVersion: (id: number) => getSettingsVersion(id),
+  getSettingsVersion: (id: number, base?: unknown) =>
+    getSettingsVersion(id, base),
   getSettingsStrict: () => getSettingsStrict(),
 }));
 
@@ -136,6 +137,15 @@ describe("restoreSettings", () => {
     const saved = insertSettingsVersion.mock.calls[0][0].settings;
     expect(saved.laser.utilidad).toBe(0.05);
     expect(saved.avisos.notifyEmails).toEqual(["a@x.com"]);
+  });
+  it("reads the old version over today's settings", async () => {
+    const today = {
+      ...DEFAULT_SETTINGS,
+      laser: { ...DEFAULT_SETTINGS.laser, minSheets: 30 },
+    };
+    getSettingsStrict.mockResolvedValue({ version: 5, settings: today });
+    await restoreSettings(2, 5);
+    expect(getSettingsVersion).toHaveBeenCalledWith(2, today);
   });
   it("fails as server when today's settings can't be read", async () => {
     getSettingsStrict.mockRejectedValue(new Error("db down"));

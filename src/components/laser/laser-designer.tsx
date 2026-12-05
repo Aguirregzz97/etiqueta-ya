@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -22,13 +21,10 @@ import { StepCard, type StepStatus } from "@/components/configurator/step-card";
 import { PageIntro } from "@/components/site/page-intro";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import type { DesignFileRef } from "@/lib/cart/kinds/digital-label";
 import { LASER_PRINT_TEXT } from "@/lib/cart/kinds/laser-label";
 import { MAX_LINES } from "@/lib/cart/types";
 import { formatPrice } from "@/lib/catalog/products";
-import { parseLabelCount } from "@/lib/configurator/label-count";
-import { MAX_LABELS } from "@/lib/configurator/options";
 import { checkFile, type FileError } from "@/lib/design-file/check-file";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -49,14 +45,19 @@ import {
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import {
-  minPrintedSheets,
+  laserSheetPresets,
   quoteLaserLabels,
   type LaserPrint,
   type LaserQuote,
 } from "@/lib/laser/pricing";
 import type { LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
+import type { ExchangeRate } from "@/lib/fx/banxico";
 import { FormatPicker } from "./format-picker";
+import { LaserCostBreakdown } from "./laser-cost-breakdown";
+import { LaserQuantity } from "./laser-quantity";
+import { PriceLines } from "@/components/pricing/price-lines";
+import { partsFromQuote } from "@/lib/pricing/parts";
 import { FittedLabel, FittedSheet } from "./label-preview";
 import { useLaserSource, type LaserSource } from "./use-laser-source";
 
@@ -95,6 +96,8 @@ interface LaserDesignerProps {
   mxnPerUsd: number;
   /** Saved margins and sheet layouts. */
   laser: LaserSettings;
+  /** Set only when the internal cost breakdown shows (ENV=local). */
+  costsFx?: ExchangeRate | null;
   /** From ?formato=; counts as the customer's choice. */
   initialFormatId?: LaserFormatId;
   /** Cart line to edit (?editar=), or a past order's line (?pedido=&linea=). */
@@ -104,6 +107,7 @@ interface LaserDesignerProps {
 export function LaserDesigner({
   mxnPerUsd,
   laser,
+  costsFx = null,
   initialFormatId,
   source: sourceProp,
 }: LaserDesignerProps) {
@@ -133,9 +137,14 @@ export function LaserDesigner({
   const formatPicked = useRef(Boolean(initialFormatId || sourceProp));
   const [fit, setFit] = useState<FitMode>("contain");
   const [print, setPrint] = useState<LaserPrint>("bw");
-  // null: the customer hasn't typed a count, so it follows the format's
-  // minimum (switching to carta must not turn 1,000 labels into 1,000 sheets).
+  // null: the customer hasn't chosen a count, so it follows the minimum,
+  // laser.minSheets × the format's labels per sheet (switching formats keeps
+  // the same number of sheets, not the same number of labels).
   const [labels, setLabels] = useState<number | null>(null);
+  // A whole-sheet option the customer picked: it stays that many sheets when
+  // the format changes (labels follow). Wins over `labels`.
+  const [sheetPick, setSheetPick] = useState<number | null>(null);
+  const [customQuantity, setCustomQuantity] = useState(false);
   const [view, setView] = useState<"label" | "sheet">("label");
   const [uploadLabel, setUploadLabel] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
@@ -168,6 +177,9 @@ export function LaserDesigner({
     setPrint(s.config.print);
     setFit(s.config.fit);
     setLabels(s.config.labels);
+    setSheetPick(null);
+    setCustomQuantity(false);
+    setView("sheet");
     setLoaded(s);
   }, []);
   const edit = useLaserSource(source, restore);
@@ -186,12 +198,22 @@ export function LaserDesigner({
   const formats = useMemo(() => laserFormats(laser), [laser]);
   const format = formatById(formats, formatId);
   const ratio = asset ? designRatioOf(asset) : null;
-  const minimumLabels = minPrintedSheets(formatId) * format.perSheet;
-  const requested = labels ?? minimumLabels;
+  const minimumLabels = laser.minSheets * format.perSheet;
+  const requested =
+    sheetPick !== null
+      ? sheetPick * format.perSheet
+      : (labels ?? minimumLabels);
   const quote = quoteLaserLabels(
     { formatId, print, labels: requested },
     mxnPerUsd,
     laser,
+  );
+  const presetQuotes = laserSheetPresets(laser.minSheets).map((sheets) =>
+    quoteLaserLabels(
+      { formatId, print, labels: sheets * format.perSheet },
+      mxnPerUsd,
+      laser,
+    ),
   );
 
   const touch = (step: Step) =>
@@ -221,6 +243,8 @@ export function LaserDesigner({
     setLoadingFile(false);
     setAsset(nextAsset);
     setFile(next);
+    // With a design, show the whole sheet: what they buy, and how it looks.
+    setView("sheet");
     setFeedback({ kind: "idle" });
     const nextRatio = designRatioOf(nextAsset);
     if (!formatPicked.current && nextRatio !== null) {
@@ -301,12 +325,13 @@ export function LaserDesigner({
 
   const priceProps = {
     quote,
+    hasDesign: Boolean(file),
     onAdd: () => void addToCart(),
     busyLabel,
     actionLabel: editing ? "Actualizar carrito" : "Agregar al carrito",
     // A replacement file still loading: adding now would add the old one.
     disabled: !file || loadingFile || status === "loading",
-    hint: !file ? "Sube tu diseño para continuar." : null,
+    hint: null,
     footer: <AddFeedback state={feedback} />,
   };
 
@@ -488,6 +513,7 @@ export function LaserDesigner({
           >
             <PrintChoice
               value={print}
+              showPrices={Boolean(file)}
               quoteFor={(p) =>
                 quoteLaserLabels(
                   { formatId, print: p, labels: requested },
@@ -512,10 +538,21 @@ export function LaserDesigner({
             <LaserQuantity
               key={`${formatId}:${requested}`}
               requested={requested}
-              minimumLabels={minimumLabels}
               quote={quote}
-              onChange={(n) => {
+              presets={presetQuotes}
+              showPrices={Boolean(file)}
+              custom={customQuantity}
+              onPickCustom={() => setCustomQuantity(true)}
+              onPickSheets={(n) => {
                 touch(4);
+                setCustomQuantity(false);
+                setSheetPick(n);
+                setLabels(null);
+                setFeedback({ kind: "idle" });
+              }}
+              onPickLabels={(n) => {
+                touch(4);
+                setSheetPick(null);
                 setLabels(n);
                 setFeedback({ kind: "idle" });
               }}
@@ -528,6 +565,9 @@ export function LaserDesigner({
           className={cn("lg:hidden", loadingEdit && "hidden")}
           {...priceProps}
         />
+        {costsFx && !loadingEdit ? (
+          <LaserCostBreakdown quote={quote} fx={costsFx} laser={laser} />
+        ) : null}
       </div>
     </div>
   );
@@ -648,10 +688,13 @@ function FitNote({
 
 function PrintChoice({
   value,
+  showPrices,
   quoteFor,
   onChange,
 }: {
   value: LaserPrint;
+  /** Prices only once there's a design. */
+  showPrices: boolean;
   quoteFor: (print: LaserPrint) => LaserQuote;
   onChange: (print: LaserPrint) => void;
 }) {
@@ -690,9 +733,13 @@ function PrintChoice({
               <span className="block text-sm font-semibold">
                 {LASER_PRINT_TEXT[p]}
               </span>
-              <span className="text-muted-foreground block text-xs tabular-nums">
-                {formatPrice(quoteFor(p).sheetPriceMxn)} por hoja
-              </span>
+              {showPrices ? (
+                <span className="text-muted-foreground block text-xs tabular-nums">
+                  {/* The whole order at this quantity, job charge included. */}
+                  {formatPrice(quoteFor(p).total)} · {count(quoteFor(p).sheets)}{" "}
+                  hojas
+                </span>
+              ) : null}
             </span>
           </button>
         );
@@ -701,100 +748,9 @@ function PrintChoice({
   );
 }
 
-/**
- * The label count. Render with a key built from the request and the format,
- * so the draft resets when either changes elsewhere.
- */
-function LaserQuantity({
-  requested,
-  minimumLabels,
-  quote,
-  onChange,
-}: {
-  requested: number;
-  minimumLabels: number;
-  quote: LaserQuote;
-  onChange: (labels: number) => void;
-}) {
-  const [draft, setDraft] = useState(count(requested));
-  const [dirty, setDirty] = useState(false);
-  const [overCap, setOverCap] = useState(false);
-  const overCapId = useId();
-  const minimumId = useId();
-  const showMinimum = requested < minimumLabels;
-
-  const commit = () => {
-    const result = parseLabelCount(draft);
-    setDirty(false);
-    if (result.ok) {
-      setOverCap(false);
-      setDraft(count(result.value));
-      // A bare focus and blur keeps the stored request.
-      if (dirty) onChange(result.value);
-    } else {
-      setOverCap(result.reason === "over-cap");
-      setDraft(count(requested));
-    }
-  };
-
-  return (
-    <div className="space-y-2">
-      <label htmlFor="laser-labels-input" className="text-xs font-medium">
-        ¿Cuántas etiquetas necesitas?
-      </label>
-      <Input
-        id="laser-labels-input"
-        aria-label="Cantidad de etiquetas"
-        aria-describedby={
-          [overCap ? overCapId : null, showMinimum ? minimumId : null]
-            .filter(Boolean)
-            .join(" ") || undefined
-        }
-        inputMode="numeric"
-        className="tabular-nums"
-        value={draft}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          setDirty(true);
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") commit();
-        }}
-      />
-      {overCap ? (
-        <p
-          id={overCapId}
-          className="text-xs text-amber-700 dark:text-amber-400"
-        >
-          Para más de {count(MAX_LABELS)} etiquetas, contáctanos para una
-          cotización.
-        </p>
-      ) : null}
-      {showMinimum ? (
-        <p
-          id={minimumId}
-          className="text-xs text-amber-700 dark:text-amber-400"
-          data-testid="laser-minimum"
-        >
-          Mínimo {count(quote.minimumSheets)} hojas ({count(minimumLabels)}{" "}
-          etiquetas)
-        </p>
-      ) : null}
-      <p
-        className="text-muted-foreground text-xs"
-        aria-live="polite"
-        data-testid="laser-quantity-summary"
-      >
-        Te entregamos <strong>{count(quote.labelsDelivered)}</strong> etiquetas
-        en <strong>{count(quote.sheets)}</strong> hojas
-      </p>
-    </div>
-  );
-}
-
 function LaserPrice({
   quote,
+  hasDesign,
   onAdd,
   busyLabel,
   actionLabel,
@@ -805,6 +761,8 @@ function LaserPrice({
   className,
 }: {
   quote: LaserQuote;
+  /** No price until there's a design (the button is off then too). */
+  hasDesign: boolean;
   onAdd: () => void;
   busyLabel: string | null;
   actionLabel: string;
@@ -826,18 +784,33 @@ function LaserPrice({
         className,
       )}
     >
-      <div className="min-w-0 space-y-0.5">
+      {hasDesign ? (
+        <>
+          <PriceLines
+            className="basis-full border-b pb-3"
+            parts={partsFromQuote(quote)}
+            itemsLabel={`Etiquetas · ${count(quote.sheets)} hojas`}
+          />
+          <div className="min-w-0 space-y-0.5">
+            <p
+              className="text-2xl font-semibold tracking-tight tabular-nums"
+              data-testid="price-total"
+            >
+              {mxn.format(quote.total)}
+            </p>
+            <p className="text-muted-foreground text-xs text-pretty">
+              Total con IVA · {unitMxn.format(quote.unitPrice)} por etiqueta
+            </p>
+          </div>
+        </>
+      ) : (
         <p
-          className="text-2xl font-semibold tracking-tight tabular-nums"
-          data-testid="price-total"
+          className="text-muted-foreground min-w-0 text-sm text-pretty"
+          data-testid="price-needs-design"
         >
-          {mxn.format(quote.total)}
+          Sube tu diseño para ver el precio.
         </p>
-        <p className="text-muted-foreground text-xs text-pretty">
-          {unitMxn.format(quote.unitPrice)} por etiqueta · {count(quote.sheets)}{" "}
-          hojas · IVA incluido
-        </p>
-      </div>
+      )}
       <Button
         size="lg"
         disabled={Boolean(busyLabel) || disabled}

@@ -18,6 +18,9 @@ import {
 } from "@/lib/design-files/server";
 import { paidCartLineIds } from "@/lib/orders/match";
 import { claimGuestOrders, paidLinesForOwner } from "@/lib/orders/server";
+import { PRODUCTS } from "@/lib/catalog/products";
+import { getSettings } from "@/lib/settings/server";
+import { stalePack, type CatalogConfig } from "./kinds/catalog";
 import { designFileIdOf } from "./kinds/digital-label";
 import { parseItems, parseNewItem } from "./kinds";
 import {
@@ -31,7 +34,7 @@ import {
   type LineMaker,
 } from "./ops";
 import { loadAccountCart } from "./server";
-import type { CartItem } from "./types";
+import type { CartItem, NewCartItem } from "./types";
 
 export type CartError = "unauthorized" | "invalid" | "full" | "server";
 
@@ -139,6 +142,7 @@ export async function addCartItem(
 ): Promise<CartActionResult> {
   const item = parseNewItem(input);
   if (!item) return { ok: false, error: "invalid" };
+  if (await outdatedPack(item)) return { ok: false, error: "invalid" };
   // The client's optimistic id, used only for a newly created line (a plain
   // insert: a primary-key collision fails instead of overwriting anything).
   const parsedId = z.uuid().safeParse(lineId);
@@ -156,6 +160,18 @@ export async function addCartItem(
       ? addLine(items, item, maker)
       : { ok: false, error: "invalid" },
   );
+}
+
+/** A blank-sheet pack added from a page opened before the size changed. */
+async function outdatedPack(item: NewCartItem): Promise<boolean> {
+  if (item.kind !== "catalog") return false;
+  const config = item.config as CatalogConfig;
+  const variant = PRODUCTS.find((p) => p.slug === config.slug)?.variants.find(
+    (v) => v.id === config.variantId,
+  );
+  if (!variant) return false;
+  const { settings } = await getSettings();
+  return stalePack(config, variant, settings) !== null;
 }
 
 export async function setCartItemQuantity(

@@ -17,10 +17,17 @@ import {
   findVariant,
   formatPrice,
   getProduct,
+  pricedInUsd,
+  sellingUnitOf,
   variantPriceMxn,
+  variantPriceParts,
   type ProductSlug,
 } from "@/lib/catalog/products";
+import type { ExchangeRate } from "@/lib/fx/banxico";
 import type { LaserSettings, TiendaSettings } from "@/lib/settings/schema";
+import { PriceLines } from "@/components/pricing/price-lines";
+import { currentLaserPackSheets } from "@/lib/catalog/actions";
+import { TiendaCostBreakdown } from "./tienda-cost-breakdown";
 
 export function ProductPage({
   slug,
@@ -28,12 +35,15 @@ export function ProductPage({
   mxnPerUsd,
   tienda,
   laserLayouts,
+  costsFx = null,
 }: {
   slug: ProductSlug;
   variantId?: string;
   mxnPerUsd: number;
   tienda: TiendaSettings;
   laserLayouts: LaserSettings["formats"];
+  /** Set only when the internal cost breakdown shows (ENV=local). */
+  costsFx?: ExchangeRate | null;
 }) {
   const product = getProduct(slug);
   const router = useRouter();
@@ -50,15 +60,37 @@ export function ProductPage({
   }
   const variant = findVariant(product, selectedId);
   const price = variantPriceMxn(variant, mxnPerUsd, tienda);
+  const parts = variantPriceParts(variant, mxnPerUsd, tienda);
   const { add, status } = useCart();
   const [adding, setAdding] = useState(false);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
 
   const addToCart = async () => {
     setAdding(true);
+    // The pack size may have changed since this page loaded: add only the
+    // pack the customer sees, or ask them to look at the new one.
+    if (variant.laserFormatId) {
+      const now = await currentLaserPackSheets().catch(() => null);
+      if (now !== null && now !== tienda.laserPackSheets) {
+        setAdding(false);
+        setFeedback({
+          kind: "error",
+          message: `El paquete ahora es de ${now.toLocaleString("es-MX")} hojas. Revisa el precio y vuelve a agregarlo.`,
+        });
+        router.refresh();
+        return;
+      }
+    }
     const result = await add({
       kind: "catalog",
-      config: { slug: product.slug, variantId: variant.id },
+      config: {
+        slug: product.slug,
+        variantId: variant.id,
+        // Blank sheets: the pack the customer sees (see CatalogConfig).
+        ...(variant.laserFormatId
+          ? { packSheets: tienda.laserPackSheets }
+          : {}),
+      },
       quantity: 1,
     });
     setAdding(false);
@@ -134,6 +166,13 @@ export function ProductPage({
         </ul>
 
         <div className="space-y-4 rounded-xl border p-5">
+          {parts ? (
+            <PriceLines
+              className="border-b pb-3"
+              parts={parts}
+              itemsLabel="Precio sin IVA"
+            />
+          ) : null}
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p
               className="text-3xl font-semibold tracking-tight tabular-nums"
@@ -142,11 +181,11 @@ export function ProductPage({
               {formatPrice(price)}
             </p>
             <p className="text-muted-foreground text-sm">
-              {variant.sellingUnit}
+              {sellingUnitOf(variant, tienda)}
               {price !== null ? " · IVA incluido" : ""}
             </p>
           </div>
-          {variant.priceUsd !== undefined ? (
+          {price !== null && pricedInUsd(variant) ? (
             <p className="text-muted-foreground -mt-2 text-xs">
               Precio según el tipo de cambio del día
             </p>
@@ -161,6 +200,9 @@ export function ProductPage({
           </Button>
           <AddFeedback state={feedback} />
         </div>
+        {costsFx ? (
+          <TiendaCostBreakdown variant={variant} fx={costsFx} tienda={tienda} />
+        ) : null}
 
         <section className="space-y-3">
           <p className="text-pretty">{product.description}</p>

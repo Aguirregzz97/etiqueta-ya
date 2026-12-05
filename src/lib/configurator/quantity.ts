@@ -1,17 +1,22 @@
-import { MIN_SHEETS } from "./pricing-config";
+/** Quick-pick quantities in sheets (after the minimum), shown as label counts. */
+export const PRESET_SHEETS: readonly number[] = [50, 100, 200];
 
-/** Quick-pick quantities in sheets, shown as label counts for the current size. */
-export const PRESET_SHEETS: readonly number[] = [MIN_SHEETS, 50, 100, 200];
-
-export function minLabels(perSheet: number): number {
-  return MIN_SHEETS * perSheet;
+export function minLabels(perSheet: number, minSheets: number): number {
+  return minSheets * perSheet;
 }
 
-export function labelPresets(perSheet: number): number[] {
-  return perSheet > 0 ? PRESET_SHEETS.map((sheets) => sheets * perSheet) : [];
+/** The minimum, then the presets above it. */
+export function labelPresets(perSheet: number, minSheets: number): number[] {
+  if (perSheet <= 0) return [];
+  const sheets = [minSheets, ...PRESET_SHEETS.filter((n) => n > minSheets)];
+  return sheets.map((n) => n * perSheet);
 }
 
 /** What the order is for: the customer's request, raised to the minimum. */
-export function effectiveLabels(requested: number, perSheet: number): number {
-  return Math.max(requested, minLabels(perSheet));
+export function effectiveLabels(
+  requested: number,
+  perSheet: number,
+  minSheets: number,
+): number {
+  return Math.max(requested, minLabels(perSheet, minSheets));
 }

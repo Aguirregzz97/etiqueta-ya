@@ -56,6 +56,17 @@ describe("reorderHref", () => {
     expect(href).toMatch(/^\/impresoras\?.+=compacta$/);
   });
 
+  it("opens blank sheets bought in another pack size on today's pack", () => {
+    for (const config of [
+      { slug: "hojas-laser", variantId: "30" },
+      { slug: "hojas-laser", variantId: "30", packSheets: 100 },
+    ]) {
+      expect(
+        reorderHref(orderId, { kind: "catalog", config, position: 0 }),
+      ).toBe("/hojas-laser?formato=30");
+    }
+  });
+
   it("has nowhere to go for unknown or retired products", () => {
     expect(
       reorderHref(orderId, { kind: "mystery", config: {}, position: 0 }),

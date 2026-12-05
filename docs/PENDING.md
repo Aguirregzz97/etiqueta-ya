@@ -9,10 +9,10 @@ as they land. Code that waits on the owner is marked `TODO(owner)`.
       `/admin/ajustes` → Etiqueta láser → Formatos. Provisional defaults
       today: 30 and 80 use the matching Avery layouts (5160, 5167), 1 and 2
       have none, 50 is centered with no gap.
-- [ ] **Printed laser minimum** (`src/lib/laser/pricing.ts`). The price lists
-      say "Pedido mínimo 1 millar"; today the minimum is 1,000 labels, capped
-      at 100 sheets. Confirm what it means for carta (1 per sheet) and media
-      carta (2 per sheet).
+- [ ] **Small-order pricing**: confirm the starting values in
+      `/admin/ajustes` — per-job charge 150 MXN (digital, laser bw and color),
+      minimum 10 sheets (digital and laser), laser sheet cost 0.39 USD (bw) /
+      0.55 USD (color), blank sheets 0.39 USD per sheet in packs of 100.
 - [ ] **Tienda prices and specs** for thermal rolls, ribbons, printers and
       DinLabel (`src/lib/catalog/products.ts`). They show "Precio por
       confirmar" and can't be added to the cart until priced.

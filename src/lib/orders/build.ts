@@ -47,7 +47,7 @@ export function buildOrderLines(
       problems.push({ lineId: item.id, reason: "design-unavailable" });
       continue;
     }
-    const description = describeItem(item);
+    const description = describeItem(item, ctx.settings);
     lines.push({
       cartLineId: item.id,
       position: lines.length,

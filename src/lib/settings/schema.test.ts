@@ -23,11 +23,23 @@ describe("DEFAULT_SETTINGS", () => {
     expect(
       SHEET_IN.height - 2 * DEFAULT_SETTINGS.digital.sheetMarginYIn,
     ).toBeCloseTo(PRINTABLE_IN.height, 9);
+    expect(DEFAULT_SETTINGS.digital).toMatchObject({
+      fixedMxn: 150,
+      minSheets: 10,
+    });
     expect(DEFAULT_SETTINGS.laser).toMatchObject({
       utilidad: 0,
       comision: 0.08,
+      minSheets: 10,
+      bw: { fixedMxn: 150, sheetUsd: 0.39 },
+      color: { fixedMxn: 150, sheetUsd: 0.55 },
     });
-    expect(DEFAULT_SETTINGS.tienda).toEqual({ utilidad: 0, comision: 0.08 });
+    expect(DEFAULT_SETTINGS.tienda).toEqual({
+      utilidad: 0,
+      comision: 0.08,
+      laserSheetUsd: 0.39,
+      laserPackSheets: 100,
+    });
     for (const f of LASER_FORMATS) {
       expect(DEFAULT_SETTINGS.laser.formats[f.id]).toEqual({
         marginTopIn: f.marginTopIn,
@@ -49,7 +61,7 @@ describe("validateSettings", () => {
   it("rejects percentages out of range and sums of 100 % or more", () => {
     const s = clone(DEFAULT_SETTINGS);
     s.digital.utilidad = 0.95;
-    s.tienda = { utilidad: 0.5, comision: 0.5 };
+    s.tienda = { ...s.tienda, utilidad: 0.5, comision: 0.5 };
     const r = validateSettings(s);
     expect(r.ok).toBe(false);
     if (r.ok) return;
@@ -187,4 +199,34 @@ describe("avisos.notifyEmails", () => {
       readStoredSettings(withEmails(["a@x.com"]))?.avisos.notifyEmails,
     ).toEqual(["a@x.com"]);
   });
+});
+
+describe("readStoredSettings over a base", () => {
+  it("fills fields an older version lacks from the base", () => {
+    const today = structuredClone(DEFAULT_SETTINGS);
+    today.laser.bw.fixedMxn = 250;
+    today.tienda.laserPackSheets = 50;
+    // A version saved before the job charge and pack size existed.
+    const old = {
+      laser: { utilidad: 0.05, comision: 0.08 },
+      tienda: { utilidad: 0, comision: 0.08 },
+    };
+    const restored = readStoredSettings(old, today);
+    expect(restored?.laser.utilidad).toBe(0.05);
+    expect(restored?.laser.bw.fixedMxn).toBe(250);
+    expect(restored?.tienda.laserPackSheets).toBe(50);
+    expect(readStoredSettings(old)?.laser.bw.fixedMxn).toBe(150);
+  });
+});
+
+it("takes the job charge in pesos and centavos only", () => {
+  const s = structuredClone(DEFAULT_SETTINGS);
+  s.laser.bw.fixedMxn = 150.555;
+  const r = validateSettings(s);
+  expect(r.ok).toBe(false);
+  if (!r.ok) {
+    expect(r.errors["laser.bw.fixedMxn"]).toBe("Usa como máximo 2 decimales.");
+  }
+  s.laser.bw.fixedMxn = 150.55;
+  expect(validateSettings(s).ok).toBe(true);
 });

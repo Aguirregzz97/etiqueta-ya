@@ -67,28 +67,51 @@ describe("quoteOrder", () => {
         perSheet: 21,
         sheets: 48,
         labelsDelivered: 1008,
-        subtotal: 1294.77,
-        iva: 207.16,
-        total: 1501.93,
-        unitPrice: 1.49,
+        // The workbook's sheets (1,294.77) plus the 150 MXN job charge.
+        subtotal: 1444.77,
+        iva: 231.16,
+        total: 1675.93,
+        unitPrice: 1.66,
       },
     );
   });
 
-  it("charges the 40-sheet minimum for small orders", () => {
+  it("charges the minimum sheets from the settings for small orders", () => {
     expect(
       quoteOrder({ ...defaults, labels: 100 }, 19.75, DEFAULT_SETTINGS.digital),
     ).toMatchObject({
-      sheets: 40,
-      labelsDelivered: 840,
+      sheets: 10,
+      labelsDelivered: 210,
+      minimumSheets: 10,
     });
+    expect(
+      quoteOrder({ ...defaults, labels: 100 }, 19.75, {
+        ...DEFAULT_SETTINGS.digital,
+        minSheets: 40,
+      }),
+    ).toMatchObject({ sheets: 40, labelsDelivered: 840 });
+  });
+
+  it("adds the per-job charge in pesos, without utilidad or comisión", () => {
+    const digital = DEFAULT_SETTINGS.digital;
+    const noJob = quoteOrder(defaults, 20, { ...digital, fixedMxn: 0 });
+    const job = quoteOrder(defaults, 20, digital);
+    expect(job.fixedMxn).toBe(150);
+    expect(job.subtotal - noJob.subtotal).toBeCloseTo(150, 2);
+    const richer = quoteOrder(defaults, 20, { ...digital, utilidad: 0.4 });
+    const richerNoJob = quoteOrder(defaults, 20, {
+      ...digital,
+      utilidad: 0.4,
+      fixedMxn: 0,
+    });
+    expect(richer.subtotal - richerNoJob.subtotal).toBeCloseTo(150, 2);
   });
 
   it("applies the FX buffer to the rate", () => {
     const a = quoteOrder(defaults, 20, DEFAULT_SETTINGS.digital);
     const b = quoteOrder(defaults, 20 * 1.02, DEFAULT_SETTINGS.digital);
     expect(b.subtotal).toBeGreaterThan(a.subtotal);
-    expect(a.subtotal).toBeCloseTo(a.sheetPriceUsd * 48 * 20 * 1.02, 1);
+    expect(a.subtotal).toBeCloseTo(a.sheetPriceUsd * 48 * 20 * 1.02 + 150, 1);
   });
 
   it("orders materials and laminates by cost", () => {

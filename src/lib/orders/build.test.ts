@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { PRODUCTS } from "@/lib/catalog/products";
+import {
+  PRODUCTS,
+  variantPriceMxn,
+  type Variant,
+} from "@/lib/catalog/products";
 import type { CartItem } from "@/lib/cart/types";
 import {
   MAX_CHECKOUT_CENTAVOS,
@@ -15,12 +19,10 @@ const ctx = { mxnPerUsd: 18, settings: DEFAULT_SETTINGS };
 const designId = "0b6b2c1e-4f3a-4c2e-9d1a-2f5e6a7b8c9d";
 
 // A catalog variant with a null price ("Precio por confirmar").
-const unpricedProduct = PRODUCTS.find((p) =>
-  p.variants.some((v) => v.priceMxn === null && v.priceUsd === undefined),
-)!;
-const unpricedVariant = unpricedProduct.variants.find(
-  (v) => v.priceMxn === null && v.priceUsd === undefined,
-)!;
+const unpriced = (v: Variant) =>
+  variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda) === null;
+const unpricedProduct = PRODUCTS.find((p) => p.variants.some(unpriced))!;
+const unpricedVariant = unpricedProduct.variants.find(unpriced)!;
 
 const label = (id: string, design: unknown, quantity = 1): CartItem => ({
   id,

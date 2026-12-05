@@ -24,7 +24,7 @@ export function TiendaTab({
   return (
     <Section
       title="Precio"
-      description="Para los productos de la Tienda: hojas en blanco ahora; rollos, ribbons e impresoras cuando tengan precio."
+      description="Utilidad y comisión aplican a los productos de la Tienda: hojas en blanco ahora; rollos, ribbons e impresoras cuando tengan precio. Las hojas en blanco cuestan lo mismo por hoja en todos los formatos."
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
@@ -47,10 +47,32 @@ export function TiendaTab({
           error={errors["tienda.comision"]}
           disabled={disabled}
         />
+        <NumberField
+          label="Hoja láser en blanco, costo por hoja"
+          unit="USD"
+          step={0.01}
+          value={t.laserSheetUsd}
+          onChange={(v) => set({ laserSheetUsd: v })}
+          error={errors["tienda.laserSheetUsd"]}
+          disabled={disabled}
+        />
+        <NumberField
+          label="Hojas por paquete"
+          unit="hojas"
+          step={1}
+          value={t.laserPackSheets}
+          onChange={(v) => set({ laserPackSheets: v })}
+          error={errors["tienda.laserPackSheets"]}
+          disabled={disabled}
+        />
       </div>
       <PriceExample
         testId="settings-example-tienda"
-        text={`${SHEETS.name}, ${PACK.label}`}
+        text={
+          saved.tienda.laserPackSheets === t.laserPackSheets
+            ? `${SHEETS.name}, ${PACK.label}, paquete de ${t.laserPackSheets} hojas`
+            : `${SHEETS.name}, ${PACK.label}, paquete de ${saved.tienda.laserPackSheets} → ${t.laserPackSheets} hojas`
+        }
         before={price(saved)}
         after={sectionValid(errors, "tienda") ? price(draft) : null}
       />

@@ -10,7 +10,11 @@ import {
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import { quoteLaserLabels } from "@/lib/laser/pricing";
-import type { LaserLayout, Settings } from "@/lib/settings/schema";
+import type {
+  LaserLayout,
+  SheetPricing,
+  Settings,
+} from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 import type { TabProps } from "./digital-tab";
 import { NumberField, PriceExample, Section, sectionValid } from "./fields";
@@ -22,6 +26,11 @@ function Leftover({ inches }: { inches: number }) {
   }
   return <span>{Number(Math.max(0, inches).toFixed(4))}″</span>;
 }
+
+const PRINTS = [
+  { key: "bw", label: "Blanco y negro" },
+  { key: "color", label: "A color" },
+] as const;
 
 const FIELDS: { key: keyof LaserLayout; label: string }[] = [
   { key: "marginTopIn", label: "Margen superior" },
@@ -39,8 +48,14 @@ export function LaserTab({
   mxnPerUsd,
 }: TabProps) {
   const l = draft.laser;
-  const setRates = (patch: Partial<Pick<typeof l, "utilidad" | "comision">>) =>
-    setDraft({ ...draft, laser: { ...l, ...patch } });
+  const setRates = (
+    patch: Partial<Pick<typeof l, "utilidad" | "comision" | "minSheets">>,
+  ) => setDraft({ ...draft, laser: { ...l, ...patch } });
+  const setPrint = (print: "bw" | "color", patch: Partial<SheetPricing>) =>
+    setDraft({
+      ...draft,
+      laser: { ...l, [print]: { ...l[print], ...patch } },
+    });
   const setLayout = (id: LaserFormatId, key: keyof LaserLayout, v: number) =>
     setDraft({
       ...draft,
@@ -49,12 +64,9 @@ export function LaserTab({
         formats: { ...l.formats, [id]: { ...l.formats[id], [key]: v } },
       },
     });
-  const price = (s: Settings) =>
-    quoteLaserLabels(
-      { formatId: "50", print: "color", labels: 1000 },
-      mxnPerUsd,
-      s.laser,
-    ).total;
+  const price = (s: Settings, print: "bw" | "color", labels: number) =>
+    quoteLaserLabels({ formatId: "30", print, labels }, mxnPerUsd, s.laser)
+      .total;
   // Invalid values keep the saved preview (see sectionValid).
   const valid = sectionValid(errors, "laser");
   const formats = laserFormats(valid ? l : saved.laser);
@@ -62,7 +74,7 @@ export function LaserTab({
     <div className="space-y-6">
       <Section
         title="Precio"
-        description="Sobre el precio de lista del proveedor."
+        description="Un costo por hoja, igual en todos los formatos, más un cargo por trabajo que se cobra una vez por pedido de cada diseño. Utilidad y comisión son porcentajes del precio de las hojas; el cargo por trabajo se cobra tal cual (más IVA)."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField
@@ -85,12 +97,58 @@ export function LaserTab({
             error={errors["laser.comision"]}
             disabled={disabled}
           />
+          <NumberField
+            label="Pedido mínimo"
+            unit="hojas"
+            step={1}
+            value={l.minSheets}
+            onChange={(v) => setRates({ minSheets: v })}
+            error={errors["laser.minSheets"]}
+            disabled={disabled}
+          />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {PRINTS.map(({ key, label }) => (
+            <fieldset
+              key={key}
+              className="space-y-3 rounded-xl border p-4"
+              data-testid={`laser-pricing-${key}`}
+            >
+              <legend className="px-1 text-sm font-medium">{label}</legend>
+              <div className="grid grid-cols-2 gap-3">
+                <NumberField
+                  label="Costo por hoja"
+                  unit="USD"
+                  step={0.01}
+                  value={l[key].sheetUsd}
+                  onChange={(v) => setPrint(key, { sheetUsd: v })}
+                  error={errors[`laser.${key}.sheetUsd`]}
+                  disabled={disabled}
+                />
+                <NumberField
+                  label="Cargo por trabajo"
+                  unit="MXN"
+                  step={10}
+                  value={l[key].fixedMxn}
+                  onChange={(v) => setPrint(key, { fixedMxn: v })}
+                  error={errors[`laser.${key}.fixedMxn`]}
+                  disabled={disabled}
+                />
+              </div>
+            </fieldset>
+          ))}
         </div>
         <PriceExample
           testId="settings-example-laser"
-          text="1,000 etiquetas de 50 por hoja, a color"
-          before={price(saved)}
-          after={valid ? price(draft) : null}
+          text="300 etiquetas de 30 por hoja, blanco y negro"
+          before={price(saved, "bw", 300)}
+          after={valid ? price(draft, "bw", 300) : null}
+        />
+        <PriceExample
+          testId="settings-example-laser-color"
+          text="3,000 etiquetas de 30 por hoja, a color"
+          before={price(saved, "color", 3000)}
+          after={valid ? price(draft, "color", 3000) : null}
         />
       </Section>
       <Section

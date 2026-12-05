@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { PriceParts } from "@/lib/pricing/parts";
+import type { Settings } from "@/lib/settings/schema";
 import {
   ITEM_KINDS,
   MAX_LINES,
@@ -54,11 +56,18 @@ function parseConfig(
   return result.success ? { ok: true, config: result.data } : { ok: false };
 }
 
+/** Most units one line of this kind can have (1 for custom label jobs). */
+export function maxQuantityOf(kind: ItemKind): number {
+  return KINDS[kind].maxQuantity ?? MAX_QUANTITY;
+}
+
 /** A stored or submitted item, validated; null when anything is off. */
 export function parseItem(raw: unknown): CartItem | null {
   const parsed = itemSchema.safeParse(raw);
   if (!parsed.success) return null;
   const config = parseConfig(parsed.data.kind, parsed.data.config);
+  // Stored lines keep their quantity as saved, even above today's cap (a
+  // custom job saved as 3 before the cap): paid-line matching compares it.
   return config.ok ? { ...parsed.data, config: config.config } : null;
 }
 
@@ -75,16 +84,33 @@ export function parseNewItem(raw: unknown): NewCartItem | null {
   const parsed = newItemSchema.safeParse(raw);
   if (!parsed.success) return null;
   const config = parseConfig(parsed.data.kind, parsed.data.config, true);
-  return config.ok ? { ...parsed.data, config: config.config } : null;
+  // New lines above the kind's cap (a custom job is one per line) are
+  // refused, not cut down: the customer would get less than they asked for.
+  if (!config.ok || parsed.data.quantity > maxQuantityOf(parsed.data.kind)) {
+    return null;
+  }
+  return { ...parsed.data, config: config.config };
 }
 
 type ItemLike = Pick<CartItem, "kind" | "config">;
 
-export function describeItem(item: ItemLike): LineDescription {
-  return KINDS[item.kind].describe(item.config);
+export function describeItem(
+  item: ItemLike,
+  settings?: Settings,
+): LineDescription {
+  return KINDS[item.kind].describe(item.config, settings);
 }
 
+/** Unit price in MXN with IVA, or null for "Precio por confirmar". */
 export function priceItem(item: ItemLike, ctx: PriceContext): number | null {
+  return KINDS[item.kind].price(item.config, ctx)?.total ?? null;
+}
+
+/** The unit price split into products, job charge and IVA. */
+export function pricePartsOf(
+  item: ItemLike,
+  ctx: PriceContext,
+): PriceParts | null {
   return KINDS[item.kind].price(item.config, ctx);
 }
 

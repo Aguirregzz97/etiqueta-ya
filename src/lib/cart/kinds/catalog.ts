@@ -3,16 +3,39 @@ import {
   PRODUCTS,
   PRODUCT_SLUGS,
   type Product,
-  variantPriceMxn,
+  sellingUnitOf,
+  variantPriceParts,
   type Variant,
 } from "@/lib/catalog/products";
+import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings/schema";
 import type { KindModule } from "../types";
 
 export interface CatalogConfig {
   /** A ProductSlug when added; stored lines may name a removed product. */
   slug: string;
   variantId: string;
+  /**
+   * Blank laser sheets: the pack size when added. A line whose size differs
+   * from today's setting is unavailable, so a customer never pays for a
+   * different pack than they chose. Lines from before it existed were 250.
+   */
+  packSheets?: number;
 }
+
+const LEGACY_PACK_SHEETS = 250;
+
+/** A blank-sheet line added with a pack size other than today's. */
+export function stalePack(
+  config: CatalogConfig,
+  variant: Variant,
+  settings: Settings,
+): number | null {
+  if (!variant.laserFormatId) return null;
+  const pack = config.packSheets ?? LEGACY_PACK_SHEETS;
+  return pack === settings.tienda.laserPackSheets ? null : pack;
+}
+
+const packSheets = z.number().int().min(1).max(10_000).optional();
 
 function find(
   config: CatalogConfig,
@@ -25,11 +48,23 @@ function find(
 /** Ready-made products from the catalog (sheets, rolls, ribbons, printers, software). */
 export const catalogKind: KindModule<CatalogConfig> = {
   // Stored lines keep removed products and variants, shown as unavailable.
-  schema: z.object({ slug: z.string().min(1), variantId: z.string().min(1) }),
+  schema: z.object({
+    slug: z.string().min(1),
+    variantId: z.string().min(1),
+    packSheets,
+  }),
   newSchema: z
-    .object({ slug: z.enum(PRODUCT_SLUGS), variantId: z.string() })
-    .refine((config) => find(config) !== null, "Producto desconocido"),
-  describe(config) {
+    .object({ slug: z.enum(PRODUCT_SLUGS), variantId: z.string(), packSheets })
+    .refine((config) => find(config) !== null, "Producto desconocido")
+    // New blank-sheet lines must say which pack the customer saw, and only
+    // they carry one (so other products still share a line).
+    .refine(
+      (config) =>
+        Boolean(find(config)?.variant.laserFormatId) ===
+        (config.packSheets !== undefined),
+      "Tamaño de paquete inválido",
+    ),
+  describe(config, settings = DEFAULT_SETTINGS) {
     const found = find(config);
     const image = {
       kind: "catalog",
@@ -45,20 +80,41 @@ export const catalogKind: KindModule<CatalogConfig> = {
       };
     }
     const { product, variant } = found;
+    const stale = stalePack(config, variant, settings);
+    if (stale !== null) {
+      return {
+        title: product.name,
+        image,
+        details: [
+          variant.label,
+          `Paquete de ${stale.toLocaleString("es-MX")} hojas`,
+          "Este paquete ya no está disponible",
+        ],
+        // The product page still exists: "Pedir de nuevo" and the title
+        // link open today's pack.
+        href: `/${product.slug}?${product.variantParam}=${variant.id}`,
+        unavailable: true,
+      };
+    }
     return {
       title: product.name,
       image,
-      details: [variant.label, variant.sellingUnit],
+      details: [variant.label, sellingUnitOf(variant, settings.tienda)],
       href: `/${product.slug}?${product.variantParam}=${variant.id}`,
     };
   },
   price(config, ctx) {
     const found = find(config);
-    return found
-      ? variantPriceMxn(found.variant, ctx.mxnPerUsd, ctx.settings.tienda)
-      : null;
+    if (!found || stalePack(config, found.variant, ctx.settings) !== null) {
+      return null;
+    }
+    return variantPriceParts(found.variant, ctx.mxnPerUsd, ctx.settings.tienda);
   },
   sameLine(a, b) {
-    return a.slug === b.slug && a.variantId === b.variantId;
+    return (
+      a.slug === b.slug &&
+      a.variantId === b.variantId &&
+      a.packSheets === b.packSheets
+    );
   },
 };

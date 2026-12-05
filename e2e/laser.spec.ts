@@ -27,6 +27,14 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
   await expect(page.getByTestId("fit-note")).toContainText(
     "✓ Tu diseño tiene la proporción correcta.",
   );
+  // A new design shows the whole sheet in the chosen format.
+  await expect(page.getByRole("button", { name: "Hoja" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByTestId("preview-caption")).toHaveText(
+    "Hoja carta · 50 etiquetas",
+  );
   await expect(page.getByTestId("design-ratio")).toContainText(
     "Tu diseño3 : 2",
   );
@@ -37,6 +45,7 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
     page.getByTestId("laser-format-30").getByTestId("ideal-ratio"),
   ).not.toHaveAttribute("data-match");
   await page.getByRole("radio", { name: /A color/ }).click();
+  await page.getByTestId("laser-sheets-custom").click();
   await page.getByLabel("Cantidad de etiquetas").fill("2010");
   await page.getByLabel("Cantidad de etiquetas").press("Enter");
   await expect(

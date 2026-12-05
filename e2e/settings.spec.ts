@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { makePdf } from "./fixtures/make-pdf";
 import {
   cleanup,
   deleteSettingsVersionsAfter,
@@ -49,6 +50,13 @@ test.describe("with the staging database", () => {
 
     const priceOf = async () => {
       await page.goto("/etiquetas-laser?formato=50");
+      await page.waitForLoadState("networkidle");
+      // Prices show once there's a design.
+      await page.getByTestId("file-input").setInputFiles({
+        name: "logo.pdf",
+        mimeType: "application/pdf",
+        buffer: makePdf(108, 72),
+      });
       const total = page
         .getByTestId("price-total")
         .filter({ visible: true })
@@ -76,7 +84,10 @@ test.describe("with the staging database", () => {
     const at5 = await priceOf();
     await saveUtilidad("10");
     const at10 = await priceOf();
-    expect(at10 / at5).toBeCloseTo(0.87 / 0.82, 2);
+    // Utilidad applies to the sheets only: take out the job charge
+    // (the default 150 MXN, plus IVA) before comparing.
+    const job = 150 * 1.16;
+    expect((at10 - job) / (at5 - job)).toBeCloseTo(0.87 / 0.82, 2);
 
     // Restore the 5 % version (second history row): its price comes back.
     await page.goto("/admin/ajustes");

@@ -24,7 +24,11 @@ function maker(): LineMaker {
 const variants = PRODUCTS[0].variants;
 const sheet = (variant = 0, quantity = 1): NewCartItem => ({
   kind: "catalog",
-  config: { slug: "hojas-laser", variantId: variants[variant].id },
+  config: {
+    slug: "hojas-laser",
+    variantId: variants[variant].id,
+    packSheets: 100,
+  },
   quantity,
 });
 const roll = (): NewCartItem => ({
@@ -192,6 +196,20 @@ describe("cartCount / cartTotals", () => {
     );
   });
 
+  it("splits the total into products, job charges and IVA", () => {
+    const totals = cartTotals(
+      [line("a", sheet(0, 2)), line("b", label()), line("c", roll())],
+      { mxnPerUsd: 20, settings: DEFAULT_SETTINGS },
+    );
+    const { breakdown } = totals;
+    expect(breakdown.total).toBe(totals.subtotal);
+    expect(breakdown.fixed).toBe(150); // one custom label job
+    const cents = (n: number) => Math.round(n * 100);
+    expect(
+      cents(breakdown.items) + cents(breakdown.fixed) + cents(breakdown.iva),
+    ).toBe(cents(breakdown.total));
+  });
+
   it("counts removed products apart from lines waiting for a price", () => {
     const gone = line("c", {
       kind: "catalog",
@@ -232,5 +250,19 @@ describe("replaceLine", () => {
   it("leaves the list alone when the id is unknown", () => {
     const items = [line("a", sheet())];
     expect(replaceLine(items, "zz", label())).toEqual(items);
+  });
+});
+
+describe("custom label jobs", () => {
+  it("stay at one per line, so the job charge is paid once", () => {
+    const added = addLine([], { ...label(), quantity: 3 }, maker());
+    if (!added.ok) throw new Error("not added");
+    expect(added.items[0].quantity).toBe(1);
+    const raised = setLineQuantity(added.items, added.lineId, 5);
+    expect(raised[0].quantity).toBe(1);
+    // Catalog lines still go up to the usual maximum.
+    const sheets = addLine([], sheet(0, 3), maker());
+    if (!sheets.ok) throw new Error("not added");
+    expect(setLineQuantity(sheets.items, sheets.lineId, 5)[0].quantity).toBe(5);
   });
 });

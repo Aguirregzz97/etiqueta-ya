@@ -53,7 +53,7 @@ export function DigitalTab({
     <div className="space-y-6">
       <Section
         title="Precio"
-        description="Porcentajes sobre el precio de venta, como en el cotizador de planillas."
+        description="Utilidad y comisión son porcentajes del precio de venta de las planillas, como en el cotizador. El cargo por trabajo se cobra una vez por pedido de cada diseño, tal cual (más IVA)."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField
@@ -74,6 +74,24 @@ export function DigitalTab({
             value={d.comision}
             onChange={(v) => set({ comision: v })}
             error={errors["digital.comision"]}
+            disabled={disabled}
+          />
+          <NumberField
+            label="Cargo por trabajo"
+            unit="MXN"
+            step={10}
+            value={d.fixedMxn}
+            onChange={(v) => set({ fixedMxn: v })}
+            error={errors["digital.fixedMxn"]}
+            disabled={disabled}
+          />
+          <NumberField
+            label="Pedido mínimo"
+            unit="planillas"
+            step={1}
+            value={d.minSheets}
+            onChange={(v) => set({ minSheets: v })}
+            error={errors["digital.minSheets"]}
             disabled={disabled}
           />
         </div>

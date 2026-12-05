@@ -57,13 +57,14 @@ export async function restoreSettings(
     return { ok: false, error: "invalid" };
   }
   try {
-    const target = await getSettingsVersion(versionId);
+    const { settings: current } = await getSettingsStrict();
+    // Fields the old version lacks (it predates them) keep today's values.
+    const target = await getSettingsVersion(versionId, current);
     if (!target.found) return { ok: false, error: "invalid" };
     // Never restore the defaults in place of a version today's rules reject.
     if (!target.settings) return { ok: false, error: "unrestorable" };
     // Restore brings back prices and layouts; who gets the new-order email
     // stays as it is now (old versions may have no list at all).
-    const { settings: current } = await getSettingsStrict();
     const saved = await insertSettingsVersion({
       settings: { ...target.settings, avisos: current.avisos },
       baseVersion,

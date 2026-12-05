@@ -36,13 +36,14 @@ const FACTS = [
 ] as const;
 type Facts = Record<(typeof FACTS)[number], string>;
 
-const DIGITAL: Facts = {
+/** The minimum comes from the admin settings. */
+const digitalFacts = (minSheets: number): Facts => ({
   Material: "Papel satinado o plástico (BOPP)",
   "Forma y tamaño": "La que quieras, cortada con láser",
   Resistencia: "Agua y roce, con laminado",
   "Ideal para": "Frascos, botellas, cajas y cosméticos",
-  Precio: "Por planilla, mínimo 40 planillas",
-};
+  Precio: `Por planilla, desde ${minSheets} planillas`,
+});
 
 const LASER: Facts = {
   Material: "Papel",
@@ -184,7 +185,7 @@ export default async function Home() {
               title="Etiqueta digital"
               summary="Cualquier forma y tamaño, en papel satinado o plástico resistente al agua."
               art={<HeroArt className="max-w-52" gradientId="home-digital" />}
-              facts={DIGITAL}
+              facts={digitalFacts(settings.digital.minSheets)}
               href="/etiquetas-digitales"
               cta="Crear etiqueta digital"
             />

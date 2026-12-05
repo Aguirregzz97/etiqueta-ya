@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { KIND_EDIT_PATH } from "@/lib/cart/kinds";
+import { PriceLines } from "@/components/pricing/price-lines";
+import { KIND_EDIT_PATH, maxQuantityOf } from "@/lib/cart/kinds";
 import { cartTotals } from "@/lib/cart/ops";
-import { MAX_QUANTITY } from "@/lib/cart/types";
 import {
   MAX_CHECKOUT_CENTAVOS,
   checkoutLimit,
@@ -174,10 +174,8 @@ export function CartView({
     );
   }
 
-  const { lines, subtotal, unpricedCount, unavailableCount } = cartTotals(
-    items,
-    { mxnPerUsd, settings },
-  );
+  const { lines, subtotal, breakdown, unpricedCount, unavailableCount } =
+    cartTotals(items, { mxnPerUsd, settings });
   // Removed products don't count as lines to pay or to price.
   const forSale = lines.length - unavailableCount;
   const limit = checkoutLimit(
@@ -233,7 +231,11 @@ export function CartView({
                   Wider screens: controls under the details, price on the right. */}
               <div className="col-span-2 flex items-center justify-between gap-4 sm:contents">
                 <div className="flex flex-wrap items-center gap-1 sm:col-start-2 sm:row-start-2">
-                  {description.unavailable ? null : (
+                  {/* Custom label jobs are one per line: "Editar" changes the
+                      count. A line saved above 1 before that can still go down. */}
+                  {description.unavailable ||
+                  (maxQuantityOf(item.kind) === 1 &&
+                    item.quantity <= 1) ? null : (
                     <>
                       <Button
                         variant="outline"
@@ -256,7 +258,7 @@ export function CartView({
                         variant="outline"
                         size="icon-sm"
                         aria-label="Sumar uno"
-                        disabled={item.quantity >= MAX_QUANTITY}
+                        disabled={item.quantity >= maxQuantityOf(item.kind)}
                         onClick={() =>
                           void run(setQuantity(item.id, item.quantity + 1))
                         }
@@ -272,7 +274,8 @@ export function CartView({
                       href={`${KIND_EDIT_PATH[item.kind]}?editar=${item.id}`}
                       className={cn(
                         buttonVariants({ variant: "ghost", size: "sm" }),
-                        "text-muted-foreground ml-2",
+                        "text-muted-foreground",
+                        maxQuantityOf(item.kind) > 1 && "ml-2",
                       )}
                     >
                       <PencilIcon aria-hidden />
@@ -312,8 +315,15 @@ export function CartView({
         </ul>
       </div>
       <aside className="bg-card h-fit space-y-4 rounded-2xl border p-5">
+        {breakdown.total > 0 ? (
+          <PriceLines
+            className="border-b pb-3"
+            parts={breakdown}
+            itemsLabel="Productos"
+          />
+        ) : null}
         <div className="flex items-baseline justify-between">
-          <p className="text-muted-foreground">Subtotal</p>
+          <p className="text-muted-foreground">Total</p>
           <p
             data-testid="cart-subtotal"
             className="text-xl font-semibold tabular-nums"
@@ -324,7 +334,9 @@ export function CartView({
           </p>
         </div>
         <p className="text-muted-foreground text-xs">
-          IVA incluido.
+          {breakdown.fixed > 0
+            ? "Cada etiqueta personalizada incluye un cargo por trabajo."
+            : "IVA incluido."}
           {unpricedCount > 0
             ? ` No incluye ${unpricedCount} ${unpricedCount === 1 ? "producto" : "productos"} con precio por confirmar.`
             : ""}

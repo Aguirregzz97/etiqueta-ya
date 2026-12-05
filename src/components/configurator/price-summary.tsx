@@ -2,7 +2,9 @@
 
 import { ArrowDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PriceLines } from "@/components/pricing/price-lines";
 import type { Quote } from "@/lib/configurator/pricing";
+import { partsFromQuote } from "@/lib/pricing/parts";
 import { cn } from "@/lib/utils";
 
 const mxn = new Intl.NumberFormat("es-MX", {
@@ -13,6 +15,8 @@ const count = (n: number) => n.toLocaleString("es-MX");
 
 interface PriceSummaryProps {
   quote: Quote;
+  /** No price or add until there's a design: the quote is for the artwork. */
+  hasDesign: boolean;
   onAdd: () => void;
   /** Shown on the button while adding (e.g. upload progress); disables it. */
   busyLabel?: string | null;
@@ -30,6 +34,7 @@ interface PriceSummaryProps {
 
 export function PriceSummary({
   quote,
+  hasDesign,
   onAdd,
   busyLabel,
   actionLabel,
@@ -48,22 +53,38 @@ export function PriceSummary({
         className,
       )}
     >
-      <div className="min-w-0 space-y-0.5">
+      {quote.fits && hasDesign ? (
+        <PriceLines
+          className="basis-full border-b pb-3"
+          parts={partsFromQuote(quote)}
+          itemsLabel={`Etiquetas · ${count(quote.sheets)} planillas`}
+        />
+      ) : null}
+      {hasDesign ? (
+        <div className="min-w-0 space-y-0.5">
+          <p
+            className="text-2xl font-semibold tracking-tight tabular-nums"
+            data-testid="price-total"
+          >
+            {quote.fits ? mxn.format(quote.total) : "—"}
+          </p>
+          <p className="text-muted-foreground text-xs text-pretty">
+            {quote.fits
+              ? `Total con IVA · ${mxn.format(quote.unitPrice)} por etiqueta`
+              : "Tamaño fuera de la planilla"}
+          </p>
+        </div>
+      ) : (
         <p
-          className="text-2xl font-semibold tracking-tight tabular-nums"
-          data-testid="price-total"
+          className="text-muted-foreground min-w-0 text-sm text-pretty"
+          data-testid="price-needs-design"
         >
-          {quote.fits ? mxn.format(quote.total) : "—"}
+          Sube tu diseño para ver el precio.
         </p>
-        <p className="text-muted-foreground text-xs text-pretty">
-          {quote.fits
-            ? `${mxn.format(quote.unitPrice)} por etiqueta · ${count(quote.sheets)} planillas · IVA incluido`
-            : "Tamaño fuera de la planilla"}
-        </p>
-      </div>
+      )}
       <Button
         size="lg"
-        disabled={!quote.fits || Boolean(busyLabel) || disabled}
+        disabled={!hasDesign || !quote.fits || Boolean(busyLabel) || disabled}
         onClick={onAdd}
       >
         {busyLabel ?? actionLabel ?? "Agregar al carrito"}
@@ -75,6 +96,8 @@ export function PriceSummary({
 
 interface PricePillProps {
   quote: Quote;
+  /** Hidden until there's a design (no price before it). */
+  hasDesign: boolean;
   /** Shown only while the price card is off-screen. */
   visible: boolean;
   onClick: () => void;
@@ -83,10 +106,12 @@ interface PricePillProps {
 
 export function PricePill({
   quote,
-  visible,
+  hasDesign,
+  visible: cardOffScreen,
   onClick,
   className,
 }: PricePillProps) {
+  const visible = cardOffScreen && hasDesign;
   return (
     <button
       type="button"

@@ -67,7 +67,7 @@ test("an order above Stripe's maximum asks the customer to contact us", async ({
   const items = ["1", "2", "30", "50", "80"].map((variantId) => ({
     id: `big-${variantId}`,
     kind: "catalog",
-    config: { slug: "hojas-laser", variantId },
+    config: { slug: "hojas-laser", variantId, packSheets: 100 },
     quantity: 999,
     addedAt: "2026-12-01T00:00:00.000Z",
   }));

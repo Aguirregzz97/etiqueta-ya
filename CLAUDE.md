@@ -19,7 +19,8 @@ Mexico. Two product lines:
    thermal transfer printers (up to 4" wide), DinLabel software
    (dinlabel.com — a third-party brand we resell, not our brand), blank
    thermal transfer rolls (4×6, 4×4, 4×2, 4×1; 500 labels/roll), and blank
-   laser label sheets (1, 2, 30, 50, 80 per sheet; packs of 250 sheets).
+   laser label sheets (1, 2, 30, 50, 80 per sheet; packs whose size is an
+   admin setting, 100 sheets by default).
 
 Custom **laser labels** (`/etiquetas-laser`) sit between the two: printed
 by us on letter sheets, in five formats, black and white or color.
@@ -42,7 +43,9 @@ cart, design-file storage and Stripe checkout now exist.
 - **Margen** — unprinted border inside the label size (none, 1/16, 1/8 or 1/4 in); it insets the artwork, so size, cut line and price are unchanged.
 - **Planilla (tabloide)** — the 11" × 17" sheet custom labels are printed on
   (printable area 9.89763" × 15.8937", 2 mm between labels). Labels are nested
-  on it and laser-cut; price is per sheet, 40-sheet minimum. Formulas and
+  on it and laser-cut; price is per sheet plus a per-job charge ("cargo por
+  trabajo", MXN), with a minimum number of sheets (both in the admin settings;
+  the workbook's minimum was 40). Formulas and
   costs come from the owner's workbook "Cotizador Planillas CT" — see
   `src/lib/configurator/pricing-config.ts` and `sheet-layout.ts`.
 - **BOPP** — biaxially-oriented polypropylene film; waterproof, oil- and
@@ -86,6 +89,11 @@ pnpm db:migrate:deploy  # production deploys only: runs after `next build` (verc
 pnpm db:studio     # browse the database in Drizzle Studio
 pnpm auth:set-role <email> <role>  # customer|staff|owner (DB that DATABASE_URL points at)
 ```
+
+With `ENV=local` in `.env.local`, `pnpm dev` shows an internal "Desglose de
+costos · solo local" panel on `/etiquetas-digitales`, `/etiquetas-laser` and
+the Tienda product pages (`showInternalCosts()` in `src/lib/internal-costs.ts`;
+shared panel `src/components/pricing/internal-breakdown.tsx`).
 
 `/etiquetas-digitales` converts USD costs to MXN with Banxico's FIX rate. Put
 `BANXICO_TOKEN=<token>` in `.env.local` (free token:
@@ -202,22 +210,46 @@ queue.
   `30` (0530, 2.625 × 1), `50` (5030, 1.5 × 1), `80` (2538, 1.75 × 0.5).
   Sheet margins and gaps are editable in `/admin/ajustes` (the defaults are still
   provisional, `TODO(owner)`). Pricing
-  (`src/lib/laser/pricing.ts`) starts from the supplier list price per 1,000
-  labels (blank / bw / color; `src/lib/pricing/list-price.ts`), so sheet USD =
-  list × perSheet / 1000; sale = USD ÷ (1 − utilidad − comisión) × MXN rate ×
-  (1 + `FX_BUFFER`), plus IVA; utilidad and comisión come from the laser
-  section of the admin settings, `FX_BUFFER` and IVA from `pricing-config.ts`.
-  The printed minimum, min(ceil(1000 / perSheet), 100) sheets, is provisional
-  (`TODO(owner)`). The designer takes a design file, recommends the format
+  (`src/lib/laser/pricing.ts`) is the same in every format: one cost per sheet
+  (USD, separate for bw and color) and a per-job charge (MXN), all from the
+  laser settings. Sheets = max(minSheets, ceil(labels / perSheet)); subtotal =
+  sheet USD ÷ (1 − utilidad − comisión) × sheets × MXN rate × (1 +
+  `FX_BUFFER`) + the job charge (no utilidad or comisión on it); then IVA
+  (`src/lib/pricing/list-price.ts`, `FX_BUFFER` and IVA in
+  `pricing-config.ts`). Digital labels add their own job charge the same way
+  (`quoteOrder`, `DigitalSettings.fixedMxn` / `minSheets`). The job charge
+  sits in the line's price, so custom label lines are one per line
+  (`KindModule.maxQuantity` 1, no quantity buttons in the cart): more labels
+  means "Editar". New lines above the cap are refused; a line saved above it
+  before the cap keeps its quantity (paid-line matching compares it exactly)
+  and can only go down. The designer's quantity step (`laser-quantity.tsx`) offers
+  up to four whole-sheet amounts (`laserSheetPresets`: the minimum, then the
+  next of 25/50/100/250)
+  with their price and price per label, plus "Otra cantidad" for a label
+  count; a picked sheet amount stays the same sheets when the format changes.
+  Both designers show no price (price box, print choice, quantity options,
+  price pill) and keep "Agregar al carrito" off until a design is uploaded:
+  "Sube tu diseño para ver el precio."
+  Every customer-facing total shows what it's made of (`PriceLines` in
+  `src/components/pricing/price-lines.tsx`): products before IVA, the cargo
+  por trabajo when there is one, and IVA. Kinds' `price()` returns
+  `PriceParts` (`src/lib/pricing/parts.ts`), which always add up to the total
+  in centavos; the cart sums them (`cartTotals().breakdown`).
+  Blank-sheet lines store `packSheets` (required on new lines); a line from another
+  pack size (or older 250-sheet lines) shows as unavailable.
+  The designer takes a design file, recommends the format
   that fits its aspect ratio (3% tolerance; rules in `src/lib/laser/fit.ts`,
   copy in `fit-text.ts`) and offers "Completo, con bordes" or "Llenar y
   recortar". Blank templates download from `/api/laser/plantilla/<id>` (PDF,
   or PNG with `?tipo=png`). The cart kind is `laser-label`
   (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
   formato ya no está disponible".
-- **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` equal the original constants. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
-- **Blank laser sheets** (`/hojas-laser`) are sold as "Paquete de 250 hojas"
-  at a live price: `Variant.priceUsd` converted by `variantPriceMxn`.
+- **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the per-job charges and minimum sheets (digital, laser), the laser sheet costs (bw, color), the blank laser sheet cost and pack size (Tienda), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
+- **Blank laser sheets** (`/hojas-laser`) are sold in packs ("Paquete de 100
+  hojas", `sellingUnitOf`) at the same price per sheet in every format: Tienda
+  settings `laserSheetUsd` × `laserPackSheets`, converted by `variantPriceMxn`.
+  Cart descriptions (`describe(config, settings)`) read pack sizes and
+  minimums from the settings.
 - The end-to-end specs `e2e/design-editing.spec.ts` and `e2e/laser.spec.ts` really upload to the staging
   Blob store, so it runs locally only (skipped when `CI` is set).
 - **Checkout and orders** (`src/lib/orders/`, `src/lib/stripe/`, `/pedido/[id]`,

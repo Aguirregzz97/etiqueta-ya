@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { parseLabelCount } from "@/lib/configurator/label-count";
 import { MAX_LABELS } from "@/lib/configurator/options";
 import type { Quote } from "@/lib/configurator/pricing";
-import { MIN_SHEETS } from "@/lib/configurator/pricing-config";
 import {
   effectiveLabels,
   labelPresets,
@@ -31,8 +30,12 @@ export function QuantityInput({
   quote,
   onChange,
 }: QuantityInputProps) {
-  const minimum = minLabels(quote.perSheet);
-  const effective = effectiveLabels(requested, quote.perSheet);
+  const minimum = minLabels(quote.perSheet, quote.minimumSheets);
+  const effective = effectiveLabels(
+    requested,
+    quote.perSheet,
+    quote.minimumSheets,
+  );
   const [draft, setDraft] = useState(count(effective));
   const [overCap, setOverCap] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -97,12 +100,12 @@ export function QuantityInput({
           className="text-xs text-amber-600 dark:text-amber-400"
           data-testid="quantity-minimum"
         >
-          Mínimo para esta medida: {MIN_SHEETS} planillas ({count(minimum)}{" "}
-          etiquetas).
+          Mínimo para esta medida: {quote.minimumSheets} planillas (
+          {count(minimum)} etiquetas).
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {labelPresets(quote.perSheet).map((preset) => (
+        {labelPresets(quote.perSheet, quote.minimumSheets).map((preset) => (
           <Button
             key={preset}
             type="button"

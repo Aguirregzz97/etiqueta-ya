@@ -1,6 +1,7 @@
 // Pure cart list operations, shared by the guest cart (browser) and the
 // account cart (server actions).
-import { describeItem, isSameLine, priceItem } from "./kinds";
+import { sumParts, type PriceParts } from "@/lib/pricing/parts";
+import { describeItem, isSameLine, maxQuantityOf, pricePartsOf } from "./kinds";
 import {
   MAX_LINES,
   MAX_QUANTITY,
@@ -16,9 +17,9 @@ export interface LineMaker {
   now(): string;
 }
 
-export function clampQuantity(n: number): number {
+export function clampQuantity(n: number, max = MAX_QUANTITY): number {
   if (!Number.isFinite(n)) return 1;
-  return Math.min(MAX_QUANTITY, Math.max(1, Math.round(n)));
+  return Math.min(max, Math.max(1, Math.round(n)));
 }
 
 export type AddResult =
@@ -37,7 +38,13 @@ export function addLine(
       lineId: match.id,
       items: items.map((item) =>
         item === match
-          ? { ...item, quantity: clampQuantity(item.quantity + input.quantity) }
+          ? {
+              ...item,
+              quantity: clampQuantity(
+                item.quantity + input.quantity,
+                maxQuantityOf(item.kind),
+              ),
+            }
           : item,
       ),
     };
@@ -47,7 +54,7 @@ export function addLine(
     id: make.id(),
     kind: input.kind,
     config: input.config,
-    quantity: clampQuantity(input.quantity),
+    quantity: clampQuantity(input.quantity, maxQuantityOf(input.kind)),
     addedAt: make.now(),
   };
   return { ok: true, lineId: added.id, items: [...items, added] };
@@ -59,7 +66,9 @@ export function setLineQuantity(
   quantity: number,
 ): CartItem[] {
   return items.map((item) =>
-    item.id === id ? { ...item, quantity: clampQuantity(quantity) } : item,
+    item.id === id
+      ? { ...item, quantity: clampQuantity(quantity, maxQuantityOf(item.kind)) }
+      : item,
   );
 }
 
@@ -139,6 +148,8 @@ export interface PricedLine {
   item: CartItem;
   description: LineDescription;
   unitPrice: number | null;
+  /** The unit price split for the customer; null when unpriced. */
+  parts: PriceParts | null;
   lineTotal: number | null;
 }
 
@@ -146,17 +157,25 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function cartTotals(items: CartItem[], ctx: PriceContext) {
   const lines: PricedLine[] = items.map((item) => {
-    const unitPrice = priceItem(item, ctx);
+    const parts = pricePartsOf(item, ctx);
+    const unitPrice = parts?.total ?? null;
     return {
       item,
-      description: describeItem(item),
+      description: describeItem(item, ctx.settings),
       unitPrice,
+      parts,
       lineTotal: unitPrice === null ? null : round2(unitPrice * item.quantity),
     };
   });
   return {
     lines,
     subtotal: round2(lines.reduce((sum, l) => sum + (l.lineTotal ?? 0), 0)),
+    /** What the subtotal is made of: products, job charges and IVA. */
+    breakdown: sumParts(
+      lines.flatMap((l) =>
+        l.parts ? [{ parts: l.parts, quantity: l.item.quantity }] : [],
+      ),
+    ),
     /** Lines still for sale that wait for a price ("Precio por confirmar"). */
     unpricedCount: lines.filter(
       (l) => l.lineTotal === null && !l.description.unavailable,

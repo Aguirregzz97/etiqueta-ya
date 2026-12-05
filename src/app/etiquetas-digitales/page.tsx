@@ -3,6 +3,7 @@ import { PageIntro } from "@/components/site/page-intro";
 import { Configurator } from "@/components/configurator/configurator";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
+import { showInternalCosts } from "@/lib/internal-costs";
 import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
@@ -39,10 +40,7 @@ export default async function EtiquetasDigitalesPage({
     getUsdMxnRate(),
     getSettings(),
   ]);
-  // Internal costs are shown only by `pnpm dev` with ENV=local in .env.local.
-  // Next also loads .env.local for `next start`, so require development mode too.
-  const showCosts =
-    process.env.ENV === "local" && process.env.NODE_ENV === "development";
+  const showCosts = showInternalCosts();
 
   return (
     <main className="flex flex-1 flex-col">

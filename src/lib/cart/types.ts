@@ -4,6 +4,7 @@
 // `config` whenever the cart is shown.
 import type { z } from "zod";
 import type { MaterialId, ShapeId } from "@/lib/configurator/types";
+import type { PriceParts } from "@/lib/pricing/parts";
 import type { Settings } from "@/lib/settings/schema";
 
 export const ITEM_KINDS = ["catalog", "digital-label", "laser-label"] as const;
@@ -77,9 +78,23 @@ export interface KindModule<C> {
   schema: z.ZodType<C>;
   /** Stricter schema for items being added now; defaults to `schema`. */
   newSchema?: z.ZodType<C>;
-  describe(config: C): LineDescription;
-  /** Unit price in MXN with IVA, or null for "Precio por confirmar". */
-  price(config: C, ctx: PriceContext): number | null;
+  /**
+   * How the line reads in the cart and orders. `settings` (pack sizes,
+   * minimums) defaults to DEFAULT_SETTINGS where only the picture or link is
+   * needed.
+   */
+  describe(config: C, settings?: Settings): LineDescription;
+  /**
+   * Unit price in MXN, split into products, job charge and IVA (`total` is
+   * the price with IVA); null for "Precio por confirmar".
+   */
+  price(config: C, ctx: PriceContext): PriceParts | null;
+  /**
+   * Most units one line can have (default MAX_QUANTITY). Custom label jobs
+   * are 1: more labels means editing the label count, so the per-job charge
+   * in their price is paid once per line.
+   */
+  maxQuantity?: number;
   /** Whether adding `b` should raise the quantity of the existing line `a`. */
   sameLine(a: C, b: C): boolean;
 }

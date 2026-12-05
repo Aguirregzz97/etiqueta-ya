@@ -36,8 +36,8 @@ export const CUT = {
 
 // Utilidad and comisión live in the admin settings (src/lib/settings).
 
-/** Workbook note "Pedido Minimo: 40 Planillas". */
-export const MIN_SHEETS = 40;
+// The minimum order (the workbook's 40 planillas) and the per-job charge
+// are settings too: DigitalSettings.minSheets and fixedMxn.
 
 export const IVA_RATE = 0.16;
 

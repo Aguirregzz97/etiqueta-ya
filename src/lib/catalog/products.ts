@@ -6,9 +6,10 @@ import {
   formatSize,
   type LaserFormatId,
 } from "@/lib/laser/formats";
-import { blankPackListUsd } from "@/lib/laser/pricing";
-import { listPriceMxn } from "@/lib/pricing/list-price";
-import type { ProfitRates } from "@/lib/settings/schema";
+import { FX_BUFFER } from "@/lib/configurator/pricing-config";
+import { listPriceMxn, round2, saleUsd } from "@/lib/pricing/list-price";
+import { partsFromGross, type PriceParts } from "@/lib/pricing/parts";
+import type { TiendaSettings } from "@/lib/settings/schema";
 
 export const PRODUCT_SLUGS = [
   "hojas-laser",
@@ -63,9 +64,10 @@ const laserSheetVariants: Variant[] = LASER_FORMATS.map((f) => ({
     `Modelo ${f.model}`,
     ...(f.reference ? [`Equivalente a ${f.reference}`] : []),
   ],
-  sellingUnit: "Paquete de 250 hojas",
+  // The pack size and price come from the Tienda settings: see
+  // sellingUnitOf and variantPriceMxn.
+  sellingUnit: "Paquete de hojas",
   priceMxn: null,
-  priceUsd: blankPackListUsd(f.id),
   laserFormatId: f.id,
 }));
 
@@ -93,7 +95,7 @@ export const PRODUCTS: readonly Product[] = [
     highlights: [
       "Papel blanco autoadherible",
       "Cinco formatos, de 1 a 80 etiquetas por hoja",
-      "Paquetes de 250 hojas",
+      "Mismo precio por hoja en todos los formatos",
       "Algunos formatos equivalentes a plantillas Avery",
     ],
     variants: laserSheetVariants,
@@ -218,23 +220,68 @@ export function findVariant(product: Product, id: string | undefined): Variant {
   return product.variants.find((v) => v.id === id) ?? product.variants[0];
 }
 
-/** A variant's price in MXN with IVA at this exchange rate; null = "Precio por confirmar". */
+/** Whether the price follows the exchange rate (a USD cost). */
+export function pricedInUsd(variant: Variant): boolean {
+  return (
+    variant.priceMxn === null &&
+    (variant.laserFormatId !== undefined || variant.priceUsd !== undefined)
+  );
+}
+
+/** What one unit of the variant is ("Paquete de 100 hojas"). */
+export function sellingUnitOf(
+  variant: Variant,
+  tienda: TiendaSettings,
+): string {
+  return variant.laserFormatId
+    ? `Paquete de ${tienda.laserPackSheets.toLocaleString("es-MX")} hojas`
+    : variant.sellingUnit;
+}
+
+/**
+ * A variant's price in MXN with IVA at this exchange rate; null = "Precio por
+ * confirmar". Blank laser sheets cost the same per sheet in every format.
+ */
 export function variantPriceMxn(
   variant: Variant,
   mxnPerUsd: number,
-  tienda: ProfitRates,
+  tienda: TiendaSettings,
 ): number | null {
   if (variant.priceMxn !== null) return variant.priceMxn;
-  return variant.priceUsd !== undefined
-    ? listPriceMxn(variant.priceUsd, mxnPerUsd, tienda)
-    : null;
+  const usd = variant.laserFormatId
+    ? tienda.laserSheetUsd * tienda.laserPackSheets
+    : variant.priceUsd;
+  return usd !== undefined ? listPriceMxn(usd, mxnPerUsd, tienda) : null;
+}
+
+/**
+ * The variant's price split for the customer: before IVA, then IVA, adding
+ * up to variantPriceMxn exactly. Null = "Precio por confirmar".
+ */
+export function variantPriceParts(
+  variant: Variant,
+  mxnPerUsd: number,
+  tienda: TiendaSettings,
+): PriceParts | null {
+  const total = variantPriceMxn(variant, mxnPerUsd, tienda);
+  if (total === null) return null;
+  const usd = variant.laserFormatId
+    ? tienda.laserSheetUsd * tienda.laserPackSheets
+    : variant.priceUsd;
+  if (variant.priceMxn !== null || usd === undefined) {
+    return partsFromGross(total);
+  }
+  // listPriceMxn rounds once, after IVA: the amount before IVA, rounded,
+  // and IVA as the rest.
+  const items = round2(saleUsd(usd, tienda) * mxnPerUsd * (1 + FX_BUFFER));
+  return { items, fixed: 0, iva: round2(total - items), total };
 }
 
 /** Cheapest known price among the variants; null when none is known. */
 export function fromPrice(
   product: Product,
   mxnPerUsd: number,
-  tienda: ProfitRates,
+  tienda: TiendaSettings,
 ): number | null {
   const known = product.variants
     .map((v) => variantPriceMxn(v, mxnPerUsd, tienda))

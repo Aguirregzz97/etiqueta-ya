@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { makePdf } from "./fixtures/make-pdf";
 
 test("the old configurator address redirects", async ({ page }) => {
   const response = await page.goto("/configurador");
@@ -122,14 +123,18 @@ for (const [path, name] of [
   });
 }
 
-test("laser sheets: packs of 250 at a real price", async ({ page }) => {
+test("laser sheets: packs of 100 at a real price", async ({ page }) => {
   await page.goto("/hojas-laser");
   await expect(page.getByTestId("product-price")).toHaveText(
     /^\$[\d,]+\.\d{2}/,
   );
-  await expect(page.getByText("Paquete de 250 hojas")).toContainText(
-    "IVA incluido",
+  // The price box (the local-only cost breakdown also names the pack).
+  await expect(page.getByTestId("product-price").locator("..")).toContainText(
+    "Paquete de 100 hojas · IVA incluido",
   );
+  await expect(
+    page.getByText("Precio según el tipo de cambio del día"),
+  ).toBeVisible();
 });
 
 test("thermal rolls: choosing a size updates the URL", async ({ page }) => {
@@ -193,4 +198,64 @@ test("laser templates download for each format", async ({ request }) => {
   const png = await request.get("/api/laser/plantilla/80?tipo=png");
   expect(png.headers()["content-type"]).toContain("image/png");
   expect((await request.get("/api/laser/plantilla/84")).status()).toBe(404);
+});
+
+test("laser quantity: whole-sheet options with prices, kept across formats", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser?formato=30");
+  await page.waitForLoadState("networkidle");
+  const options = page.getByTestId("laser-quantity-options");
+  // No prices before a design.
+  await expect(options.getByText(/c\/u/)).toHaveCount(0);
+  await expect(
+    page.getByTestId("price-needs-design").filter({ visible: true }),
+  ).toBeVisible();
+  await page.getByTestId("file-input").setInputFiles({
+    name: "logo.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(189, 72),
+  });
+  // The minimum (10 sheets) is chosen first.
+  await expect(
+    page.getByTestId("laser-sheets-10").getByRole("radio"),
+  ).toBeChecked();
+  await expect(page.getByTestId("laser-sheets-10")).toContainText(
+    "300 etiquetas",
+  );
+  await expect(options.getByText(/c\/u/)).toHaveCount(4);
+
+  const total = page.getByTestId("price-total").filter({ visible: true });
+  const before = await total.innerText();
+  await page.getByTestId("laser-sheets-25").click();
+  await expect(total).not.toHaveText(before);
+  await expect(
+    page.getByTestId("laser-sheets-25").getByRole("radio"),
+  ).toBeChecked();
+
+  // A sheet choice stays the same number of sheets in another format.
+  await page.getByTestId("laser-format-50").click();
+  await expect(
+    page.getByTestId("laser-sheets-25").getByRole("radio"),
+  ).toBeChecked();
+  await expect(page.getByTestId("laser-sheets-25")).toContainText(
+    "1,250 etiquetas",
+  );
+
+  // "Otra cantidad" takes a number of labels.
+  await page.getByTestId("laser-sheets-custom").click();
+  const input = page.getByLabel("Cantidad de etiquetas");
+  await input.fill("2010");
+  await input.press("Enter");
+  await expect(page.getByTestId("laser-quantity-summary")).toHaveText(
+    "Te entregamos 2,050 etiquetas en 41 hojas",
+  );
+
+  // A typed count equal to an option (25 sheets of 50) stays typed.
+  await input.fill("1250");
+  await input.press("Enter");
+  await expect(
+    page.getByTestId("laser-sheets-custom").getByRole("radio"),
+  ).toBeChecked();
+  await expect(input).toHaveValue("1,250");
 });

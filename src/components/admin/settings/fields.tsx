@@ -67,7 +67,9 @@ export function NumberField({
               onChange(n / scale);
             }
           }}
-          className={cn("pr-10 tabular-nums", error && "border-destructive")}
+          // Room for the unit, whatever its length ("in", "planillas").
+          style={{ paddingRight: `calc(${unit.length}ch + 1.25rem)` }}
+          className={cn("tabular-nums", error && "border-destructive")}
         />
         <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm">
           {unit}

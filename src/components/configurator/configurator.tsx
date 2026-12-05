@@ -87,6 +87,9 @@ export function Configurator({
     () => false,
   );
 
+  // No price and no add until there's a design to print.
+  const hasDesign = Boolean(state.asset && file);
+
   const addToCart = async () => {
     const asset = state.asset;
     if (!asset || !file) {
@@ -179,6 +182,7 @@ export function Configurator({
             variant="bar"
             className="hidden border-t lg:flex"
             quote={quote}
+            hasDesign={hasDesign}
             onAdd={() => void addToCart()}
             busyLabel={busyLabel}
             actionLabel={editing ? "Actualizar carrito" : undefined}
@@ -262,6 +266,7 @@ export function Configurator({
           variant="card"
           className={cn("lg:hidden", loadingEdit && "hidden")}
           quote={quote}
+          hasDesign={hasDesign}
           onAdd={() => void addToCart()}
           busyLabel={busyLabel}
           actionLabel={editing ? "Actualizar carrito" : undefined}
@@ -280,6 +285,7 @@ export function Configurator({
       <PricePill
         className={cn("lg:hidden", loadingEdit && "hidden")}
         quote={quote}
+        hasDesign={hasDesign}
         visible={!cardInView}
         onClick={() =>
           cardRef.current?.scrollIntoView({

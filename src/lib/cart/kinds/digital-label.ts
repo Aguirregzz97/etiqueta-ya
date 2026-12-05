@@ -21,6 +21,7 @@ import {
   isDesignPathname,
 } from "@/lib/cart/design-files";
 import { formatLength } from "@/lib/configurator/units";
+import { partsFromQuote } from "@/lib/pricing/parts";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { MAX_THUMBNAIL_CHARS, type KindModule, type LineImage } from "../types";
 
@@ -158,8 +159,9 @@ export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
   },
   price(config, ctx) {
     const quote = quoteOrder(config, ctx.mxnPerUsd, ctx.settings.digital);
-    return quote.fits ? quote.total : null;
+    return quote.fits ? partsFromQuote(quote) : null;
   },
+  maxQuantity: 1,
   sameLine() {
     return false;
   },

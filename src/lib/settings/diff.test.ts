@@ -19,6 +19,25 @@ describe("diffSettings", () => {
       "Láser · 30 por hoja · margen superior 0.5″ → 0.45″",
     ]);
   });
+  it("describes the job charges, sheet costs, minimums and packs", () => {
+    const after: Settings = structuredClone(DEFAULT_SETTINGS);
+    after.digital.fixedMxn = 200;
+    after.digital.minSheets = 5;
+    after.laser.color.sheetUsd = 0.6;
+    after.laser.bw.fixedMxn = 1250.5;
+    after.laser.minSheets = 20;
+    after.tienda.laserSheetUsd = 0.4;
+    after.tienda.laserPackSheets = 250;
+    expect(diffSettings(DEFAULT_SETTINGS, after)).toEqual([
+      "Digital · cargo por trabajo $150 MXN → $200 MXN",
+      "Digital · pedido mínimo 10 planillas → 5 planillas",
+      "Láser · pedido mínimo 10 hojas → 20 hojas",
+      "Láser · blanco y negro · cargo por trabajo $150 MXN → $1,250.5 MXN",
+      "Láser · a color · costo por hoja 0.55 USD → 0.6 USD",
+      "Tienda · hoja láser en blanco · costo por hoja 0.39 USD → 0.4 USD",
+      "Tienda · hojas por paquete 100 hojas → 250 hojas",
+    ]);
+  });
   it("describes a changed notify list", () => {
     const after: Settings = structuredClone(DEFAULT_SETTINGS);
     after.avisos.notifyEmails = ["a@x.com", "b@x.com"];

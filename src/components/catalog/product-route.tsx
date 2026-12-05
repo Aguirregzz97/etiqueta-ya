@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
+import { showInternalCosts } from "@/lib/internal-costs";
 import { getSettings } from "@/lib/settings/server";
 import { getProduct, type ProductSlug } from "@/lib/catalog/products";
 import { ProductPage } from "./product-page";
@@ -33,6 +34,7 @@ export async function ProductRoute({
       mxnPerUsd={fx.mxnPerUsd}
       tienda={settings.tienda}
       laserLayouts={settings.laser.formats}
+      costsFx={showInternalCosts() ? fx : null}
       variantId={typeof raw === "string" ? raw : undefined}
     />
   );

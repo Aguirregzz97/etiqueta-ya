@@ -9,6 +9,7 @@ import {
 } from "@/lib/laser/formats";
 import type { FitMode } from "@/lib/laser/fit";
 import { quoteLaserLabels, type LaserPrint } from "@/lib/laser/pricing";
+import { partsFromQuote } from "@/lib/pricing/parts";
 import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import type { KindModule, LineImage } from "../types";
 import { designFileRefSchema, type DesignFileRef } from "./digital-label";
@@ -40,7 +41,7 @@ const count = (n: number) => n.toLocaleString("es-MX");
 export const laserLabelKind: KindModule<LaserLabelConfig> = {
   schema: z.object({ ...base, formatId: z.string().min(1).max(8) }),
   newSchema: z.object({ ...base, formatId: z.enum(LASER_FORMAT_IDS) }),
-  describe(config) {
+  describe(config, settings = DEFAULT_SETTINGS) {
     const format = findLaserFormat(config.formatId);
     const badge = config.design.format.toUpperCase();
     if (!format) {
@@ -68,8 +69,8 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
         labels: config.labels,
       },
       1,
-      // Counts only: they don't depend on prices or margins.
-      DEFAULT_SETTINGS.laser,
+      // Counts only (the minimum sheets), not prices.
+      settings.laser,
     );
     const image: LineImage = {
       kind: "label-art",
@@ -96,12 +97,15 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
   price(config, ctx) {
     const format = findLaserFormat(config.formatId);
     if (!format) return null;
-    return quoteLaserLabels(
-      { formatId: format.id, print: config.print, labels: config.labels },
-      ctx.mxnPerUsd,
-      ctx.settings.laser,
-    ).total;
+    return partsFromQuote(
+      quoteLaserLabels(
+        { formatId: format.id, print: config.print, labels: config.labels },
+        ctx.mxnPerUsd,
+        ctx.settings.laser,
+      ),
+    );
   },
+  maxQuantity: 1,
   sameLine() {
     return false;
   },

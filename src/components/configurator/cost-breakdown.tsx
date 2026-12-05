@@ -6,15 +6,12 @@ import { CUT, FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
 import { DEFAULT_SETTINGS, type DigitalSettings } from "@/lib/settings/schema";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { ExchangeRate } from "@/lib/fx/banxico";
-import { cn } from "@/lib/utils";
-
-const usd = (n: number) => `$${n.toFixed(6)}`;
-const mxn = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN",
-}).format;
-const pct = (n: number) => `${Math.round(n * 100)}%`;
-const num = (n: number, digits = 4) => Number(n.toFixed(digits)).toString();
+import {
+  InternalBreakdown,
+  num,
+  pct,
+  type BreakdownRow,
+} from "@/components/pricing/internal-breakdown";
 
 interface CostBreakdownProps {
   config: LabelConfig;
@@ -36,21 +33,18 @@ export function CostBreakdown({
   digital = DEFAULT_SETTINGS.digital,
   className,
 }: CostBreakdownProps) {
-  const frame = cn(
-    "space-y-3 rounded-xl border border-dashed border-amber-500/60 bg-amber-50/40 p-4 text-xs dark:bg-amber-950/20",
-    className,
-  );
-  const title = (
-    <p className="font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-400">
-      Desglose de costos · solo local
-    </p>
-  );
   if (!quote.fits) {
     return (
-      <section className={frame} data-testid="cost-breakdown">
-        {title}
+      <InternalBreakdown
+        facts={[]}
+        rows={[]}
+        unitLabel=""
+        orderLabel=""
+        testId="cost-breakdown"
+        className={className}
+      >
         <p>La etiqueta no cabe en la planilla.</p>
-      </section>
+      </InternalBreakdown>
     );
   }
 
@@ -64,7 +58,7 @@ export function CostBreakdown({
     digital,
   );
   const rate = fx.mxnPerUsd * (1 + FX_BUFFER);
-  const order = (perSheetUsd: number) => mxn(perSheetUsd * sheets * rate);
+  const order = (perSheetUsd: number) => perSheetUsd * sheets * rate;
 
   const facts: [string, string][] = [
     [
@@ -78,7 +72,7 @@ export function CostBreakdown({
     ],
     [
       "Planillas",
-      `${sheets} (${quote.labelsDelivered.toLocaleString("es-MX")} etiquetas)`,
+      `${sheets} (${quote.labelsDelivered.toLocaleString("es-MX")} etiquetas) · mínimo ${quote.minimumSheets}`,
     ],
     [
       "Tipo de cambio",
@@ -86,7 +80,7 @@ export function CostBreakdown({
     ],
   ];
 
-  const rows: { label: string; usd: number; total?: boolean }[] = [
+  const perSheetRows: { label: string; usd: number; total?: boolean }[] = [
     { label: "Material + laminado", usd: c.materialUsd },
     {
       label: `Corte: mano de obra (${num(CUT.laborUsdPerHour)} USD/h)`,
@@ -102,56 +96,25 @@ export function CostBreakdown({
     { label: `Comisión agente ${pct(digital.comision)}`, usd: c.commissionUsd },
     { label: "Precio de venta", usd: c.priceUsd, total: true },
   ];
+  const rows: BreakdownRow[] = [
+    ...perSheetRows.map((r) => ({ ...r, mxn: order(r.usd) })),
+    {
+      label: "Cargo por trabajo (sin utilidad ni comisión)",
+      mxn: quote.fixedMxn,
+    },
+    { label: "Subtotal (redondeado)", mxn: quote.subtotal, total: true },
+    { label: `IVA ${pct(IVA_RATE)}`, mxn: quote.iva },
+    { label: "Total", mxn: quote.total, total: true },
+  ];
 
   return (
-    <section className={frame} data-testid="cost-breakdown">
-      {title}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        {facts.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-right">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="overflow-x-auto">
-        <table className="w-full tabular-nums">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-1 text-left font-medium">Concepto</th>
-              <th className="py-1 text-right font-medium">USD/planilla</th>
-              <th className="py-1 text-right font-medium">MXN pedido</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr
-                key={r.label}
-                className={cn(r.total && "border-t font-semibold")}
-              >
-                <td className="py-1 pr-2">{r.label}</td>
-                <td className="py-1 text-right">{usd(r.usd)}</td>
-                <td className="py-1 text-right">{order(r.usd)}</td>
-              </tr>
-            ))}
-            <tr className="border-t">
-              <td className="py-1 pr-2">Subtotal (redondeado)</td>
-              <td />
-              <td className="py-1 text-right">{mxn(quote.subtotal)}</td>
-            </tr>
-            <tr>
-              <td className="py-1 pr-2">IVA {pct(IVA_RATE)}</td>
-              <td />
-              <td className="py-1 text-right">{mxn(quote.iva)}</td>
-            </tr>
-            <tr className="border-t font-semibold">
-              <td className="py-1 pr-2">Total (redondeado por línea)</td>
-              <td />
-              <td className="py-1 text-right">{mxn(quote.total)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <InternalBreakdown
+      facts={facts}
+      rows={rows}
+      unitLabel="USD/planilla"
+      orderLabel="MXN pedido"
+      testId="cost-breakdown"
+      className={className}
+    />
   );
 }

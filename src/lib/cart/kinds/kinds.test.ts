@@ -15,7 +15,11 @@ import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 
 const sheet = {
   kind: "catalog",
-  config: { slug: "hojas-laser", variantId: PRODUCTS[0].variants[0].id },
+  config: {
+    slug: "hojas-laser",
+    variantId: PRODUCTS[0].variants[0].id,
+    packSheets: 100,
+  },
 } as const;
 
 const labelConfig = {
@@ -44,6 +48,48 @@ const item = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+it("keeps a stored line's quantity and refuses new custom jobs above one", () => {
+  // Saved before the one-per-line cap: kept as is, so paid-line matching
+  // (exact quantity and config) still recognizes it.
+  const stored = parseItem(item({ ...label, quantity: 3 }));
+  expect(stored?.quantity).toBe(3);
+  expect(stored?.config).toEqual(labelConfig);
+  expect(parseItem(item({ quantity: 3 }))?.quantity).toBe(3);
+  // New lines: one per custom job, refused (not cut down) above it.
+  const fresh = (quantity: number) =>
+    parseNewItem({
+      kind: "laser-label",
+      config: {
+        formatId: "30",
+        print: "bw",
+        fit: "contain",
+        labels: 300,
+        design: {
+          designFileId: "0b6f7c1e-0000-4000-8000-0000000000ff",
+          fileName: "logo.pdf",
+          format: "pdf",
+        },
+      },
+      quantity,
+    });
+  expect(fresh(1)).not.toBeNull();
+  expect(fresh(3)).toBeNull();
+});
+
+it("needs the pack size on a new blank-sheet line", () => {
+  const add = (config: Record<string, unknown>) =>
+    parseNewItem({ kind: "catalog", config, quantity: 1 });
+  expect(add({ slug: "hojas-laser", variantId: "30" })).toBeNull();
+  expect(
+    add({ slug: "hojas-laser", variantId: "30", packSheets: 100 }),
+  ).not.toBeNull();
+  expect(add({ slug: "rollos-termicos", variantId: "4x6" })).not.toBeNull();
+  // Only blank sheets carry a pack size, so other products share one line.
+  expect(
+    add({ slug: "rollos-termicos", variantId: "4x6", packSheets: 5 }),
+  ).toBeNull();
+});
+
 describe("catalog kind", () => {
   it("accepts every product variant", () => {
     for (const product of PRODUCTS) {
@@ -51,7 +97,11 @@ describe("catalog kind", () => {
         expect(
           parseNewItem({
             kind: "catalog",
-            config: { slug: product.slug, variantId: variant.id },
+            config: {
+              slug: product.slug,
+              variantId: variant.id,
+              ...(variant.laserFormatId ? { packSheets: 100 } : {}),
+            },
             quantity: 1,
           }),
         ).not.toBeNull();
@@ -103,7 +153,7 @@ describe("catalog kind", () => {
         slug: product.slug,
         variantId: variant.id,
       },
-      details: [variant.label, variant.sellingUnit],
+      details: [variant.label, "Paquete de 100 hojas"],
       href: `/${product.slug}?${product.variantParam}=${variant.id}`,
     });
   });
@@ -126,6 +176,27 @@ describe("catalog kind", () => {
         { mxnPerUsd: 20, settings: DEFAULT_SETTINGS },
       ),
     ).toBeNull();
+  });
+
+  it("makes a blank-sheet line from another pack size unavailable", () => {
+    const ctx = { mxnPerUsd: 20, settings: DEFAULT_SETTINGS };
+    const legacy = {
+      kind: "catalog",
+      config: { slug: "hojas-laser", variantId: "30" },
+    } as const;
+    expect(priceItem(legacy, ctx)).toBeNull();
+    expect(describeItem(legacy, DEFAULT_SETTINGS)).toMatchObject({
+      unavailable: true,
+      details: [
+        "30 por hoja",
+        "Paquete de 250 hojas",
+        "Este paquete ya no está disponible",
+      ],
+    });
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    settings.tienda.laserPackSheets = 250;
+    expect(priceItem(legacy, { mxnPerUsd: 20, settings })).toBeGreaterThan(0);
+    expect(priceItem(sheet, { mxnPerUsd: 20, settings })).toBeNull();
   });
 
   it("shares a line only for the same variant", () => {

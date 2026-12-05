@@ -61,35 +61,43 @@ test("configure a label from upload to add-to-cart button", async ({
   ).toBeEnabled();
 });
 
-test("default state quotes whole sheets in pesos", async ({ page }) => {
+test("no price or add before a design, then whole sheets in pesos", async ({
+  page,
+}) => {
   await openConfigurator(page);
   await expect(page.getByTestId("quantity-summary")).toHaveText(
     "Recibes 1,008 etiquetas en 48 planillas (21 por planilla).",
   );
-  // The rate depends on Banxico (dev) or the fallback (CI), so check the shape only.
-  await expect(visibleTotal(page)).toHaveText(/^\$\d{1,3}(,\d{3})*\.\d{2}$/);
-});
-
-test("the sample design can't be added to the cart", async ({ page }) => {
-  await openConfigurator(page);
-  await page.getByRole("button", { name: "Agregar al carrito" }).click();
-  // Both price summaries render the feedback; only one is visible per width.
+  await expect(
+    page.getByTestId("price-needs-design").filter({ visible: true }),
+  ).toHaveText("Sube tu diseño para ver el precio.");
+  await expect(page.getByTestId("price-total")).toHaveCount(0);
   await expect(
     page
-      .getByText("Sube tu diseño para agregarlo al carrito.")
+      .getByRole("button", { name: "Agregar al carrito" })
       .filter({ visible: true }),
-  ).toBeVisible();
-  await expect(page.getByTestId("cart-count")).toHaveCount(0);
+  ).toBeDisabled();
+
+  await upload(page, {
+    name: "diseno.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  // The rate depends on Banxico (dev) or the fallback (CI), so check the shape only.
+  await expect(visibleTotal(page)).toHaveText(/^\$\d{1,3}(,\d{3})*\.\d{2}$/);
+  await expect(
+    page.getByTestId("price-lines").filter({ visible: true }),
+  ).toContainText("Cargo por trabajo");
 });
 
-test("small orders snap up to the 40-sheet minimum", async ({ page }) => {
+test("small orders snap up to the 10-sheet minimum", async ({ page }) => {
   await openConfigurator(page);
   const input = page.getByLabel("¿Cuántas etiquetas necesitas?");
-  await input.fill("100");
+  await input.fill("10");
   await input.press("Enter");
-  await expect(input).toHaveValue("840");
+  await expect(input).toHaveValue("210");
   await expect(page.getByTestId("quantity-minimum")).toHaveText(
-    "Mínimo para esta medida: 40 planillas (840 etiquetas).",
+    "Mínimo para esta medida: 10 planillas (210 etiquetas).",
   );
 });
 
@@ -98,9 +106,9 @@ test("leaving the quantity field keeps the customer's request", async ({
 }) => {
   await openConfigurator(page);
   const input = page.getByLabel("¿Cuántas etiquetas necesitas?");
-  await input.fill("100");
+  await input.fill("10");
   await input.press("Enter");
-  await expect(input).toHaveValue("840");
+  await expect(input).toHaveValue("210");
   await expect(page.getByTestId("quantity-minimum")).toBeVisible();
   await input.focus();
   await input.press("Tab");
@@ -110,10 +118,10 @@ test("leaving the quantity field keeps the customer's request", async ({
   const height = page.getByLabel("Alto (in)");
   await height.fill("6");
   await height.press("Enter");
-  // The request stayed at 100, so the order sits on the 4x6 minimum.
+  // The request stayed at 10, so the order sits on the 4x6 minimum.
   await expect(page.getByTestId("quantity-minimum")).toBeVisible();
   await expect(page.getByTestId("quantity-summary")).toContainText(
-    /en 40 planillas/,
+    /en 10 planillas/,
   );
 });
 
@@ -122,12 +130,12 @@ test("typing exactly the shown minimum counts as a request", async ({
 }) => {
   await openConfigurator(page);
   const input = page.getByLabel("¿Cuántas etiquetas necesitas?");
-  await input.fill("100");
+  await input.fill("10");
   await input.press("Enter");
-  await expect(input).toHaveValue("840");
+  await expect(input).toHaveValue("210");
   // Retype like a customer: select all, then type digit by digit.
   await input.press("ControlOrMeta+a");
-  await input.pressSequentially("840");
+  await input.pressSequentially("210");
   await input.press("Enter");
   const width = page.getByLabel("Ancho (in)");
   await width.fill("4");
@@ -135,9 +143,10 @@ test("typing exactly the shown minimum counts as a request", async ({
   const height = page.getByLabel("Alto (in)");
   await height.fill("6");
   await height.press("Enter");
-  // The request is now 840, so the 4x6 order delivers at least that many.
+  // The request is now 210, so the 4x6 order delivers at least that many
+  // (more than its 10-sheet minimum of 40 labels).
   await expect(page.getByTestId("quantity-summary")).toContainText(
-    /Recibes 840 etiquetas/,
+    /Recibes 212 etiquetas en 53 planillas/,
   );
 });
 
@@ -145,7 +154,7 @@ test("quantity chips are whole-sheet amounts for the size", async ({
   page,
 }) => {
   await openConfigurator(page);
-  for (const chip of ["840", "1,050", "2,100", "4,200"]) {
+  for (const chip of ["210", "1,050", "2,100", "4,200"]) {
     await expect(
       page.getByRole("button", { name: chip, exact: true }),
     ).toBeVisible();
@@ -287,6 +296,14 @@ test.describe("on a phone", () => {
   test("the price pill leads to the price card", async ({ page }) => {
     await openConfigurator(page);
     const pill = page.getByTestId("price-pill");
+    // No price before a design, so no pill either.
+    await expect(pill).toHaveAttribute("data-visible", "false");
+    await upload(page, {
+      name: "diseno.pdf",
+      mimeType: "application/pdf",
+      buffer: makePdf(216, 144),
+    });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(pill).toHaveAttribute("data-visible", "true");
     const total = await visibleTotal(page).textContent();
     await expect(pill).toContainText(total ?? "");

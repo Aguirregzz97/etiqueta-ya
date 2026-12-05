@@ -3,6 +3,7 @@ import type { EditSource } from "@/components/configurator/use-edit-line";
 import { LaserDesigner } from "@/components/laser/laser-designer";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { findLaserFormat } from "@/lib/laser/formats";
+import { showInternalCosts } from "@/lib/internal-costs";
 import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default async function EtiquetasLaserPage({
         key={source ? JSON.stringify(source) : "new"}
         mxnPerUsd={fx.mxnPerUsd}
         laser={settings.laser}
+        costsFx={showInternalCosts() ? fx : null}
         initialFormatId={format?.id}
         source={source}
       />

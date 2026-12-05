@@ -1,57 +1,18 @@
-// Laser label prices from the owner's 2026 lists (USD per 1,000 labels,
-// before IVA): blank sheets and printed labels in black and white or color.
-// Utilidad and comisión come from the laser settings.
+// Printed laser label prices: one cost per sheet (the same for every format,
+// black and white or color) plus a fixed charge per job, so small orders pay
+// for their setup. All of it comes from the laser settings: sheet USD gets
+// utilidad and comisión on top, the job charge is MXN as typed; IVA on both.
 import { FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
-import { listPriceMxn, round2, saleUsd } from "@/lib/pricing/list-price";
-import type { ProfitRates } from "@/lib/settings/schema";
+import { round2, saleUsd } from "@/lib/pricing/list-price";
+import type { LaserSettings } from "@/lib/settings/schema";
 import { findLaserFormat, type LaserFormatId } from "./formats";
 
 export type LaserPrint = "bw" | "color";
-
-export const LASER_LIST_USD_PER_1000: Record<
-  LaserFormatId,
-  { blank: number; bw: number; color: number }
-> = {
-  "1": { blank: 124.07, bw: 351, color: 567 },
-  "2": { blank: 62.04, bw: 175.67, color: 283.63 },
-  "30": { blank: 4.14, bw: 11.71, color: 18.91 },
-  "50": { blank: 2.48, bw: 7.03, color: 11.35 },
-  "80": { blank: 1.55, bw: 4.39, color: 7.09 },
-};
-
-/** Blank sheets are sold in packs (the owner's minimum order). */
-export const BLANK_PACK_SHEETS = 250;
-
-// TODO(owner): the lists say "Pedido mínimo 1 millar" for printed labels;
-// capped at 100 sheets until the owner confirms what it means for carta and
-// media carta (1 and 2 per sheet).
-export const PRINTED_MIN_LABELS = 1000;
-export const PRINTED_MIN_SHEETS_CAP = 100;
 
 function format(id: LaserFormatId) {
   const found = findLaserFormat(id);
   if (!found) throw new Error(`Unknown laser format: ${id}`);
   return found;
-}
-
-/** List USD for one sheet. */
-export function sheetListUsd(
-  id: LaserFormatId,
-  kind: "blank" | LaserPrint,
-): number {
-  return (LASER_LIST_USD_PER_1000[id][kind] * format(id).perSheet) / 1000;
-}
-
-/** List USD for a pack of blank sheets (before commission, FX and IVA). */
-export function blankPackListUsd(id: LaserFormatId): number {
-  return sheetListUsd(id, "blank") * BLANK_PACK_SHEETS;
-}
-
-export function minPrintedSheets(id: LaserFormatId): number {
-  return Math.min(
-    Math.ceil(PRINTED_MIN_LABELS / format(id).perSheet),
-    PRINTED_MIN_SHEETS_CAP,
-  );
 }
 
 export interface LaserQuote {
@@ -61,29 +22,29 @@ export interface LaserQuote {
   sheets: number;
   labelsDelivered: number;
   minimumSheets: number;
+  /** The per-job charge, MXN before IVA. */
+  fixedMxn: number;
   subtotal: number;
   iva: number;
   total: number;
   unitPrice: number;
-  /** One printed sheet, MXN with IVA (for the print choice). */
-  sheetPriceMxn: number;
 }
 
 export function quoteLaserLabels(
   input: { formatId: LaserFormatId; print: LaserPrint; labels: number },
   mxnPerUsd: number,
-  laser: ProfitRates,
+  laser: LaserSettings,
 ): LaserQuote {
   const { perSheet } = format(input.formatId);
-  const minimumSheets = minPrintedSheets(input.formatId);
+  const minimumSheets = laser.minSheets;
   const sheets = Math.max(
     minimumSheets,
     Math.ceil(Math.max(0, input.labels) / perSheet),
   );
   const labelsDelivered = sheets * perSheet;
-  const sheetUsd = sheetListUsd(input.formatId, input.print);
+  const { sheetUsd, fixedMxn } = laser[input.print];
   const rate = mxnPerUsd * (1 + FX_BUFFER);
-  const subtotal = round2(saleUsd(sheetUsd, laser) * sheets * rate);
+  const subtotal = round2(saleUsd(sheetUsd, laser) * sheets * rate + fixedMxn);
   const iva = round2(subtotal * IVA_RATE);
   const total = round2(subtotal + iva);
   return {
@@ -93,11 +54,19 @@ export function quoteLaserLabels(
     sheets,
     labelsDelivered,
     minimumSheets,
+    fixedMxn,
     subtotal,
     iva,
     total,
     // Not rounded: small labels cost fractions of a centavo-level price.
     unitPrice: total / labelsDelivered,
-    sheetPriceMxn: listPriceMxn(sheetUsd, mxnPerUsd, laser),
   };
+}
+
+/** Quick sheet amounts for the designer: the minimum, then common sizes. */
+export function laserSheetPresets(minSheets: number): number[] {
+  return [minSheets, ...[25, 50, 100, 250].filter((n) => n > minSheets)].slice(
+    0,
+    4,
+  );
 }

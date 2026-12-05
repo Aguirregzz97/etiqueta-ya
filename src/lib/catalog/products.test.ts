@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { findLaserFormat } from "@/lib/laser/formats";
-import { blankPackListUsd } from "@/lib/laser/pricing";
 import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import { listPriceMxn } from "@/lib/pricing/list-price";
 import {
@@ -9,6 +8,7 @@ import {
   formatPrice,
   fromPrice,
   getProduct,
+  sellingUnitOf,
   variantPriceMxn,
   type Product,
 } from "./products";
@@ -43,7 +43,7 @@ describe("PRODUCTS", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("offers every laser format as a pack of 250 sheets", () => {
+  it("offers every laser format as a pack of sheets", () => {
     const sheets = getProduct("hojas-laser");
     expect(sheets.variants.map((v) => v.id)).toEqual([
       "1",
@@ -54,7 +54,9 @@ describe("PRODUCTS", () => {
     ]);
     for (const v of sheets.variants) {
       expect(findLaserFormat(v.laserFormatId ?? "")).toBeDefined();
-      expect(v.sellingUnit).toBe("Paquete de 250 hojas");
+      expect(sellingUnitOf(v, DEFAULT_SETTINGS.tienda)).toBe(
+        "Paquete de 100 hojas",
+      );
     }
     expect(findVariant(sheets, "30").specs[0]).toBe("30 etiquetas de 2⅝ × 1″");
   });
@@ -79,19 +81,27 @@ describe("PRODUCTS", () => {
     }
   });
 
-  it("sells blank laser sheets in packs of 250 at a USD list price", () => {
+  it("prices blank laser sheets per sheet from the Tienda settings", () => {
+    const tienda = DEFAULT_SETTINGS.tienda;
     const sheets = getProduct("hojas-laser");
-    for (const v of sheets.variants) {
-      expect(v.sellingUnit).toBe("Paquete de 250 hojas");
-      expect(v.priceMxn).toBeNull();
-      expect(v.priceUsd).toBeCloseTo(blankPackListUsd(v.laserFormatId!), 10);
-    }
+    const prices = sheets.variants.map((v) => variantPriceMxn(v, 20, tienda));
+    expect(new Set(prices).size).toBe(1);
+    expect(prices[0]).toBe(listPriceMxn(0.39 * 100, 20, tienda));
+    const bigger = { ...tienda, laserPackSheets: 250 };
+    expect(sellingUnitOf(sheets.variants[0], bigger)).toBe(
+      "Paquete de 250 hojas",
+    );
+    expect(variantPriceMxn(sheets.variants[0], 20, bigger)).toBe(
+      listPriceMxn(0.39 * 250, 20, tienda),
+    );
+    const roll = findVariant(getProduct("rollos-termicos"), "4x6");
+    expect(sellingUnitOf(roll, tienda)).toBe(roll.sellingUnit);
   });
 
   it("prices USD variants at the live rate, fixed MXN variants as is", () => {
     const pack = findVariant(getProduct("hojas-laser"), "1");
     expect(variantPriceMxn(pack, 20, DEFAULT_SETTINGS.tienda)).toBe(
-      listPriceMxn(pack.priceUsd!, 20, DEFAULT_SETTINGS.tienda),
+      listPriceMxn(0.39 * 100, 20, DEFAULT_SETTINGS.tienda),
     );
     const printer = findVariant(getProduct("impresoras"), "compacta");
     expect(variantPriceMxn(printer, 20, DEFAULT_SETTINGS.tienda)).toBeNull();
@@ -153,6 +163,6 @@ it("prices Tienda variants with the Tienda settings", () => {
     variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda),
   );
   expect(
-    variantPriceMxn(v, 20, { utilidad: 0.2, comision: 0.08 })!,
+    variantPriceMxn(v, 20, { ...DEFAULT_SETTINGS.tienda, utilidad: 0.2 })!,
   ).toBeGreaterThan(variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)!);
 });

@@ -1,12 +1,6 @@
 import { type DigitalSettings, type ProfitRates } from "@/lib/settings/schema";
 import { perimeterIn } from "./perimeter";
-import {
-  CUT,
-  FX_BUFFER,
-  IVA_RATE,
-  MIN_SHEETS,
-  SHEET_COST_USD,
-} from "./pricing-config";
+import { CUT, FX_BUFFER, IVA_RATE, SHEET_COST_USD } from "./pricing-config";
 import {
   digitalSheetSpec,
   layoutSheet,
@@ -20,6 +14,10 @@ export interface Quote {
   perSheet: number;
   sheets: number;
   labelsDelivered: number;
+  /** Fewest planillas a job prints (from the settings). */
+  minimumSheets: number;
+  /** The per-job charge, MXN before IVA. */
+  fixedMxn: number;
   sheetPriceUsd: number;
   subtotal: number;
   iva: number;
@@ -125,6 +123,8 @@ export function quoteOrder(
       perSheet: 0,
       sheets: 0,
       labelsDelivered: 0,
+      minimumSheets: digital.minSheets,
+      fixedMxn: digital.fixedMxn,
       sheetPriceUsd: 0,
       subtotal: 0,
       iva: 0,
@@ -133,7 +133,7 @@ export function quoteOrder(
     };
   }
   const needed = Math.ceil(config.labels / perSheet);
-  const sheets = Math.max(MIN_SHEETS, needed);
+  const sheets = Math.max(digital.minSheets, needed);
   const labelsDelivered = sheets * perSheet;
   const price = sheetPriceUsd(
     config.material,
@@ -143,8 +143,8 @@ export function quoteOrder(
     digital,
   );
   const rate = mxnPerUsd * (1 + FX_BUFFER);
-  // Round each printed line before summing so the lines add up to the total.
-  const subtotal = round2(price * sheets * rate);
+  // The per-job charge is MXN as typed: no utilidad, comisión or exchange.
+  const subtotal = round2(price * sheets * rate + digital.fixedMxn);
   const iva = round2(subtotal * IVA_RATE);
   const total = round2(subtotal + iva);
   return {
@@ -153,6 +153,8 @@ export function quoteOrder(
     perSheet,
     sheets,
     labelsDelivered,
+    minimumSheets: digital.minSheets,
+    fixedMxn: digital.fixedMxn,
     sheetPriceUsd: price,
     subtotal,
     iva,

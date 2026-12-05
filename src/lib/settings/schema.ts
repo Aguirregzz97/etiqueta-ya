@@ -1,5 +1,5 @@
-// What the owner can change from /admin/ajustes. Pure: the defaults are
-// today's constants, so prices only move once a version is saved.
+// What the owner can change from /admin/ajustes. Pure. The defaults apply
+// until a version is saved (and fill fields an older version lacks).
 import { z } from "zod";
 import {
   LABEL_GAP_IN,
@@ -28,7 +28,19 @@ export interface LaserLayout {
   gapYIn: number;
 }
 
+/** A per-job charge plus a per-sheet cost, for small orders. */
+export interface SheetPricing {
+  /** Charged once per job, MXN before IVA (no utilidad or comisión). */
+  fixedMxn: number;
+  /** Cost of one printed sheet, USD (utilidad and comisión go on top). */
+  sheetUsd: number;
+}
+
 export interface DigitalSettings extends ProfitRates {
+  /** Charged once per job, MXN before IVA (no utilidad or comisión). */
+  fixedMxn: number;
+  /** Fewest planillas a job prints. */
+  minSheets: number;
   /** Tabloid edge → printable area, left and right. */
   sheetMarginXIn: number;
   /** Tabloid edge → printable area, top and bottom. */
@@ -38,10 +50,19 @@ export interface DigitalSettings extends ProfitRates {
 }
 
 export interface LaserSettings extends ProfitRates {
+  /** Fewest sheets a job prints. */
+  minSheets: number;
+  bw: SheetPricing;
+  color: SheetPricing;
   formats: Record<LaserFormatId, LaserLayout>;
 }
 
-export type TiendaSettings = ProfitRates;
+export interface TiendaSettings extends ProfitRates {
+  /** Cost of one blank laser sheet, USD, the same for every format. */
+  laserSheetUsd: number;
+  /** Blank laser sheets per pack (what the cart sells). */
+  laserPackSheets: number;
+}
 
 export interface AvisosSettings {
   /** Who gets the new-order email; empty = ORDER_NOTIFY_EMAIL. */
@@ -61,6 +82,8 @@ export const DEFAULT_SETTINGS: Settings = {
   digital: {
     utilidad: 0.34,
     comision: 0.08,
+    fixedMxn: 150,
+    minSheets: 10,
     sheetMarginXIn: (SHEET_IN.width - PRINTABLE_IN.width) / 2,
     sheetMarginYIn: (SHEET_IN.height - PRINTABLE_IN.height) / 2,
     labelGapMm: Math.round(LABEL_GAP_IN * 25.4 * 1e6) / 1e6,
@@ -68,6 +91,9 @@ export const DEFAULT_SETTINGS: Settings = {
   laser: {
     utilidad: 0,
     comision: 0.08,
+    minSheets: 10,
+    bw: { fixedMxn: 150, sheetUsd: 0.39 },
+    color: { fixedMxn: 150, sheetUsd: 0.55 },
     formats: Object.fromEntries(
       LASER_FORMATS.map((f) => [
         f.id,
@@ -80,7 +106,12 @@ export const DEFAULT_SETTINGS: Settings = {
       ]),
     ) as Record<LaserFormatId, LaserLayout>,
   },
-  tienda: { utilidad: 0, comision: 0.08 },
+  tienda: {
+    utilidad: 0,
+    comision: 0.08,
+    laserSheetUsd: 0.39,
+    laserPackSheets: 100,
+  },
   avisos: { notifyEmails: [] },
 };
 
@@ -96,6 +127,22 @@ function ratesRule(r: ProfitRates, ctx: z.RefinementCtx) {
   }
 }
 
+const FIXED = "Debe estar entre $0 y $100,000.";
+const CENTS = "Usa como máximo 2 decimales.";
+const fixedMxn = z
+  .number(FIXED)
+  .min(0, FIXED)
+  .max(100_000, FIXED)
+  // Pesos and centavos: the price rows add up only in whole centavos.
+  .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, CENTS);
+const USD = "Debe ser mayor a 0 y hasta 1,000 USD.";
+const sheetUsd = z.number(USD).gt(0, USD).max(1000, USD);
+const count = (max: number) => {
+  const message = `Debe ser un número entero entre 1 y ${max.toLocaleString("es-MX")}.`;
+  return z.number(message).int(message).min(1, message).max(max, message);
+};
+const sheetPricing = z.object({ fixedMxn, sheetUsd });
+
 const HALF = "Debe ser menor a la mitad de la hoja.";
 const sheetMargin = (side: number) =>
   z
@@ -106,6 +153,8 @@ const digital = z
   .object({
     utilidad: pct,
     comision: pct,
+    fixedMxn,
+    minSheets: count(1000),
     sheetMarginXIn: sheetMargin(SHEET_IN.width),
     sheetMarginYIn: sheetMargin(SHEET_IN.height),
     labelGapMm: inches(25, "Debe estar entre 0 y 25 mm."),
@@ -124,6 +173,9 @@ const laser = z
   .object({
     utilidad: pct,
     comision: pct,
+    minSheets: count(1000),
+    bw: sheetPricing,
+    color: sheetPricing,
     formats: z.object(
       Object.fromEntries(LASER_FORMATS.map((f) => [f.id, layout])) as Record<
         LaserFormatId,
@@ -190,7 +242,14 @@ const avisos = z.object({
 export const settingsSchema = z.object({
   digital,
   laser,
-  tienda: z.object({ utilidad: pct, comision: pct }).superRefine(ratesRule),
+  tienda: z
+    .object({
+      utilidad: pct,
+      comision: pct,
+      laserSheetUsd: sheetUsd,
+      laserPackSheets: count(10_000),
+    })
+    .superRefine(ratesRule),
   avisos,
 });
 
@@ -236,12 +295,17 @@ function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
   return out as T;
 }
 
-/** A stored version over the defaults, or null when today's rules reject it. */
-export function readStoredSettings(raw: unknown): Settings | null {
+/**
+ * A stored version over the defaults (or over `base`: a restore fills fields
+ * an older version lacks with today's values), or null when today's rules
+ * reject it.
+ */
+export function readStoredSettings(
+  raw: unknown,
+  base: Settings = DEFAULT_SETTINGS,
+): Settings | null {
   if (!raw || typeof raw !== "object") return null;
-  const result = validateSettings(
-    merge(DEFAULT_SETTINGS, raw as DeepPartial<Settings>),
-  );
+  const result = validateSettings(merge(base, raw as DeepPartial<Settings>));
   return result.ok ? result.settings : null;
 }
 
