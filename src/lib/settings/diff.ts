@@ -46,6 +46,11 @@ const FIELDS: Field[] = [
     get: (s) => s.digital.labelGapMm,
     show: mm,
   },
+  {
+    label: "Digital · sangrado",
+    get: (s) => s.digital.bleedMm,
+    show: mm,
+  },
   { label: "Láser · utilidad", get: (s) => s.laser.utilidad, show: pct },
   { label: "Láser · comisión", get: (s) => s.laser.comision, show: pct },
   {

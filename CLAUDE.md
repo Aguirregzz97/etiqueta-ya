@@ -258,6 +258,31 @@ queue.
   sheet's and one label's dimensions on the preview. The cart kind is `laser-label`
   (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
   formato ya no está disponible".
+- **Print files** (`src/lib/print/`). Each digital-label line of a paid order
+  shows "Archivos de impresión" on `/admin/pedidos/[id]`: a planilla PDF and a
+  cut file for the shop's Shark SD contour cutter, from staff-only routes
+  `/api/admin/pedidos/[id]/lineas/[posicion]/planilla.pdf` and `…/corte.plt`
+  (404 for everyone else), plus "Imprime N planillas". They replace the
+  Illustrator "AIDCut" plugin and match its files: the PDF is 11 × 17″ in the
+  layout's orientation (same `layoutSheet` as the customer's preview) with
+  four Ø 5 mm registration marks 10 mm from the edges and a magenta feed
+  arrow; artwork is cover-fitted like the preview, PDF/AI designs embedded
+  as vector pages, PNG/JPG as images, others get "Colocar diseño
+  manualmente" placeholders; with no margin it bleeds `digital.bleedMm`
+  (Ajustes, default 1 mm, at most half the gap). The `.plt` is HPGL at 40
+  units/mm with the plugin's header, `CR;NAME…;SIZE…;COR…;SC1;MN4;MK1;MR1;TB25;16472,10376,400,400;CT1;`
+  followed by 1025 spaces (`writePlt` reproduces the shop's example files
+  byte for byte); the cutter's frame is the landscape sheet with its origin
+  at the top-right mark (`frame.ts`, portrait = turned 90° clockwise).
+  Checkout freezes the planilla settings each digital line was priced with
+  (`order_line.print_spec`: margins, gap, minimum sheets; `print-spec.ts`), so
+  the layout and "Imprime N planillas" match what was paid even after Ajustes
+  change; older lines use today's settings and say so. Bleed is always
+  today's (`digital.bleedMm`; saved settings from before it get at most half
+  their gap). PDF designs use their crop box and /Rotate, JPEGs their EXIF
+  turn, as the preview shows them; a design that can't be read answers 503
+  instead of a placeholder sheet. Test-domain addresses (`recipients.ts`)
+  skip Resend outside production.
 - **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the per-job charges and minimum sheets (digital, laser), the laser sheet costs (bw, color), the blank laser sheet cost and pack size (Tienda), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
 - **Blank laser sheets** (`/hojas-laser`) are sold in packs ("Paquete de 100
   hojas", `sellingUnitOf`) at the same price per sheet in every format: Tienda
@@ -478,6 +503,7 @@ src/components/cart/  # header cart button, CartProvider, cart view
 src/app/carrito/    # cart page
 src/lib/orders/     # checkout (startCheckout), order access rules, paid/canceled transitions
 src/lib/stripe/     # Stripe client and hosted Checkout helpers (server-only)
+src/lib/print/      # print/cut files for digital labels: cutter frame + marks, outlines, PLT writer, planilla PDF (pdf-lib)
 src/lib/shipping/   # delivery types, postal codes, shipping price (shippingQuote), the cart's delivery choice
 src/app/pedido/     # order status page (/pedido/[id])
 src/lib/orders/{stages,events,admin,admin-actions,customer-email,mail,on-paid}.ts  # order stages, events, admin queries/actions, customer emails

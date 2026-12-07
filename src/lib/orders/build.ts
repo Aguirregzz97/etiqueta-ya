@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { describeItem, priceItem } from "@/lib/cart/kinds";
 import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
 import type { CartItem, PriceContext } from "@/lib/cart/types";
+import { printSpecOf } from "@/lib/print/print-spec";
 import type { OrderLineDraft } from "./types";
 
 export type LineProblemReason =
@@ -58,6 +59,11 @@ export function buildOrderLines(
       quantity: item.quantity,
       unitCentavos: toCentavos(unitPrice),
       designFileId,
+      // The planilla this price used, for the print files.
+      printSpec:
+        item.kind === "digital-label"
+          ? printSpecOf(ctx.settings.digital)
+          : null,
     });
   }
   return { lines, problems };

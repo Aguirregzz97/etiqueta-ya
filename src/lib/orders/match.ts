@@ -9,6 +9,8 @@ export interface PaidLine {
   kind: string;
   config: unknown;
   quantity: number;
+  /** Digital labels: the planilla settings it was priced with. */
+  printSpec?: unknown;
 }
 
 interface CartLineLike {

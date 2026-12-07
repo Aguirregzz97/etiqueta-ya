@@ -248,3 +248,41 @@ describe("envio settings", () => {
     }
   });
 });
+
+describe("digital bleed", () => {
+  const at = (bleedMm: number, labelGapMm = 2) =>
+    validateSettings({
+      ...DEFAULT_SETTINGS,
+      digital: { ...DEFAULT_SETTINGS.digital, bleedMm, labelGapMm },
+    });
+  it("defaults to 1 mm", () => {
+    expect(DEFAULT_SETTINGS.digital.bleedMm).toBe(1);
+  });
+  it("allows up to half the gap between labels", () => {
+    expect(at(0).ok).toBe(true);
+    expect(at(1).ok).toBe(true);
+    const over = at(1.1);
+    expect(over.ok).toBe(false);
+    if (!over.ok) expect(over.errors["digital.bleedMm"]).toMatch(/mitad/);
+    expect(at(1.5, 3).ok).toBe(true);
+  });
+});
+
+describe("settings saved before the bleed", () => {
+  it("stay valid with a narrow gap: the bleed fits it", () => {
+    const { bleedMm: _drop, ...digital } = DEFAULT_SETTINGS.digital;
+    void _drop;
+    const read = readStoredSettings({
+      ...DEFAULT_SETTINGS,
+      digital: { ...digital, labelGapMm: 1.5 },
+    });
+    expect(read?.digital.bleedMm).toBe(0.75);
+  });
+  it("keep the 1 mm default with the usual 2 mm gap", () => {
+    const { bleedMm: _drop, ...digital } = DEFAULT_SETTINGS.digital;
+    void _drop;
+    expect(
+      readStoredSettings({ ...DEFAULT_SETTINGS, digital })?.digital.bleedMm,
+    ).toBe(1);
+  });
+});

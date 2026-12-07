@@ -234,6 +234,68 @@ test.describe("with the staging database", () => {
     await customer.close();
   });
 
+  test("staff download the print and cut files of a digital label line", async ({
+    browser,
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder({
+      line: {
+        kind: "digital-label",
+        title: "Etiquetas personalizadas",
+        config: {
+          material: "satin-gloss",
+          laminate: "none",
+          shape: "rounded",
+          widthIn: 3,
+          heightIn: 2,
+          marginIn: 0,
+          unit: "in",
+          labels: 500,
+          // No design_file row: the PDF gets "place by hand" placeholders.
+          design: {
+            designFileId: crypto.randomUUID(),
+            fileName: "logo.pdf",
+            format: "pdf",
+          },
+        },
+      },
+    });
+    created.orderIds.push(seeded.orderId);
+
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    const box = page.getByTestId("print-files-0");
+    await expect(box).toContainText("Archivos de impresión");
+    await expect(box).toContainText(/Imprime \d+ planillas/);
+    // A seeded line has no frozen planilla, like orders from before it.
+    await expect(box).toContainText("usa los ajustes actuales");
+
+    const base = `/api/admin/pedidos/${seeded.orderId}/lineas/0`;
+    const plt = await page.request.get(`${base}/corte.plt`);
+    expect(plt.status()).toBe(200);
+    const text = await plt.text();
+    expect(text).toMatch(
+      /^CR;NAMEEY-\d+-1 Etiquetas personalizadasCut\.plt;SIZE\d+Bytes;COR\d+;SC1;MN4;MK1;MR1;TB25;16472,10376,400,400;CT1; {1025}IN;PA;/,
+    );
+    expect(text.endsWith("PU16472,0;!PG;END;")).toBe(true);
+    expect(plt.headers()["content-disposition"]).toContain(".plt");
+
+    const pdf = await page.request.get(`${base}/planilla.pdf`);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
+    // Anyone else: not found.
+    const customer = await browser.newContext();
+    const res = await customer.request.get(
+      `http://localhost:3000${base}/corte.plt`,
+    );
+    expect(res.status()).toBe(404);
+    await customer.close();
+  });
+
   test("staff see the picture of a Tienda product in an order", async ({
     context,
     page,

@@ -12,6 +12,7 @@ import {
 import { user } from "./auth-schema";
 import { designFile } from "./design-file-schema";
 import type { ShippingAddress } from "@/lib/shipping/delivery";
+import type { PrintSpec } from "@/lib/print/print-spec";
 
 /** One checkout. Prices are frozen on its lines; Stripe only moves the money. */
 export const order = pgTable(
@@ -102,6 +103,8 @@ export const orderLine = pgTable(
     quantity: integer("quantity").notNull(),
     unitCentavos: integer("unit_centavos").notNull(),
     designFileId: text("design_file_id").references(() => designFile.id),
+    /** Digital labels: the planilla settings the line was priced with. */
+    printSpec: jsonb("print_spec").$type<PrintSpec>(),
   },
   (table) => [
     index("order_line_order_id_idx").on(table.orderId),

@@ -1,0 +1,1 @@
+ALTER TABLE "order_line" ADD COLUMN "print_spec" jsonb;

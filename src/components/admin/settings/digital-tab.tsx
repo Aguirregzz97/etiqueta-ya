@@ -135,6 +135,16 @@ export function DigitalTab({
               error={errors["digital.labelGapMm"]}
               disabled={disabled}
             />
+            <NumberField
+              label="Sangrado (archivo de impresión)"
+              unit="mm"
+              step={0.1}
+              value={d.bleedMm}
+              onChange={(v) => set({ bleedMm: v })}
+              error={errors["digital.bleedMm"]}
+              disabled={disabled}
+              hint="Cuánto se extiende el diseño más allá del corte. Máximo la mitad de la separación."
+            />
           </div>
           <figure className="bg-muted/40 mx-auto w-full max-w-52 space-y-2 rounded-xl p-3 md:max-w-none">
             <div className="h-64 md:h-72">

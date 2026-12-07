@@ -47,6 +47,8 @@ export interface DigitalSettings extends ProfitRates {
   sheetMarginYIn: number;
   /** Space between nested labels, millimetres. */
   labelGapMm: number;
+  /** Artwork past the cut line in the print file, millimetres (≤ half the gap). */
+  bleedMm: number;
 }
 
 export interface LaserSettings extends ProfitRates {
@@ -93,6 +95,7 @@ export const DEFAULT_SETTINGS: Settings = {
     sheetMarginXIn: (SHEET_IN.width - PRINTABLE_IN.width) / 2,
     sheetMarginYIn: (SHEET_IN.height - PRINTABLE_IN.height) / 2,
     labelGapMm: Math.round(LABEL_GAP_IN * 25.4 * 1e6) / 1e6,
+    bleedMm: 1,
   },
   laser: {
     utilidad: 0,
@@ -165,8 +168,19 @@ const digital = z
     sheetMarginXIn: sheetMargin(SHEET_IN.width),
     sheetMarginYIn: sheetMargin(SHEET_IN.height),
     labelGapMm: inches(25, "Debe estar entre 0 y 25 mm."),
+    bleedMm: inches(12.5, "Debe estar entre 0 y 12.5 mm."),
   })
-  .superRefine(ratesRule);
+  .superRefine((value, ctx) => {
+    ratesRule(value, ctx);
+    // Neighbours share the gap: more bleed would print over the next label.
+    if (value.bleedMm > value.labelGapMm / 2 + 1e-9) {
+      ctx.addIssue({
+        code: "custom",
+        message: "El sangrado no puede pasar de la mitad de la separación.",
+        path: ["bleedMm"],
+      });
+    }
+  });
 
 const LEN = "Debe estar entre 0 y 11 in.";
 const layout = z.object({
@@ -322,7 +336,17 @@ export function readStoredSettings(
   base: Settings = DEFAULT_SETTINGS,
 ): Settings | null {
   if (!raw || typeof raw !== "object") return null;
-  const result = validateSettings(merge(base, raw as DeepPartial<Settings>));
+  const merged = merge(base, raw as DeepPartial<Settings>);
+  // Versions saved before the bleed existed: never let the new default make
+  // them invalid (bleed ≤ half the gap), whatever gap they were saved with.
+  const stored = (raw as { digital?: { bleedMm?: unknown } }).digital;
+  if (stored?.bleedMm === undefined) {
+    merged.digital = {
+      ...merged.digital,
+      bleedMm: Math.min(merged.digital.bleedMm, merged.digital.labelGapMm / 2),
+    };
+  }
+  const result = validateSettings(merged);
   return result.ok ? result.settings : null;
 }
 

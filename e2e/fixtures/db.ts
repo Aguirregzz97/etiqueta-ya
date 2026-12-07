@@ -43,7 +43,8 @@ export async function signInAs(
 
 /**
  * A paid order with one line, a guest's unless `ownerUserId` is given; the
- * customer email is Resend's test inbox.
+ * customer email is e2e@example.com, a reserved test address that
+ * `sendEmail` never passes to Resend outside production.
  */
 export async function seedPaidOrder(
   opts: {
@@ -72,7 +73,7 @@ export async function seedPaidOrder(
   };
   const [row] = await db`
     insert into "order" (id, status, owner_user_id, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at, fulfillment, shipping_centavos, shipping_postal_code, shipping_address)
-    values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'delivered@resend.dev', 'Cliente E2E', '+528112345678', ${opts.shipping ? 76700 : 61700}, coalesce(${opts.paidAt ?? null}::timestamp, now()), now(),
+    values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'e2e@example.com', 'Cliente E2E', '+528112345678', ${opts.shipping ? 76700 : 61700}, coalesce(${opts.paidAt ?? null}::timestamp, now()), now(),
       ${opts.shipping ? "shipping" : "pickup"}, ${opts.shipping ? 15000 : 0}, ${opts.shipping?.postalCode ?? null},
       ${
         opts.shipping

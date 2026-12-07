@@ -81,6 +81,20 @@ describe("buildOrderLines", () => {
     expect(line.unitCentavos).toBeGreaterThan(0);
   });
 
+  it("freezes the planilla a digital line was priced with", () => {
+    const { lines } = buildOrderLines(
+      [label("l1", fileRef, 1)],
+      ctx,
+      new Set([designId]),
+    );
+    expect(lines[0].printSpec).toEqual({
+      sheetMarginXIn: ctx.settings.digital.sheetMarginXIn,
+      sheetMarginYIn: ctx.settings.digital.sheetMarginYIn,
+      labelGapMm: ctx.settings.digital.labelGapMm,
+      minSheets: ctx.settings.digital.minSheets,
+    });
+  });
+
   it("reports a legacy inline design", () => {
     const legacy = {
       pathname: "designs/logo-AbC.pdf",

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CartLineImage } from "@/components/cart/cart-line-image";
 import { OrderStatusPanel } from "@/components/admin/order-status-panel";
+import { PrintFiles } from "@/components/admin/print-files";
 import { ResendButton } from "@/components/admin/resend-button";
 import { staffStepDetails } from "@/components/admin/staff-step-details";
 import { OrderTimeline } from "@/components/orders/order-timeline";
@@ -240,6 +241,18 @@ export default async function AdminOrderPage({
                           Descargar diseño
                         </a>
                       ) : null}
+                      <PrintFiles
+                        orderId={order.id}
+                        position={line.position}
+                        kind={line.kind}
+                        config={configByCartLine.get(line.cartLineId)}
+                        printSpec={
+                          paidLines.find(
+                            (l) => l.cartLineId === line.cartLineId,
+                          )?.printSpec
+                        }
+                        digital={settings.digital}
+                      />
                     </div>
                   </li>
                 );

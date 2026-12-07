@@ -64,6 +64,13 @@
       "when": 1796675308607,
       "tag": "0008_broken_kate_bishop",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796687147162,
+      "tag": "0009_majestic_spectrum",
+      "breakpoints": true
     }
   ]
 }

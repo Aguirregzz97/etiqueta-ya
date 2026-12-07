@@ -2,6 +2,7 @@
 // Pure: no server-only imports.
 
 import type { Fulfillment, ShippingAddress } from "@/lib/shipping/delivery";
+import type { PrintSpec } from "@/lib/print/print-spec";
 import type { Stage } from "./stages";
 
 export const ORDER_STATUSES = [
@@ -29,6 +30,8 @@ export interface OrderLineDraft {
   /** Unit price in centavos, IVA included. */
   unitCentavos: number;
   designFileId: string | null;
+  /** Digital labels: the planilla settings it was priced with. */
+  printSpec?: PrintSpec | null;
 }
 
 export type OrderLineRecord = Omit<OrderLineDraft, "config">;

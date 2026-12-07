@@ -156,6 +156,7 @@ export async function getPaidLines(orderId: string): Promise<PaidLine[]> {
       kind: orderLine.kind,
       config: orderLine.config,
       quantity: orderLine.quantity,
+      printSpec: orderLine.printSpec,
     })
     .from(orderLine)
     .where(eq(orderLine.orderId, orderId));
