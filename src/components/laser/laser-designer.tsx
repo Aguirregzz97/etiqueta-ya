@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadIcon, Loader2Icon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -26,18 +26,17 @@ import { LASER_PRINT_TEXT } from "@/lib/cart/kinds/laser-label";
 import { MAX_LINES } from "@/lib/cart/types";
 import { formatPrice } from "@/lib/catalog/products";
 import { checkFile, type FileError } from "@/lib/design-file/check-file";
+import { releaseDownscaled } from "@/lib/design-file/downscale";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { uploadDesignFile } from "@/lib/design-files/upload";
 import {
   bestFormatId,
   designRatioOf,
-  fitSentence,
-  formatRatio,
-  matchesRatio,
+  fitDirection,
   type FitMode,
 } from "@/lib/laser/fit";
-import { FIT_MODES_TEXT } from "@/lib/laser/fit-text";
+import { FIT_MODES_TEXT, fitOptionNote } from "@/lib/laser/fit-text";
 import {
   formatSize,
   laserFormats,
@@ -77,7 +76,9 @@ const sizeText = (f: LaserFormat) =>
   formatSize(f.labelWidthIn, f.labelHeightIn);
 
 function revoke(asset: DesignAsset | null) {
-  if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
+  if (asset?.kind !== "image") return;
+  releaseDownscaled(asset.src);
+  URL.revokeObjectURL(asset.src);
 }
 
 function formatById(
@@ -135,7 +136,8 @@ export function LaserDesigner({
   // upload no longer switches it to the best match. A ref, so a pick made
   // while a file is still loading wins over that load.
   const formatPicked = useRef(Boolean(initialFormatId || sourceProp));
-  const [fit, setFit] = useState<FitMode>("contain");
+  // What the customer picked; only used while the fit question is shown.
+  const [fitChoice, setFit] = useState<FitMode>("contain");
   const [print, setPrint] = useState<LaserPrint>("bw");
   // null: the customer hasn't chosen a count, so it follows the minimum,
   // laser.minSheets × the format's labels per sheet (switching formats keeps
@@ -145,7 +147,9 @@ export function LaserDesigner({
   // the format changes (labels follow). Wins over `labels`.
   const [sheetPick, setSheetPick] = useState<number | null>(null);
   const [customQuantity, setCustomQuantity] = useState(false);
-  const [view, setView] = useState<"label" | "sheet">("label");
+  // The sheet is what they buy; "Una etiqueta" zooms into one label, for
+  // small formats where the sheet's labels are tiny.
+  const [view, setView] = useState<"sheet" | "label">("sheet");
   const [uploadLabel, setUploadLabel] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
   const [touched, setTouched] = useState<ReadonlySet<Step>>(() => new Set());
@@ -179,7 +183,6 @@ export function LaserDesigner({
     setLabels(s.config.labels);
     setSheetPick(null);
     setCustomQuantity(false);
-    setView("sheet");
     setLoaded(s);
   }, []);
   const edit = useLaserSource(source, restore);
@@ -198,6 +201,10 @@ export function LaserDesigner({
   const formats = useMemo(() => laserFormats(laser), [laser]);
   const format = formatById(formats, formatId);
   const ratio = asset ? designRatioOf(asset) : null;
+  // The fit question only shows when the shape differs; otherwise the whole
+  // design is used, so a hidden earlier choice never reaches the cart.
+  const fit: FitMode =
+    ratio !== null && fitDirection(ratio, format) ? fitChoice : "contain";
   const minimumLabels = laser.minSheets * format.perSheet;
   const requested =
     sheetPick !== null
@@ -243,8 +250,6 @@ export function LaserDesigner({
     setLoadingFile(false);
     setAsset(nextAsset);
     setFile(next);
-    // With a design, show the whole sheet: what they buy, and how it looks.
-    setView("sheet");
     setFeedback({ kind: "idle" });
     const nextRatio = designRatioOf(nextAsset);
     if (!formatPicked.current && nextRatio !== null) {
@@ -348,20 +353,20 @@ export function LaserDesigner({
         <div className="contents" inert={loadingEdit}>
           <div className="bg-muted/30 relative h-[45vh] min-h-72 overflow-hidden rounded-2xl border bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px] lg:h-auto lg:min-h-0 lg:flex-1 lg:rounded-none lg:border-0">
             <div className="absolute inset-x-6 top-16 bottom-14 lg:inset-x-12 lg:top-20 lg:bottom-16">
-              {view === "label" ? (
+              {view === "sheet" ? (
+                <FittedSheet
+                  asset={asset}
+                  format={format}
+                  fit={fit}
+                  className="size-full"
+                />
+              ) : (
                 <FittedLabel
                   asset={asset}
                   format={format}
                   fit={fit}
                   className="size-full"
                   labelClassName="shadow-md"
-                />
-              ) : (
-                <FittedSheet
-                  asset={asset}
-                  format={format}
-                  fit={fit}
-                  className="size-full"
                 />
               )}
             </div>
@@ -370,7 +375,12 @@ export function LaserDesigner({
               aria-label="Vista previa"
               className="bg-background/80 absolute top-3 left-3 flex gap-0.5 rounded-full border p-0.5 shadow-sm backdrop-blur"
             >
-              {(["label", "sheet"] as const).map((m) => (
+              {(
+                [
+                  ["sheet", "Hoja"],
+                  ["label", "Una etiqueta"],
+                ] as const
+              ).map(([m, text]) => (
                 <Button
                   key={m}
                   type="button"
@@ -380,7 +390,7 @@ export function LaserDesigner({
                   aria-pressed={view === m}
                   onClick={() => setView(m)}
                 >
-                  {m === "label" ? "Etiqueta" : "Hoja"}
+                  {text}
                 </Button>
               ))}
             </div>
@@ -388,9 +398,9 @@ export function LaserDesigner({
               className="bg-background/80 absolute bottom-3 left-3 rounded-full border px-3 py-1.5 text-xs tabular-nums shadow-sm backdrop-blur"
               data-testid="preview-caption"
             >
-              {view === "label"
-                ? `${sizeText(format)} · ${format.perSheet} por hoja`
-                : `Hoja carta · ${format.perSheet} ${format.perSheet === 1 ? "etiqueta" : "etiquetas"}`}
+              {view === "sheet"
+                ? `Hoja carta · ${format.perSheet} ${format.perSheet === 1 ? "etiqueta" : "etiquetas"}`
+                : `Una etiqueta · ${sizeText(format)}${format.perSheet > 1 ? " · ampliada" : ""}`}
             </p>
           </div>
           <LaserPrice
@@ -478,7 +488,7 @@ export function LaserDesigner({
 
           <StepCard
             step={2}
-            title="Elige tu etiqueta"
+            title="¿Cuántas por hoja?"
             status={stepStatus(2)}
             summary={`${sizeText(format)} · ${format.perSheet} por hoja`}
           >
@@ -493,7 +503,7 @@ export function LaserDesigner({
                 selectFormat(id);
               }}
             />
-            <FitNote
+            <FitChoice
               asset={asset}
               ratio={ratio}
               format={format}
@@ -503,6 +513,18 @@ export function LaserDesigner({
                 setFit(next);
               }}
             />
+            <p className="text-muted-foreground text-sm">
+              ¿Necesitas una plantilla?{" "}
+              <a
+                href={`/api/laser/plantilla/${format.id}`}
+                download
+                className="text-brand-ink font-medium underline-offset-4 hover:underline"
+                data-testid="template-link"
+              >
+                Descarga la de {sizeText(format)}
+              </a>{" "}
+              para diseñar a la medida.
+            </p>
           </StepCard>
 
           <StepCard
@@ -575,8 +597,8 @@ export function LaserDesigner({
 
 const noopSubscribe = () => () => {};
 
-/** What shape the design should have, and what happens when it doesn't. */
-function FitNote({
+/** Only when the design's shape differs from the label: how to place it. */
+function FitChoice({
   asset,
   ratio,
   format,
@@ -589,99 +611,62 @@ function FitNote({
   fit: FitMode;
   onFit: (fit: FitMode) => void;
 }) {
+  if (!asset) return null;
   const size = sizeText(format);
-  const matches =
-    ratio !== null &&
-    matchesRatio(ratio, format.labelWidthIn / format.labelHeightIn);
-  const template = `/api/laser/plantilla/${format.id}`;
+  if (ratio === null) {
+    return (
+      <p
+        className="text-sm font-medium text-amber-700 dark:text-amber-400"
+        data-testid="fit-note"
+      >
+        No podemos medir tu archivo; revisa que mida {size}.
+      </p>
+    );
+  }
+  const direction = fitDirection(ratio, format);
+  if (!direction) return null;
   return (
     <div
       className="bg-muted/40 space-y-3 rounded-xl border p-4 text-sm"
       data-testid="fit-note"
     >
-      <p className="text-pretty">
-        Lo ideal es un diseño de <strong>{size}</strong> (proporción{" "}
-        {formatRatio(format.labelWidthIn, format.labelHeightIn)}).
+      <p className="font-medium text-pretty">
+        Tu diseño no tiene la misma forma que la etiqueta de {size}.
       </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <a
-          href={template}
-          download
-          className="text-brand-ink inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline"
-        >
-          <DownloadIcon aria-hidden className="size-4" />
-          Descargar plantilla PDF
-        </a>
-        <a
-          href={`${template}?tipo=png`}
-          download
-          className="text-brand-ink font-medium underline-offset-4 hover:underline"
-        >
-          PNG
-        </a>
+      <p className="text-muted-foreground">Elige cómo acomodarlo:</p>
+      <div
+        role="radiogroup"
+        aria-label="Cómo acomodar tu diseño"
+        className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+      >
+        {(["contain", "cover"] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            role="radio"
+            aria-checked={fit === mode}
+            onClick={() => onFit(mode)}
+            className={cn(
+              "bg-card hover:border-foreground/30 focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg border px-3 py-2 text-left outline-none focus-visible:ring-3",
+              fit === mode &&
+                "border-brand ring-brand/20 hover:border-brand ring-2",
+            )}
+          >
+            <FittedLabel
+              asset={asset}
+              format={format}
+              fit={mode}
+              className="h-10 w-16 shrink-0"
+            />
+            <span className="min-w-0">
+              <span className="block font-medium">{FIT_MODES_TEXT[mode]}</span>
+              <span className="text-muted-foreground block text-xs">
+                {fitOptionNote(mode, direction)}
+              </span>
+            </span>
+          </button>
+        ))}
       </div>
-      <p className="text-muted-foreground text-pretty">
-        ¿Prefieres imprimirlas tú?{" "}
-        <Link
-          href={`/hojas-laser?formato=${format.id}`}
-          className="text-brand-ink font-medium underline-offset-4 hover:underline"
-          data-testid="blank-sheets-link"
-        >
-          Compra las hojas en blanco de este formato
-        </Link>
-      </p>
-      {asset ? (
-        ratio !== null ? (
-          <div className="space-y-3 border-t pt-3">
-            <p
-              className={cn(
-                "font-medium text-pretty",
-                matches
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-amber-700 dark:text-amber-400",
-              )}
-              data-testid="fit-sentence"
-            >
-              {fitSentence(ratio, format, fit)}
-            </p>
-            {!matches ? (
-              <div
-                role="radiogroup"
-                aria-label="Cómo acomodar tu diseño"
-                className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-              >
-                {(["contain", "cover"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={fit === mode}
-                    onClick={() => onFit(mode)}
-                    className={cn(
-                      "bg-card hover:border-foreground/30 focus-visible:ring-ring/50 rounded-lg border px-3 py-2 text-left outline-none focus-visible:ring-3",
-                      fit === mode &&
-                        "border-brand ring-brand/20 hover:border-brand ring-2",
-                    )}
-                  >
-                    <span className="block font-medium">
-                      {FIT_MODES_TEXT[mode]}
-                    </span>
-                    <span className="text-muted-foreground block text-xs">
-                      {mode === "contain"
-                        ? "Se ve todo tu diseño; sobra papel en blanco."
-                        : "Cubre toda la etiqueta; se pierde la orilla."}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <p className="border-t pt-3 font-medium text-amber-700 dark:text-amber-400">
-            No podemos medir tu archivo; revisa que mida {size}.
-          </p>
-        )
-      ) : null}
     </div>
   );
 }

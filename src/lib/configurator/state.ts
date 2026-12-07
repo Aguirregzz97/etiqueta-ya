@@ -17,6 +17,8 @@ export interface ConfiguratorState {
   fileError: FileError | null;
   loadingFile: boolean;
   showGuides: boolean;
+  /** The size fitted to the artwork, for "Usar el tamaño de mi diseño". */
+  designSizeIn: { widthIn: number; heightIn: number } | null;
 }
 
 export type ConfiguratorAction =
@@ -33,7 +35,8 @@ export type ConfiguratorAction =
   | { type: "fileLoading" }
   | { type: "fileRejected"; error: FileError }
   | { type: "assetLoaded"; asset: DesignAsset }
-  | { type: "restore"; config: LabelConfig; asset: DesignAsset };
+  | { type: "restore"; config: LabelConfig; asset: DesignAsset }
+  | { type: "resetToDesignSize" };
 
 export const initialState: ConfiguratorState = {
   config: DEFAULT_CONFIG,
@@ -41,6 +44,7 @@ export const initialState: ConfiguratorState = {
   fileError: null,
   loadingFile: false,
   showGuides: true,
+  designSizeIn: null,
 };
 
 function withSize(
@@ -63,6 +67,35 @@ function withSize(
     ...final,
     marginIn: fitMargin(config.marginIn, final.widthIn, final.heightIn),
   };
+}
+
+/**
+ * The size that fits the artwork: its own size (PDF) or its proportion at
+ * `widthIn`, within the limits.
+ */
+export function designSizeFor(
+  asset: DesignAsset,
+  widthIn: number,
+): { widthIn: number; heightIn: number } | null {
+  if (asset.kind !== "image") return null;
+  const wanted = asset.physicalSizeIn
+    ? {
+        widthIn: asset.physicalSizeIn.width,
+        heightIn: asset.physicalSizeIn.height,
+      }
+    : { widthIn, heightIn: (widthIn * asset.heightPx) / asset.widthPx };
+  // One scale factor keeps the art's proportions inside the limits.
+  return fitAspectIn(wanted.widthIn, wanted.heightIn);
+}
+
+/** The label size "Usar el tamaño de mi diseño" would set; null without a design. */
+export function designSizeTarget(
+  state: ConfiguratorState,
+): { widthIn: number; heightIn: number } | null {
+  const d = state.designSizeIn;
+  if (!d) return null;
+  const c = withSize(state.config, d.widthIn, d.heightIn, "width");
+  return { widthIn: c.widthIn, heightIn: c.heightIn };
 }
 
 export function configuratorReducer(
@@ -127,30 +160,33 @@ export function configuratorReducer(
         ...state,
         config: action.config,
         asset: action.asset,
+        designSizeIn:
+          action.asset.kind === "image" && action.asset.sizeUnknown
+            ? null
+            : designSizeFor(action.asset, action.config.widthIn),
         fileError: null,
         loadingFile: false,
       };
+    case "resetToDesignSize": {
+      const d = state.designSizeIn;
+      if (!d) return state;
+      return {
+        ...state,
+        config: withSize(config, d.widthIn, d.heightIn, "width"),
+      };
+    }
     case "assetLoaded": {
       const { asset } = action;
-      let next = config;
-      if (asset.kind === "image") {
-        const wanted = asset.physicalSizeIn
-          ? {
-              widthIn: asset.physicalSizeIn.width,
-              heightIn: asset.physicalSizeIn.height,
-            }
-          : {
-              widthIn: config.widthIn,
-              heightIn: (config.widthIn * asset.heightPx) / asset.widthPx,
-            };
-        // One scale factor keeps the art's proportions inside the limits.
-        const fit = fitAspectIn(wanted.widthIn, wanted.heightIn);
-        next = withSize(config, fit.widthIn, fit.heightIn, "width");
-      }
+      const fit = designSizeFor(asset, config.widthIn);
+      const next = fit
+        ? withSize(config, fit.widthIn, fit.heightIn, "width")
+        : config;
       return {
         ...state,
         asset,
         config: next,
+        // A file with no size of its own (some SVGs) has no size to go back to.
+        designSizeIn: asset.kind === "image" && asset.sizeUnknown ? null : fit,
         fileError: null,
         loadingFile: false,
       };

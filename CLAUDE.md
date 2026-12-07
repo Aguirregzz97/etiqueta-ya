@@ -198,6 +198,10 @@ queue.
   `/api/design-files/<id>/thumbnail`. Lines added before `design_file` existed
   carry the old inline `{ pathname, thumbnail }` design: they still render but
   have no "Editar". Only lines with a `designFileId` are editable.
+- **Digital size reset.** The configurator remembers the size it fitted to
+  the uploaded artwork (`designSizeIn`, `designSizeFor` in
+  `src/lib/configurator/state.ts`, also set when a cart line is restored);
+  once the size differs, "Usar el tamaño de mi diseño (…)" puts it back.
 - **Editing from the cart.** "Editar" links to
   `/etiquetas-digitales?editar=<lineId>`. The configurator then shows "Editando
   un producto de tu carrito" and the button "Actualizar carrito", which replaces
@@ -237,11 +241,16 @@ queue.
   in centavos; the cart sums them (`cartTotals().breakdown`).
   Blank-sheet lines store `packSheets` (required on new lines); a line from another
   pack size (or older 250-sheet lines) shows as unavailable.
-  The designer takes a design file, recommends the format
-  that fits its aspect ratio (3% tolerance; rules in `src/lib/laser/fit.ts`,
-  copy in `fit-text.ts`) and offers "Completo, con bordes" or "Llenar y
-  recortar". Blank templates download from `/api/laser/plantilla/<id>` (PDF,
-  or PNG with `?tipo=png`). The cart kind is `laser-label`
+  The designer never shows ratios. Its "¿Cuántas por hoja?" cards are the
+  sheet with the customer's design in every label (`SheetArt`: one SVG, the
+  design a single `<symbol>` placed with `<use>`), badged "✓ Cabe perfecto"
+  (same shape, 3% tolerance), "La más parecida", "Quedan bordes" or "Se
+  recorta" (rules in `src/lib/laser/fit.ts`, copy in `fit-text.ts`); only
+  when the shape differs does it ask "Que se vea completo" or "Que llene la
+  etiqueta". The preview shows the sheet, or one label enlarged ("Una etiqueta"). A template link for the selected format (PDF from
+  `/api/laser/plantilla/<id>`, which also serves `?tipo=png`) sits under the
+  cards; a hidden fit choice counts as "contain". Sheets draw a copy of the
+  design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`). The cart kind is `laser-label`
   (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
   formato ya no está disponible".
 - **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the per-job charges and minimum sheets (digital, laser), the laser sheet costs (bw, color), the blank laser sheet cost and pack size (Tienda), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).

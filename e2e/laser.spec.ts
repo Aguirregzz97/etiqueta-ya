@@ -18,32 +18,30 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
   });
   await expect(page.getByTestId("file-card")).toContainText("logo-3x2.pdf");
   await expect(page.getByTestId("laser-format-50")).toContainText(
-    "✓ Encaja mejor",
+    "✓ Cabe perfecto",
   );
   await expect(page.getByTestId("laser-format-50")).toHaveAttribute(
     "aria-checked",
     "true",
   );
-  await expect(page.getByTestId("fit-note")).toContainText(
-    "✓ Tu diseño tiene la proporción correcta.",
-  );
-  // A new design shows the whole sheet in the chosen format.
-  await expect(page.getByRole("button", { name: "Hoja" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  // The shape matches: no fit question.
+  await expect(page.getByTestId("fit-note")).toHaveCount(0);
+  // A crop picked on another format doesn't follow back to one that fits:
+  // the question goes away and so does the crop.
+  await page.getByTestId("laser-format-30").click();
+  await page
+    .getByTestId("fit-note")
+    .getByRole("radio", { name: /Que llene la etiqueta/ })
+    .click();
+  await expect(page.getByTestId("laser-format-80")).toContainText("Se recorta");
+  await page.getByTestId("laser-format-50").click();
+  await expect(page.getByTestId("fit-note")).toHaveCount(0);
+  await expect(page.getByTestId("laser-format-80")).toContainText(
+    "Quedan bordes",
   );
   await expect(page.getByTestId("preview-caption")).toHaveText(
     "Hoja carta · 50 etiquetas",
   );
-  await expect(page.getByTestId("design-ratio")).toContainText(
-    "Tu diseño3 : 2",
-  );
-  await expect(
-    page.getByTestId("laser-format-50").getByTestId("ideal-ratio"),
-  ).toHaveAttribute("data-match", "true");
-  await expect(
-    page.getByTestId("laser-format-30").getByTestId("ideal-ratio"),
-  ).not.toHaveAttribute("data-match");
   await page.getByRole("radio", { name: /A color/ }).click();
   await page.getByTestId("laser-sheets-custom").click();
   await page.getByLabel("Cantidad de etiquetas").fill("2010");
@@ -74,7 +72,7 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
   );
 });
 
-test("a square design on a wide label explains borders and cropping", async ({
+test("a square design on a wide label offers whole or filled", async ({
   page,
 }) => {
   await page.goto("/etiquetas-laser?formato=30");
@@ -84,15 +82,66 @@ test("a square design on a wide label explains borders and cropping", async ({
     mimeType: "application/pdf",
     buffer: makePdf(288, 288),
   });
-  await expect(page.getByTestId("design-ratio")).toContainText(
-    "Formato cuadrado",
-  );
   await page.getByTestId("laser-format-30").click();
-  await expect(page.getByTestId("fit-note")).toContainText(
-    "Tu archivo es cuadrado: quedarán bordes a los lados.",
+  const note = page.getByTestId("fit-note");
+  await expect(note).toContainText(
+    "Tu diseño no tiene la misma forma que la etiqueta de 2⅝ × 1",
   );
-  await page.getByRole("radio", { name: "Llenar y recortar" }).click();
-  await expect(page.getByTestId("fit-note")).toContainText(
-    "Tu archivo es cuadrado: se recortará arriba y abajo.",
-  );
+  await expect(
+    note.getByRole("radio", { name: /Que se vea completo/ }),
+  ).toContainText("Queda espacio en blanco a los lados.");
+  await note.getByRole("radio", { name: /Que llene la etiqueta/ }).click();
+  await expect(page.getByTestId("laser-format-80")).toContainText("Se recorta");
+});
+
+test("a file without a preview still shows on the sheet", async ({ page }) => {
+  await page.goto("/etiquetas-laser");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("file-input").setInputFiles({
+    name: "logo.cdr",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("not really a cdr"),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("logo.cdr");
+  await expect(
+    page.getByTestId("laser-sheet").getByTestId("sheet-file-badge"),
+  ).toContainText("CDR · sin vista previa");
+});
+
+test("the designer speaks in sheets and shapes, not ratios", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser");
+  await page.waitForLoadState("networkidle");
+  // The template is the selected format's, before and after uploading.
+  await expect(page.getByTestId("template-link")).toContainText("1½ × 1″");
+  await page.getByTestId("file-input").setInputFiles({
+    name: "wide.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(400, 100),
+  });
+  await expect(page.getByTestId("file-card")).toBeVisible();
+  await expect(page.getByTestId("template-link")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\d(\.\d+)? : \d/);
+  // Every card draws the design in each of its labels.
+  for (const n of [1, 2, 30, 50, 80]) {
+    const sheet = page.getByTestId(`laser-format-${n}`).locator("svg");
+    await expect(sheet.locator("use")).toHaveCount(n);
+  }
+  await page.getByTestId("laser-format-30").click();
+  const note = page.getByTestId("fit-note");
+  await expect(note).toContainText("no tiene la misma forma");
+  await expect(
+    note.getByRole("radio", { name: /Que se vea completo/ }),
+  ).toBeVisible();
+  await expect(
+    note.getByRole("radio", { name: /Que llene la etiqueta/ }),
+  ).toBeVisible();
+  // The preview starts on the sheet and can zoom into one label.
+  const caption = page.getByTestId("preview-caption");
+  await expect(caption).toHaveText("Hoja carta · 30 etiquetas");
+  await page.getByRole("button", { name: "Una etiqueta" }).click();
+  await expect(caption).toHaveText("Una etiqueta · 2⅝ × 1″ · ampliada");
+  await page.getByRole("button", { name: "Hoja", exact: true }).click();
+  await expect(caption).toHaveText("Hoja carta · 30 etiquetas");
 });

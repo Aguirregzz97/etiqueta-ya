@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,10 +62,12 @@ function SizeInput({ id, label, valueIn, unit, onCommit }: SizeInputProps) {
 
 interface SizePickerProps {
   config: LabelConfig;
+  /** The size that fits the uploaded design; null without one. */
+  designSize: { widthIn: number; heightIn: number } | null;
   dispatch: React.Dispatch<ConfiguratorAction>;
 }
 
-export function SizePicker({ config, dispatch }: SizePickerProps) {
+export function SizePicker({ config, designSize, dispatch }: SizePickerProps) {
   const [hint, setHint] = useState<string | null>(null);
   const isCircle = config.shape === "circle";
 
@@ -122,6 +125,28 @@ export function SizePicker({ config, dispatch }: SizePickerProps) {
           />
         )}
       </div>
+      {designSize &&
+      (Math.abs(designSize.widthIn - config.widthIn) > 0.001 ||
+        Math.abs(designSize.heightIn - config.heightIn) > 0.001) ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full"
+          data-testid="reset-design-size"
+          onClick={() => {
+            setHint(null);
+            dispatch({ type: "resetToDesignSize" });
+          }}
+        >
+          <RotateCcwIcon data-icon="inline-start" />
+          Usar el tamaño de mi diseño (
+          {isCircle
+            ? formatLength(designSize.widthIn, config.unit)
+            : `${formatLength(designSize.widthIn, config.unit)} × ${formatLength(designSize.heightIn, config.unit)}`}
+          )
+        </Button>
+      ) : null}
       {hint ? (
         <p className="text-xs text-amber-600 dark:text-amber-400">{hint}</p>
       ) : null}

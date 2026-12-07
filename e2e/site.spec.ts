@@ -78,16 +78,16 @@ test("the laser page opens the designer", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("the laser designer links to blank sheets of the chosen format", async ({
+test("the laser designer offers the selected format's template", async ({
   page,
 }) => {
   await page.goto("/etiquetas-laser?formato=30");
   await page.waitForLoadState("networkidle");
-  const link = page.getByTestId("blank-sheets-link");
-  await expect(link).toHaveAttribute("href", "/hojas-laser?formato=30");
-  await link.click();
-  await expect(page).toHaveURL(/\/hojas-laser\?formato=30$/);
-  await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(30);
+  await expect(page.getByTestId("template-link")).toHaveAttribute(
+    "href",
+    "/api/laser/plantilla/30",
+  );
+  await expect(page.getByTestId("blank-sheets-link")).toHaveCount(0);
 });
 
 test("laser sheets: choosing a format updates the drawing and URL", async ({

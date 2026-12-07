@@ -1,6 +1,14 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
+import { downscaledUrl, previewLevel } from "@/lib/design-file/downscale";
 import type { DesignAsset } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
 import { LETTER_IN, labelRects, type LaserFormat } from "@/lib/laser/formats";
@@ -92,7 +100,71 @@ export function FittedLabel({
   );
 }
 
-/** The whole letter sheet with the design in every position. */
+/**
+ * `src`, or a copy shrunk for drawing at `neededPx` (the image's longest side
+ * on screen, in device pixels): the original until the copy is ready.
+ */
+function useSharpSrc(src: string | null, neededPx: number): string | null {
+  const level = src ? previewLevel(neededPx) : null;
+  const [made, setMade] = useState<{ key: string; url: string | null }>();
+  const key = `${src}@${level}`;
+  useEffect(() => {
+    if (!src || level === null) return;
+    let live = true;
+    void downscaledUrl(src, level).then((url) => {
+      if (live) setMade({ key, url });
+    });
+    return () => {
+      live = false;
+    };
+  }, [src, level, key]);
+  return made?.key === key && made.url ? made.url : src;
+}
+
+function subscribeDpr(onChange: () => void) {
+  // Zoom or another screen changes the ratio; re-subscribe at each value.
+  let query: MediaQueryList | null = null;
+  const listen = () => {
+    query?.removeEventListener("change", listen);
+    query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    query.addEventListener("change", listen);
+    onChange();
+  };
+  query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  query.addEventListener("change", listen);
+  return () => query?.removeEventListener("change", listen);
+}
+
+/** Device pixels per CSS pixel, kept current across zoom and screens. */
+function useDevicePixelRatio(): number {
+  return useSyncExternalStore(
+    subscribeDpr,
+    () => window.devicePixelRatio || 1,
+    () => 1,
+  );
+}
+
+/** The element's width in CSS pixels (0 until measured). */
+function useWidth<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry.contentRect.width),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/**
+ * The whole letter sheet with the design in every position, as one SVG: the
+ * design is a single <symbol> placed with <use>, so it is decoded once
+ * whether the sheet holds 1 label or 80.
+ */
 export function SheetArt({
   asset,
   format,
@@ -109,10 +181,31 @@ export function SheetArt({
   /** null for decorative copies (the format cards). */
   testId?: string | null;
 }) {
+  // SVG ids end up in url(#…); keep them to safe characters.
+  const id = `sheet${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const w = format.labelWidthIn;
+  const h = format.labelHeightIn;
+  const r = format.cornerRadiusIn;
+  const image = asset?.kind === "image" ? asset : null;
+  const unpreviewable = asset?.kind === "placeholder" ? asset.format : null;
+  // How big the image is drawn in one label, in device pixels, so the sheet
+  // gets a copy shrunk to about that size (sharp text, no moiré).
+  const [ref, sheetPx] = useWidth<SVGSVGElement>();
+  const pxPerIn = (sheetPx / LETTER_IN.width) * useDevicePixelRatio();
+  let neededPx = 0;
+  if (image && image.widthPx > 0 && image.heightPx > 0) {
+    const sx = (w * pxPerIn) / image.widthPx;
+    const sy = (h * pxPerIn) / image.heightPx;
+    const scale = fit === "cover" ? Math.max(sx, sy) : Math.min(sx, sy);
+    neededPx = Math.max(image.widthPx, image.heightPx) * scale;
+  }
+  const art = useSharpSrc(image?.src ?? null, neededPx);
   return (
-    <div
+    <svg
+      ref={ref}
+      viewBox={`0 0 ${LETTER_IN.width} ${LETTER_IN.height}`}
       className={cn(
-        "bg-paper border-paper-foreground/15 relative mx-auto w-full max-w-sm border shadow-sm",
+        "bg-paper border-paper-foreground/15 text-paper-foreground mx-auto block w-full max-w-sm border shadow-sm",
         className,
       )}
       style={{
@@ -120,24 +213,77 @@ export function SheetArt({
         ...style,
       }}
       data-testid={testId ?? undefined}
+      data-labels={format.perSheet}
+      // Labels pushed past the edge (admin layout preview) stay visible.
+      overflow="visible"
+      aria-hidden
     >
-      {labelRects(format).map((r, i) => (
-        <LabelArt
-          key={i}
-          asset={asset}
-          format={format}
-          fit={fit}
-          showPlaceholderText={format.perSheet <= 2}
-          className="absolute shadow-none"
-          style={{
-            left: `${(r.x / LETTER_IN.width) * 100}%`,
-            top: `${(r.y / LETTER_IN.height) * 100}%`,
-            width: `${(r.w / LETTER_IN.width) * 100}%`,
-            borderRadius: format.cornerRadiusIn > 0 ? 2 : 0,
-          }}
-        />
+      <defs>
+        <clipPath id={`${id}-clip`}>
+          <rect width={w} height={h} rx={r} />
+        </clipPath>
+        {art ? (
+          <symbol id={`${id}-art`} viewBox={`0 0 ${w} ${h}`}>
+            <g clipPath={`url(#${id}-clip)`}>
+              <image
+                href={art}
+                width={w}
+                height={h}
+                preserveAspectRatio={
+                  fit === "cover" ? "xMidYMid slice" : "xMidYMid meet"
+                }
+              />
+            </g>
+          </symbol>
+        ) : null}
+      </defs>
+      {labelRects(format).map((p, i) => (
+        <g key={i} transform={`translate(${p.x} ${p.y})`}>
+          <rect
+            width={w}
+            height={h}
+            rx={r}
+            className={
+              art
+                ? "fill-paper"
+                : unpreviewable
+                  ? "fill-brand/20"
+                  : "fill-brand/10"
+            }
+            stroke="currentColor"
+            strokeOpacity={0.15}
+            strokeWidth={0.012}
+          />
+          {art ? <use href={`#${id}-art`} width={w} height={h} /> : null}
+        </g>
       ))}
-    </div>
+      {unpreviewable ? (
+        // A file we can't draw (CDR, some AI): say it arrived.
+        <g data-testid="sheet-file-badge">
+          <rect
+            x={LETTER_IN.width / 2 - 2.4}
+            y={LETTER_IN.height / 2 - 0.55}
+            width={4.8}
+            height={1.1}
+            rx={0.2}
+            className="fill-paper"
+            stroke="currentColor"
+            strokeOpacity={0.2}
+            strokeWidth={0.02}
+          />
+          <text
+            x={LETTER_IN.width / 2}
+            y={LETTER_IN.height / 2 + 0.14}
+            textAnchor="middle"
+            fontSize={0.42}
+            fontWeight={600}
+            className="fill-current"
+          >
+            {`${unpreviewable.toUpperCase()} · sin vista previa`}
+          </text>
+        </g>
+      ) : null}
+    </svg>
   );
 }
 

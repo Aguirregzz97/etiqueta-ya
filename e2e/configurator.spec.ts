@@ -384,3 +384,25 @@ test("a stale edit link can be left for a new design", async ({ page }) => {
       .filter({ visible: true }),
   ).toBeVisible();
 });
+
+test("the size goes back to the design's own size", async ({ page }) => {
+  await openConfigurator(page);
+  await upload(page, {
+    name: "logo-3x2.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  // The default width is also 3 in: wait for the design itself.
+  await expect(page.getByTestId("file-card")).toContainText("logo-3x2.pdf");
+  const width = page.getByLabel(/^Ancho/);
+  await expect(width).toHaveValue("3");
+  const reset = page.getByTestId("reset-design-size");
+  await expect(reset).toHaveCount(0);
+  await width.fill("5");
+  await width.press("Enter");
+  await expect(reset).toHaveText("Usar el tamaño de mi diseño (3 in × 2 in)");
+  await reset.click();
+  await expect(width).toHaveValue("3");
+  await expect(page.getByLabel(/^Alto/)).toHaveValue("2");
+  await expect(reset).toHaveCount(0);
+});

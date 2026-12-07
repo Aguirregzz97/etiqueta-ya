@@ -5,52 +5,12 @@ import {
   bestFormatId,
   designRatioOf,
   fitBadge,
-  fitSentence,
-  formatRatio,
-  designRatioText,
-  designShape,
+  fitDirection,
   matchesRatio,
 } from "./fit";
+import { fitOptionNote } from "./fit-text";
 
 const f = (id: string) => findLaserFormat(id)!;
-
-describe("formatRatio", () => {
-  it("uses small whole numbers when they are exact", () => {
-    expect(formatRatio(2, 2)).toBe("1 : 1");
-    expect(formatRatio(1.5, 1)).toBe("3 : 2");
-  });
-  it("falls back to a decimal against 1", () => {
-    expect(formatRatio(2.625, 1)).toBe("2.63 : 1");
-    expect(formatRatio(1.75, 0.5)).toBe("7 : 2");
-    expect(formatRatio(8.5, 11)).toBe("0.77 : 1");
-  });
-});
-
-describe("designShape", () => {
-  it("names the design's orientation", () => {
-    expect(designShape(1)).toBe("square");
-    expect(designShape(1.02)).toBe("square");
-    expect(designShape(1.5)).toBe("wide");
-    expect(designShape(2 / 3)).toBe("tall");
-  });
-});
-
-describe("designRatioText", () => {
-  it("reads exactly like the format it matches", () => {
-    expect(designRatioText(2000 / 571)).toBe("7 : 2");
-    expect(designRatioText(2625 / 1001)).toBe("2.63 : 1");
-    expect(designRatioText(1000 / 667)).toBe("3 : 2");
-  });
-  it("rounds to simple ratios, tall ones included", () => {
-    expect(designRatioText(1000 / 1497)).toBe("2 : 3");
-    expect(designRatioText(1)).toBe("1 : 1");
-    expect(designRatioText(1920 / 1080)).toBe("1.78 : 1");
-  });
-  it("falls back to decimals, never below 1 on the left", () => {
-    expect(designRatioText(1 / 2.37)).toBe("1 : 2.37");
-    expect(designRatioText(4.37)).toBe("4.37 : 1");
-  });
-});
 
 describe("matching", () => {
   it("allows 3% of difference", () => {
@@ -63,40 +23,6 @@ describe("matching", () => {
     expect(bestFormatId(2.6)).toBe("30");
     expect(bestFormatId(4)).toBe("80");
     expect(bestFormatId(0.7)).toBe("1");
-  });
-});
-
-describe("badges", () => {
-  it("marks the best match, then what happens on the others", () => {
-    expect(fitBadge(1.5, f("50"), "contain", "50")).toBe("best");
-    expect(fitBadge(1.5, f("30"), "contain", "50")).toBe("bordes");
-    expect(fitBadge(1.5, f("30"), "cover", "50")).toBe("recorte");
-    expect(FIT_BADGE_TEXT.best).toBe("✓ Encaja mejor");
-  });
-});
-
-describe("fitSentence", () => {
-  it("says when the proportion is right", () => {
-    expect(fitSentence(1.5, f("50"), "contain")).toBe(
-      "✓ Tu diseño tiene la proporción correcta.",
-    );
-  });
-  it("explains borders and cropping in plain words", () => {
-    expect(fitSentence(1, f("30"), "contain")).toBe(
-      "Tu archivo es cuadrado: quedarán bordes a los lados.",
-    );
-    expect(fitSentence(1, f("30"), "cover")).toBe(
-      "Tu archivo es cuadrado: se recortará arriba y abajo.",
-    );
-    expect(fitSentence(4, f("50"), "contain")).toBe(
-      "Tu diseño es más ancho que la etiqueta: quedarán bordes arriba y abajo.",
-    );
-    expect(fitSentence(4, f("50"), "cover")).toBe(
-      "Tu diseño es más ancho que la etiqueta: se recortarán los lados.",
-    );
-    expect(fitSentence(0.5, f("50"), "contain")).toBe(
-      "Tu diseño es más alto que la etiqueta: quedarán bordes a los lados.",
-    );
   });
 });
 
@@ -146,5 +72,48 @@ describe("designRatioOf", () => {
         sizeUnknown: true,
       }),
     ).toBeNull();
+  });
+});
+
+describe("fitBadge", () => {
+  it("is perfect on a format with the design's shape", () => {
+    expect(fitBadge(1.5, f("50"), "contain", "50")).toBe("perfect");
+  });
+  it("marks the closest format when none matches", () => {
+    expect(fitBadge(1.35, f("50"), "contain", "50")).toBe("closest");
+  });
+  it("says what happens on the others", () => {
+    expect(fitBadge(1.35, f("30"), "contain", "50")).toBe("bordes");
+    expect(fitBadge(1.35, f("30"), "cover", "50")).toBe("recorte");
+  });
+  it("words them plainly", () => {
+    expect(FIT_BADGE_TEXT).toEqual({
+      perfect: "✓ Cabe perfecto",
+      closest: "La más parecida",
+      bordes: "Quedan bordes",
+      recorte: "Se recorta",
+    });
+  });
+});
+
+describe("fitDirection and fit notes", () => {
+  it("tells which way the design differs", () => {
+    expect(fitDirection(1.5, f("50"))).toBeNull();
+    expect(fitDirection(4, f("50"))).toBe("wider");
+    expect(fitDirection(0.5, f("50"))).toBe("taller");
+  });
+  it("explains each option for that direction", () => {
+    expect(fitOptionNote("contain", "wider")).toBe(
+      "Queda espacio en blanco arriba y abajo.",
+    );
+    expect(fitOptionNote("contain", "taller")).toBe(
+      "Queda espacio en blanco a los lados.",
+    );
+    expect(fitOptionNote("cover", "wider")).toBe(
+      "Se recorta un poco a los lados.",
+    );
+    expect(fitOptionNote("cover", "taller")).toBe(
+      "Se recorta un poco arriba y abajo.",
+    );
   });
 });

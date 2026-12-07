@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { DesignAsset } from "@/lib/design-file/types";
-import { configuratorReducer, initialState } from "./state";
+import {
+  configuratorReducer,
+  designSizeFor,
+  designSizeTarget,
+  initialState,
+} from "./state";
 import { fromUnit } from "./units";
 
 const image = (
@@ -232,5 +237,55 @@ describe("configuratorReducer", () => {
       heightIn: 3,
     });
     expect(s.config.marginIn).toBe(0.25);
+  });
+});
+
+describe("design size", () => {
+  it("remembers the size fitted to the artwork and restores it", () => {
+    const loaded = configuratorReducer(initialState, {
+      type: "assetLoaded",
+      asset: image({ physicalSizeIn: { width: 3, height: 2 } }),
+    });
+    expect(loaded.designSizeIn).toEqual({ widthIn: 3, heightIn: 2 });
+    const changed = configuratorReducer(loaded, {
+      type: "setWidth",
+      widthIn: 5,
+    });
+    expect(designSizeTarget(changed)).toEqual({ widthIn: 3, heightIn: 2 });
+    const reset = configuratorReducer(changed, { type: "resetToDesignSize" });
+    expect(reset.config).toMatchObject({ widthIn: 3, heightIn: 2 });
+  });
+
+  it("uses the pixel proportion when the file has no physical size", () => {
+    expect(designSizeFor(image({ widthPx: 1000, heightPx: 500 }), 3)).toEqual({
+      widthIn: 3,
+      heightIn: 1.5,
+    });
+  });
+
+  it("knows the design size when a cart line is restored", () => {
+    const restored = configuratorReducer(initialState, {
+      type: "restore",
+      config: { ...initialState.config, widthIn: 4, heightIn: 4 },
+      asset: image({ physicalSizeIn: { width: 3, height: 2 } }),
+    });
+    expect(restored.config).toMatchObject({ widthIn: 4, heightIn: 4 });
+    expect(restored.designSizeIn).toEqual({ widthIn: 3, heightIn: 2 });
+  });
+
+  it("offers no size for a file without one (an SVG with no width)", () => {
+    const loaded = configuratorReducer(initialState, {
+      type: "assetLoaded",
+      asset: image({ sizeUnknown: true, widthPx: 300, heightPx: 300 }),
+    });
+    expect(loaded.designSizeIn).toBeNull();
+    expect(designSizeTarget(loaded)).toBeNull();
+  });
+
+  it("has nothing to restore without a design", () => {
+    expect(designSizeTarget(initialState)).toBeNull();
+    expect(
+      configuratorReducer(initialState, { type: "resetToDesignSize" }),
+    ).toBe(initialState);
   });
 });

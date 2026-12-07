@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_LABELS } from "@/lib/configurator/options";
-import { FIT_MODES_TEXT } from "@/lib/laser/fit-text";
+import { FIT_LINE_TEXT } from "@/lib/laser/fit-text";
 import {
   LASER_FORMAT_IDS,
   findLaserFormat,
@@ -87,7 +87,7 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
       image,
       details: [
         `${format.name} · ${formatSize(format.labelWidthIn, format.labelHeightIn)} · ${format.perSheet} por hoja`,
-        `${LASER_PRINT_TEXT[config.print]} · ${FIT_MODES_TEXT[config.fit]}`,
+        `${LASER_PRINT_TEXT[config.print]} · ${FIT_LINE_TEXT[config.fit]}`,
         `${count(quote.labelsDelivered)} etiquetas (${count(quote.sheets)} hojas)`,
         `Archivo: ${config.design.fileName}`,
       ],

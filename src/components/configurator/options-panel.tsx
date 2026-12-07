@@ -13,6 +13,7 @@ import type {
   ConfiguratorAction,
   ConfiguratorState,
 } from "@/lib/configurator/state";
+import { designSizeTarget } from "@/lib/configurator/state";
 import { formatLength } from "@/lib/configurator/units";
 import { ChoiceGroup } from "./choice-group";
 import { FileDrop } from "./file-drop";
@@ -159,7 +160,11 @@ export function OptionsPanel({
           help={findChoice(SHAPES, config.shape).help}
           onChange={(shape) => dispatch({ type: "setShape", shape })}
         />
-        <SizePicker config={config} dispatch={dispatch} />
+        <SizePicker
+          config={config}
+          designSize={designSizeTarget(state)}
+          dispatch={dispatch}
+        />
         <MarginPicker config={config} dispatch={dispatch} />
       </StepCard>
       <StepCard
