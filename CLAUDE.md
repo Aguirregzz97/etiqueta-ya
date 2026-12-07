@@ -250,7 +250,12 @@ queue.
   etiqueta". The preview shows the sheet, or one label enlarged ("Una etiqueta"). A template link for the selected format (PDF from
   `/api/laser/plantilla/<id>`, which also serves `?tipo=png`) sits under the
   cards; a hidden fit choice counts as "contain". Sheets draw a copy of the
-  design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`). The cart kind is `laser-label`
+  design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`). "Guía de
+  tamaños" (also "¿Cómo ajusto mi diseño?" in the fit box) opens a dialog
+  (`size-guide-dialog.tsx`, text in `src/lib/laser/size-guide.ts`) that explains the
+  label's shape, compares the design and lists every format's size in in, cm
+  and px at 300 dpi with its templates. "Medidas" (on by default) draws the
+  sheet's and one label's dimensions on the preview. The cart kind is `laser-label`
   (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
   formato ya no está disponible".
 - **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the per-job charges and minimum sheets (digital, laser), the laser sheet costs (bw, color), the blank laser sheet cost and pack size (Tienda), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).

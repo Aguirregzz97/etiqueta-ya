@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2Icon } from "lucide-react";
+import { Loader2Icon, RulerIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -57,7 +57,8 @@ import { LaserCostBreakdown } from "./laser-cost-breakdown";
 import { LaserQuantity } from "./laser-quantity";
 import { PriceLines } from "@/components/pricing/price-lines";
 import { partsFromQuote } from "@/lib/pricing/parts";
-import { FittedLabel, FittedSheet } from "./label-preview";
+import { FittedLabel, FittedSheet, MeasuredLabel } from "./label-preview";
+import { SizeGuideDialog } from "./size-guide-dialog";
 import { useLaserSource, type LaserSource } from "./use-laser-source";
 
 const mxn = new Intl.NumberFormat("es-MX", {
@@ -138,6 +139,7 @@ export function LaserDesigner({
   const formatPicked = useRef(Boolean(initialFormatId || sourceProp));
   // What the customer picked; only used while the fit question is shown.
   const [fitChoice, setFit] = useState<FitMode>("contain");
+  const [guideOpen, setGuideOpen] = useState(false);
   const [print, setPrint] = useState<LaserPrint>("bw");
   // null: the customer hasn't chosen a count, so it follows the minimum,
   // laser.minSheets × the format's labels per sheet (switching formats keeps
@@ -150,6 +152,7 @@ export function LaserDesigner({
   // The sheet is what they buy; "Una etiqueta" zooms into one label, for
   // small formats where the sheet's labels are tiny.
   const [view, setView] = useState<"sheet" | "label">("sheet");
+  const [measures, setMeasures] = useState(true);
   const [uploadLabel, setUploadLabel] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
   const [touched, setTouched] = useState<ReadonlySet<Step>>(() => new Set());
@@ -358,6 +361,14 @@ export function LaserDesigner({
                   asset={asset}
                   format={format}
                   fit={fit}
+                  measures={measures}
+                  className="size-full"
+                />
+              ) : measures ? (
+                <MeasuredLabel
+                  asset={asset}
+                  format={format}
+                  fit={fit}
                   className="size-full"
                 />
               ) : (
@@ -394,6 +405,18 @@ export function LaserDesigner({
                 </Button>
               ))}
             </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="bg-background/80 absolute top-3 right-3 rounded-full shadow-sm backdrop-blur"
+              aria-pressed={measures}
+              onClick={() => setMeasures((m) => !m)}
+            >
+              <RulerIcon data-icon="inline-start" />
+              {/* Phones: just the ruler, so it never crowds the view switch. */}
+              <span className="sr-only sm:not-sr-only">Medidas</span>
+            </Button>
             <p
               className="bg-background/80 absolute bottom-3 left-3 rounded-full border px-3 py-1.5 text-xs tabular-nums shadow-sm backdrop-blur"
               data-testid="preview-caption"
@@ -512,6 +535,7 @@ export function LaserDesigner({
                 touch(2);
                 setFit(next);
               }}
+              onHelp={() => setGuideOpen(true)}
             />
             <p className="text-muted-foreground text-sm">
               ¿Necesitas una plantilla?{" "}
@@ -523,8 +547,24 @@ export function LaserDesigner({
               >
                 Descarga la de {sizeText(format)}
               </a>{" "}
-              para diseñar a la medida.
+              para diseñar a la medida, o mira la{" "}
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="text-brand-ink font-medium underline-offset-4 hover:underline"
+                data-testid="size-guide-link"
+              >
+                Guía de tamaños
+              </button>
+              .
             </p>
+            <SizeGuideDialog
+              open={guideOpen}
+              onOpenChange={setGuideOpen}
+              formats={formats}
+              format={format}
+              ratio={ratio}
+            />
           </StepCard>
 
           <StepCard
@@ -604,12 +644,15 @@ function FitChoice({
   format,
   fit,
   onFit,
+  onHelp,
 }: {
   asset: DesignAsset | null;
   ratio: number | null;
   format: LaserFormat;
   fit: FitMode;
   onFit: (fit: FitMode) => void;
+  /** Opens the size guide. */
+  onHelp: () => void;
 }) {
   if (!asset) return null;
   const size = sizeText(format);
@@ -633,7 +676,17 @@ function FitChoice({
       <p className="font-medium text-pretty">
         Tu diseño no tiene la misma forma que la etiqueta de {size}.
       </p>
-      <p className="text-muted-foreground">Elige cómo acomodarlo:</p>
+      <p className="text-muted-foreground">
+        Elige cómo acomodarlo, o{" "}
+        <button
+          type="button"
+          onClick={onHelp}
+          className="text-brand-ink font-medium underline-offset-4 hover:underline"
+          data-testid="fit-help-link"
+        >
+          ¿Cómo ajusto mi diseño?
+        </button>
+      </p>
       <div
         role="radiogroup"
         aria-label="Cómo acomodar tu diseño"

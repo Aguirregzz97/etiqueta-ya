@@ -11,7 +11,12 @@ import {
 import { downscaledUrl, previewLevel } from "@/lib/design-file/downscale";
 import type { DesignAsset } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
-import { LETTER_IN, labelRects, type LaserFormat } from "@/lib/laser/formats";
+import {
+  LETTER_IN,
+  labelRects,
+  prettyInches,
+  type LaserFormat,
+} from "@/lib/laser/formats";
 import { FileIcon, ImagePlusIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -161,6 +166,128 @@ function useWidth<T extends Element>() {
 }
 
 /**
+ * The longest side, in device pixels, that an image is drawn at inside a
+ * w × h label at `pxPerIn` (0 when unknown).
+ */
+function neededImagePx(
+  image: { widthPx: number; heightPx: number } | null,
+  w: number,
+  h: number,
+  pxPerIn: number,
+  fit: FitMode,
+): number {
+  if (!image || image.widthPx <= 0 || image.heightPx <= 0) return 0;
+  const sx = (w * pxPerIn) / image.widthPx;
+  const sy = (h * pxPerIn) / image.heightPx;
+  const scale = fit === "cover" ? Math.max(sx, sy) : Math.min(sx, sy);
+  return Math.max(image.widthPx, image.heightPx) * scale;
+}
+
+/** Room around the sheet for its measures, in inches. */
+const SHEET_PAD = { top: 1.15, right: 0.85, bottom: 0.2, left: 0.8 };
+const DIM_FONT = 0.27;
+
+/**
+ * A dimension line in SVG units: ticks at both ends and the measure beside
+ * it (above a horizontal line; before or after a vertical one, turned).
+ */
+function Dimension({
+  x1,
+  y1,
+  x2,
+  y2,
+  label,
+  fontSize,
+  tone,
+  textSide = "before",
+}: {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  label: string;
+  fontSize: number;
+  tone: "muted" | "brand";
+  textSide?: "before" | "after";
+}) {
+  const horizontal = y1 === y2;
+  const tick = fontSize * 0.45;
+  const stroke = fontSize * 0.07;
+  const color =
+    tone === "brand"
+      ? "stroke-brand fill-brand-ink"
+      : "stroke-muted-foreground fill-muted-foreground";
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const gap = fontSize * 0.35;
+  return (
+    <g className={color} data-measure={label}>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={stroke} />
+      {horizontal ? (
+        <>
+          <line
+            x1={x1}
+            y1={y1 - tick}
+            x2={x1}
+            y2={y1 + tick}
+            strokeWidth={stroke}
+          />
+          <line
+            x1={x2}
+            y1={y2 - tick}
+            x2={x2}
+            y2={y2 + tick}
+            strokeWidth={stroke}
+          />
+          <text
+            x={mx}
+            y={y1 - gap}
+            textAnchor="middle"
+            fontSize={fontSize}
+            fontWeight={600}
+            stroke="none"
+          >
+            {label}
+          </text>
+        </>
+      ) : (
+        <>
+          <line
+            x1={x1 - tick}
+            y1={y1}
+            x2={x1 + tick}
+            y2={y1}
+            strokeWidth={stroke}
+          />
+          <line
+            x1={x2 - tick}
+            y1={y2}
+            x2={x2 + tick}
+            y2={y2}
+            strokeWidth={stroke}
+          />
+          <text
+            x={0}
+            y={0}
+            textAnchor="middle"
+            fontSize={fontSize}
+            fontWeight={600}
+            stroke="none"
+            transform={`translate(${
+              textSide === "before" ? x1 - gap : x1 + gap + fontSize * 0.7
+            } ${my}) rotate(-90)`}
+          >
+            {label}
+          </text>
+        </>
+      )}
+    </g>
+  );
+}
+
+const inches = (v: number) => `${prettyInches(v)}″`;
+
+/**
  * The whole letter sheet with the design in every position, as one SVG: the
  * design is a single <symbol> placed with <use>, so it is decoded once
  * whether the sheet holds 1 label or 80.
@@ -172,6 +299,7 @@ export function SheetArt({
   className,
   style,
   testId = "laser-sheet",
+  measures = false,
 }: {
   asset: DesignAsset | null;
   format: LaserFormat;
@@ -180,7 +308,14 @@ export function SheetArt({
   style?: CSSProperties;
   /** null for decorative copies (the format cards). */
   testId?: string | null;
+  /** The sheet's and one label's width and height around the sheet. */
+  measures?: boolean;
 }) {
+  const pad = measures ? SHEET_PAD : { top: 0, right: 0, bottom: 0, left: 0 };
+  const viewW = LETTER_IN.width + pad.left + pad.right;
+  const viewH = LETTER_IN.height + pad.top + pad.bottom;
+  const rects = labelRects(format);
+  const first = rects[0];
   // SVG ids end up in url(#…); keep them to safe characters.
   const id = `sheet${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const w = format.labelWidthIn;
@@ -191,27 +326,22 @@ export function SheetArt({
   // How big the image is drawn in one label, in device pixels, so the sheet
   // gets a copy shrunk to about that size (sharp text, no moiré).
   const [ref, sheetPx] = useWidth<SVGSVGElement>();
-  const pxPerIn = (sheetPx / LETTER_IN.width) * useDevicePixelRatio();
-  let neededPx = 0;
-  if (image && image.widthPx > 0 && image.heightPx > 0) {
-    const sx = (w * pxPerIn) / image.widthPx;
-    const sy = (h * pxPerIn) / image.heightPx;
-    const scale = fit === "cover" ? Math.max(sx, sy) : Math.min(sx, sy);
-    neededPx = Math.max(image.widthPx, image.heightPx) * scale;
-  }
-  const art = useSharpSrc(image?.src ?? null, neededPx);
+  const pxPerIn = (sheetPx / viewW) * useDevicePixelRatio();
+  const art = useSharpSrc(
+    image?.src ?? null,
+    neededImagePx(image, w, h, pxPerIn, fit),
+  );
   return (
     <svg
       ref={ref}
-      viewBox={`0 0 ${LETTER_IN.width} ${LETTER_IN.height}`}
+      viewBox={`${-pad.left} ${-pad.top} ${viewW} ${viewH}`}
       className={cn(
-        "bg-paper border-paper-foreground/15 text-paper-foreground mx-auto block w-full max-w-sm border shadow-sm",
+        "text-paper-foreground mx-auto block w-full max-w-sm",
+        // With measures the sheet is a rect inside, leaving room around it.
+        !measures && "bg-paper border-paper-foreground/15 border shadow-sm",
         className,
       )}
-      style={{
-        aspectRatio: `${LETTER_IN.width} / ${LETTER_IN.height}`,
-        ...style,
-      }}
+      style={{ aspectRatio: `${viewW} / ${viewH}`, ...style }}
       data-testid={testId ?? undefined}
       data-labels={format.perSheet}
       // Labels pushed past the edge (admin layout preview) stay visible.
@@ -237,7 +367,17 @@ export function SheetArt({
           </symbol>
         ) : null}
       </defs>
-      {labelRects(format).map((p, i) => (
+      {measures ? (
+        <rect
+          width={LETTER_IN.width}
+          height={LETTER_IN.height}
+          className="fill-paper"
+          stroke="currentColor"
+          strokeOpacity={0.15}
+          strokeWidth={0.02}
+        />
+      ) : null}
+      {rects.map((p, i) => (
         <g key={i} transform={`translate(${p.x} ${p.y})`}>
           <rect
             width={w}
@@ -257,6 +397,66 @@ export function SheetArt({
           {art ? <use href={`#${id}-art`} width={w} height={h} /> : null}
         </g>
       ))}
+      {measures ? (
+        <g data-testid="measures">
+          <Dimension
+            x1={0}
+            y1={-0.85}
+            x2={LETTER_IN.width}
+            y2={-0.85}
+            label={inches(LETTER_IN.width)}
+            fontSize={DIM_FONT}
+            tone="muted"
+          />
+          <Dimension
+            x1={LETTER_IN.width + 0.35}
+            y1={0}
+            x2={LETTER_IN.width + 0.35}
+            y2={LETTER_IN.height}
+            label={inches(LETTER_IN.height)}
+            fontSize={DIM_FONT}
+            tone="muted"
+            textSide="after"
+          />
+          {format.perSheet > 1 && first ? (
+            <>
+              {/* A side the label shares with the sheet is measured once. */}
+              <rect
+                x={first.x}
+                y={first.y}
+                width={w}
+                height={h}
+                rx={r}
+                fill="none"
+                className="stroke-brand"
+                strokeWidth={0.04}
+              />
+              {w !== LETTER_IN.width ? (
+                <Dimension
+                  x1={first.x}
+                  y1={-0.3}
+                  x2={first.x + w}
+                  y2={-0.3}
+                  label={inches(w)}
+                  fontSize={DIM_FONT}
+                  tone="brand"
+                />
+              ) : null}
+              {h !== LETTER_IN.height ? (
+                <Dimension
+                  x1={-0.3}
+                  y1={first.y}
+                  x2={-0.3}
+                  y2={first.y + h}
+                  label={inches(h)}
+                  fontSize={DIM_FONT}
+                  tone="brand"
+                />
+              ) : null}
+            </>
+          ) : null}
+        </g>
+      ) : null}
       {unpreviewable ? (
         // A file we can't draw (CDR, some AI): say it arrived.
         <g data-testid="sheet-file-badge">
@@ -293,8 +493,15 @@ export function FittedSheet(props: {
   format: LaserFormat;
   fit: FitMode;
   className?: string;
+  measures?: boolean;
 }) {
   const { className, ...rest } = props;
+  const pad = props.measures
+    ? SHEET_PAD
+    : { top: 0, right: 0, bottom: 0, left: 0 };
+  const ratio =
+    (LETTER_IN.width + pad.left + pad.right) /
+    (LETTER_IN.height + pad.top + pad.bottom);
   return (
     <div
       className={cn("flex items-center justify-center", className)}
@@ -303,10 +510,142 @@ export function FittedSheet(props: {
       <SheetArt
         {...rest}
         className="max-w-none"
-        style={{
-          width: `min(100cqw, ${LETTER_IN.width / LETTER_IN.height} * 100cqh)`,
-        }}
+        style={{ width: `min(100cqw, ${ratio} * 100cqh)` }}
       />
+    </div>
+  );
+}
+
+/**
+ * One label, enlarged, with its width on top and its height on the right
+ * (the "Una etiqueta" view with "Medidas" on). Fills its box (definite width
+ * and height) keeping the proportion.
+ */
+export function MeasuredLabel({
+  asset,
+  format,
+  fit,
+  className,
+}: {
+  asset: DesignAsset | null;
+  format: LaserFormat;
+  fit: FitMode;
+  className?: string;
+}) {
+  const id = `label${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const w = format.labelWidthIn;
+  const h = format.labelHeightIn;
+  const r = format.cornerRadiusIn;
+  // Everything scales with the label, so the measures read the same size
+  // on a 1¾ × ½″ label and on a full sheet.
+  const font = Math.max(w, h) * 0.06;
+  const pad = { top: font * 2.6, right: font * 2.6, bottom: font, left: font };
+  const viewW = w + pad.left + pad.right;
+  const viewH = h + pad.top + pad.bottom;
+  const image = asset?.kind === "image" ? asset : null;
+  const [ref, svgPx] = useWidth<SVGSVGElement>();
+  const pxPerIn = (svgPx / viewW) * useDevicePixelRatio();
+  const art = useSharpSrc(
+    image?.src ?? null,
+    neededImagePx(image, w, h, pxPerIn, fit),
+  );
+  // No picture to draw: say what goes here, like the plain label view.
+  const placeholder = art
+    ? null
+    : asset
+      ? asset.format.toUpperCase()
+      : "Tu diseño";
+  return (
+    <div
+      className={cn("flex items-center justify-center", className)}
+      style={{ containerType: "size" }}
+    >
+      <svg
+        ref={ref}
+        viewBox={`${-pad.left} ${-pad.top} ${viewW} ${viewH}`}
+        className="text-paper-foreground block"
+        style={{
+          width: `min(100cqw, ${viewW / viewH} * 100cqh)`,
+          aspectRatio: `${viewW} / ${viewH}`,
+        }}
+        data-testid="measured-label"
+        aria-hidden
+      >
+        <defs>
+          <clipPath id={`${id}-clip`}>
+            <rect width={w} height={h} rx={r} />
+          </clipPath>
+        </defs>
+        <rect
+          width={w}
+          height={h}
+          rx={r}
+          className={art ? "fill-paper" : "fill-brand/10"}
+          stroke="currentColor"
+          strokeOpacity={0.2}
+          strokeWidth={font * 0.08}
+        />
+        {art ? (
+          <g clipPath={`url(#${id}-clip)`}>
+            <image
+              href={art}
+              width={w}
+              height={h}
+              preserveAspectRatio={
+                fit === "cover" ? "xMidYMid slice" : "xMidYMid meet"
+              }
+            />
+          </g>
+        ) : null}
+        {placeholder ? (
+          <g data-testid="label-placeholder">
+            <rect
+              x={Math.min(w, h) * 0.08}
+              y={Math.min(w, h) * 0.08}
+              width={w - Math.min(w, h) * 0.16}
+              height={h - Math.min(w, h) * 0.16}
+              rx={Math.min(w, h) * 0.06}
+              fill="none"
+              className="stroke-brand/50"
+              strokeWidth={font * 0.08}
+              strokeDasharray={`${font * 0.4} ${font * 0.3}`}
+            />
+            <text
+              x={w / 2}
+              y={h / 2}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={Math.min(w, h) * 0.22}
+              fontWeight={600}
+              className="fill-current"
+              fillOpacity={0.6}
+            >
+              {placeholder}
+            </text>
+          </g>
+        ) : null}
+        <g data-testid="measures">
+          <Dimension
+            x1={0}
+            y1={-font * 1.2}
+            x2={w}
+            y2={-font * 1.2}
+            label={inches(w)}
+            fontSize={font}
+            tone="brand"
+          />
+          <Dimension
+            x1={w + font * 1.2}
+            y1={0}
+            x2={w + font * 1.2}
+            y2={h}
+            label={inches(h)}
+            fontSize={font}
+            tone="brand"
+            textSide="after"
+          />
+        </g>
+      </svg>
     </div>
   );
 }

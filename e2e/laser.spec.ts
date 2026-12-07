@@ -145,3 +145,74 @@ test("the designer speaks in sheets and shapes, not ratios", async ({
   await page.getByRole("button", { name: "Hoja", exact: true }).click();
   await expect(caption).toHaveText("Hoja carta · 30 etiquetas");
 });
+
+test("the size guide explains shapes and the exact size of every format", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("file-input").setInputFiles({
+    name: "logo-3x2.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  await expect(page.getByTestId("file-card")).toBeVisible();
+  await page.getByTestId("size-guide-link").click();
+  const guide = page.getByTestId("size-guide");
+  await expect(guide).toContainText("¿Cómo hago que mi diseño encaje?");
+  await expect(guide).toContainText(
+    "Una etiqueta de 1½ × 1″ es 1.5 veces más ancha que alta.",
+  );
+  await expect(guide).toContainText(
+    "✓ Tu diseño ya tiene la forma de esta etiqueta.",
+  );
+  await expect(guide.getByTestId("guide-row-30")).toContainText("788 × 300 px");
+  await expect(guide.getByTestId("guide-row-50")).toContainText("✓ Tu diseño");
+  await expect(guide.getByTestId("guide-row-30")).not.toContainText(
+    "✓ Tu diseño",
+  );
+  await page.keyboard.press("Escape");
+  await expect(guide).toHaveCount(0);
+
+  // From the fit box, for a format the design doesn't match.
+  await page.getByTestId("laser-format-30").click();
+  await page.getByTestId("fit-help-link").click();
+  await expect(guide).toContainText(
+    "Tu diseño es más alto que la etiqueta: hazlo más ancho o recorta arriba y abajo.",
+  );
+});
+
+test("the preview shows the sheet's and the label's measures", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser?formato=30");
+  await page.waitForLoadState("networkidle");
+  const measures = page.getByTestId("measures");
+  const measure = (label: string) =>
+    measures.locator(`[data-measure="${label}"]`);
+  await expect(measure("8½″")).toHaveCount(1);
+  await expect(measure("11″")).toHaveCount(1);
+  await expect(measure("2⅝″")).toHaveCount(1);
+  await expect(measure("1″")).toHaveCount(1);
+
+  const toggle = page.getByRole("button", { name: "Medidas" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(measures).toHaveCount(0);
+  await toggle.click();
+
+  await page.getByRole("button", { name: "Una etiqueta" }).click();
+  await expect(page.getByTestId("measured-label")).toBeVisible();
+  await expect(measure("2⅝″")).toHaveCount(1);
+  await expect(measure("8½″")).toHaveCount(0);
+  // Before a design, the enlarged label still says what goes there.
+  await expect(page.getByTestId("label-placeholder")).toContainText(
+    "Tu diseño",
+  );
+
+  // Half sheets are as wide as the sheet: 8½″ is measured once.
+  await page.getByRole("button", { name: "Hoja", exact: true }).click();
+  await page.getByTestId("laser-format-2").click();
+  await expect(measure("8½″")).toHaveCount(1);
+  await expect(measure("5½″")).toHaveCount(1);
+});
