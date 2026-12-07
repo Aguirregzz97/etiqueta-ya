@@ -3,14 +3,11 @@
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
-  CircleAlertIcon,
   MoreHorizontalIcon,
   ReceiptIcon,
   Undo2Icon,
-  XIcon,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,36 +28,16 @@ import {
   advanceOrder,
   refundOrder,
   undoOrder,
-  type AdminActionResult,
 } from "@/lib/orders/admin-actions";
 import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
 import { cn } from "@/lib/utils";
+import { StageToast, advancedToast, useStageToast } from "./stage-toast";
 
 const NEXT_ACTION: Partial<Record<Stage, string>> = {
   in_production: "Pasar a producción",
   ready: "Marcar como listo",
   delivered: "Marcar como entregado",
 };
-
-const ERRORS: Record<
-  Exclude<AdminActionResult, { ok: true }>["reason"],
-  string
-> = {
-  stale: "Este pedido cambió. Recarga para ver su estado.",
-  email: "",
-  invalid: "No se pudo hacer ese cambio.",
-};
-
-const TOAST_MS = 10_000;
-
-interface Toast {
-  tone: "ok" | "warn" | "error";
-  text: string;
-  /** Undo the change that produced this toast (moves back from `stage`). */
-  undoFrom?: Stage;
-  /** What to say once that undo is done. */
-  undoneText?: string;
-}
 
 /**
  * The order's current stage and what staff can do with it: one primary
@@ -82,55 +59,14 @@ export function OrderStatusPanel({
   /** The timeline and email rows, rendered on the server. */
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [toast, setToast] = useState<Toast | null>(null);
+  const { toast, pending, run, undo, dismiss } = useStageToast();
   const [refundOpen, setRefundOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    timer.current = setTimeout(() => setToast(null), TOAST_MS);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [toast]);
-
-  function run(
-    action: () => Promise<AdminActionResult>,
-    onOk: (emailFailed: boolean) => Toast,
-  ) {
-    setToast(null);
-    start(async () => {
-      try {
-        const result = await action();
-        if (result.ok) setToast(onOk(false));
-        else if (result.reason === "email") setToast(onOk(true));
-        else setToast({ tone: "error", text: ERRORS[result.reason] });
-      } catch {
-        // Network or server failure (or an expired session): say so instead
-        // of falling into the error page; the refresh shows the real state.
-        setToast({ tone: "error", text: ERRORS.invalid });
-      } finally {
-        router.refresh();
-      }
-    });
-  }
 
   function advance() {
     if (!next) return;
     run(
       () => advanceOrder(orderId, stage),
-      (emailFailed) => ({
-        tone: emailFailed ? "warn" : "ok",
-        text: emailFailed
-          ? `Movido a ${STAGE_LABEL[next]}. El correo al cliente no se envió.`
-          : `Movido a ${STAGE_LABEL[next]}. Le avisamos al cliente por correo.`,
-        undoFrom: next,
-        undoneText: emailFailed
-          ? "Cambio deshecho."
-          : "Cambio deshecho. El cliente ya recibió el correo y no se le avisará del cambio.",
-      }),
+      (emailFailed) => advancedToast(orderId, next, emailFailed),
     );
   }
 
@@ -154,8 +90,7 @@ export function OrderStatusPanel({
       () => ({
         tone: "ok",
         text: "Marcado como reembolsado.",
-        undoFrom: "refunded",
-        undoneText: "Se quitó el reembolso.",
+        undo: { orderId, from: "refunded", doneText: "Se quitó el reembolso." },
       }),
     );
   }
@@ -279,53 +214,12 @@ export function OrderStatusPanel({
         </DialogContent>
       </Dialog>
 
-      {toast ? (
-        <div
-          role={toast.tone === "error" ? "alert" : "status"}
-          className="bg-popover text-popover-foreground ring-foreground/10 animate-in fade-in-0 slide-in-from-bottom-2 fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl p-3 text-sm shadow-lg ring-1"
-        >
-          {toast.tone === "ok" ? (
-            <CheckCircle2Icon
-              aria-hidden
-              className="size-5 shrink-0 text-emerald-600"
-            />
-          ) : (
-            <CircleAlertIcon
-              aria-hidden
-              className={cn(
-                "size-5 shrink-0",
-                toast.tone === "error" ? "text-destructive" : "text-amber-600",
-              )}
-            />
-          )}
-          <span className="min-w-0 flex-1">{toast.text}</span>
-          {toast.undoFrom ? (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => {
-                const from = toast.undoFrom!;
-                const text = toast.undoneText ?? "Cambio deshecho.";
-                run(
-                  () => undoOrder(orderId, from),
-                  () => ({ tone: "ok", text }),
-                );
-              }}
-            >
-              Deshacer
-            </Button>
-          ) : null}
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Cerrar aviso"
-            onClick={() => setToast(null)}
-          >
-            <XIcon />
-          </Button>
-        </div>
-      ) : null}
+      <StageToast
+        toast={toast}
+        pending={pending}
+        onUndo={undo}
+        onClose={dismiss}
+      />
     </section>
   );
 }

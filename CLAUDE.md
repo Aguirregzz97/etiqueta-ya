@@ -302,7 +302,11 @@ queue.
   `.async_payment_failed`, `.expired`), and in live mode Settings → Business →
   Customer emails → "Successful payments" on (the customer receipt).
 
-- **Admin panel** (`/admin/pedidos` list by stage with search, and
+- **Admin panel** (`/admin/pedidos`: one header with search and tabs — "En curso" is a board
+  of open orders (Nuevos, En producción, Listo para recoger; oldest first,
+  age badges from `src/lib/orders/board.ts`, a next-step button with undo),
+  "Entregados" and "Reembolsados" are lists (`?etapa=`), and a search lists
+  matches across all stages; plus
   `/admin/pedidos/[id]` detail, actions, history) for `role` staff/owner;
   everyone else gets 404. Give someone access with
   `pnpm auth:set-role <email> staff`. `order.stage`
@@ -447,7 +451,7 @@ src/lib/stripe/     # Stripe client and hosted Checkout helpers (server-only)
 src/app/pedido/     # order status page (/pedido/[id])
 src/lib/orders/{stages,events,admin,admin-actions,customer-email,mail,on-paid}.ts  # order stages, events, admin queries/actions, customer emails
 src/lib/admin/staff.ts  # staff guard for admin pages and actions
-src/app/admin/      # admin panel (/admin/pedidos)
+src/app/admin/      # admin panel (/admin/pedidos board + lists, /admin/ajustes)
 src/app/api/stripe/webhook/  # Stripe webhook; marks orders paid (so does /pedido/[id] via confirmWithStripe)
 src/app/api/design-files/  # owner-only file and thumbnail routes (/[id], /[id]/thumbnail); staff also for ordered files
 src/app/api/designs/upload/  # Vercel Blob client-upload token route (only for prepared rows)

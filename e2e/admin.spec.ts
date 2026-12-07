@@ -82,6 +82,81 @@ test.describe("with the staging database", () => {
     await expect(current).toHaveText(/Nuevo/);
   });
 
+  test("the board moves an order to the next column, and undo brings it back", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    // Paid long ago, so it is near the top of its column whatever else
+    // staging holds (columns show the oldest 100).
+    const seeded = await seedPaidOrder({
+      paidAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
+    });
+    created.orderIds.push(seeded.orderId);
+
+    await page.goto("/admin/pedidos");
+    const nuevos = page.getByTestId("board-column-new");
+    const produccion = page.getByTestId("board-column-in_production");
+    const card = (column: typeof nuevos) =>
+      column.getByTestId(`board-card-${seeded.number}`);
+
+    await expect(card(nuevos)).toBeVisible();
+    await card(nuevos)
+      .getByRole("button", { name: "Pasar a producción" })
+      .click();
+    await expect(card(produccion)).toBeVisible();
+    await expect(card(nuevos)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(card(nuevos)).toBeVisible();
+    await expect(card(produccion)).toHaveCount(0);
+    // Undoing keeps its age in the stage (a year), not "ahora".
+    await expect(card(nuevos)).toContainText("hace 365 días");
+
+    // The card opens the order.
+    await card(nuevos).getByRole("link").click();
+    await expect(
+      page.getByRole("heading", { name: `EY-${seeded.number}` }),
+    ).toBeVisible();
+  });
+
+  test("one header switches between the board, the finished lists and search", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder();
+    created.orderIds.push(seeded.orderId);
+
+    await page.goto("/admin/pedidos");
+    const views = page.getByRole("navigation", { name: "Vistas" });
+    await expect(views.getByRole("link", { name: /En curso/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByTestId("board-column-new")).toBeVisible();
+
+    await views.getByRole("link", { name: /Entregados/ }).click();
+    await expect(page).toHaveURL(/etapa=delivered/);
+    await expect(page.getByTestId("board-column-new")).toHaveCount(0);
+
+    // Old links to an open stage show the board.
+    await page.goto("/admin/pedidos?etapa=in_production");
+    await expect(page.getByTestId("board-column-new")).toBeVisible();
+
+    const search = page.getByRole("searchbox", { name: "Buscar pedidos" });
+    await search.fill(`EY-${seeded.number}`);
+    await search.press("Enter");
+    await expect(page.getByText(/resultado.* para/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: new RegExp(`EY-${seeded.number}`) }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Limpiar" }).click();
+    await expect(page.getByTestId("board-column-new")).toBeVisible();
+  });
+
   test("staff see the picture of a Tienda product in an order", async ({
     context,
     page,

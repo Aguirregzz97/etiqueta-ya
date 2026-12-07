@@ -18,7 +18,6 @@ const orderIds: string[] = [];
 async function emailProblemFor(id: string) {
   const [row] = await getDb().select().from(order).where(eq(order.id, id));
   const rows = await listAdminOrders({
-    stage: "new",
     q: String(row.number),
     limit: 5,
   });
@@ -198,7 +197,6 @@ describe.skipIf(!hasDb)("admin order list (database)", () => {
       );
     const [row] = await getDb().select().from(order).where(eq(order.id, id));
     const rows = await listAdminOrders({
-      stage: "new",
       q: String(row.number),
       limit: 5,
     });

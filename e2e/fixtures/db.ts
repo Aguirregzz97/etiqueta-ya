@@ -50,6 +50,8 @@ export async function seedPaidOrder(
     ownerUserId?: string;
     guestId?: string;
     line?: { kind: string; config: unknown; title: string };
+    /** When it was paid (default: now). */
+    paidAt?: Date;
   } = {},
 ): Promise<{
   orderId: string;
@@ -68,7 +70,7 @@ export async function seedPaidOrder(
   };
   const [row] = await db`
     insert into "order" (id, status, owner_user_id, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at)
-    values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'delivered@resend.dev', 'Cliente E2E', '+528112345678', 61700, now(), now())
+    values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'delivered@resend.dev', 'Cliente E2E', '+528112345678', 61700, coalesce(${opts.paidAt ?? null}::timestamp, now()), now())
     returning number`;
   await db`
     insert into order_line (id, order_id, position, cart_line_id, kind, config, title, details, quantity, unit_centavos)

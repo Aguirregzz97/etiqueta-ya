@@ -30,6 +30,7 @@ import {
 } from "@/lib/orders/stages";
 import { buildTimeline, refundedFrom } from "@/lib/orders/timeline";
 import { orderLabel } from "@/lib/orders/types";
+import { isBoardStage } from "@/lib/orders/board";
 import { webhookMissing } from "@/lib/orders/webhook";
 import { stripeTestMode } from "@/lib/stripe/server";
 
@@ -89,7 +90,11 @@ export default async function AdminOrderPage({
     <>
       <div className="space-y-3">
         <Link
-          href={`/admin/pedidos?etapa=${order.stage}`}
+          href={
+            isBoardStage(order.stage)
+              ? "/admin/pedidos"
+              : `/admin/pedidos?etapa=${order.stage}`
+          }
           className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
         >
           <ArrowLeftIcon className="size-4" aria-hidden />
