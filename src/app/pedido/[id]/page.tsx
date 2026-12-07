@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RotateCcwIcon, StoreIcon } from "lucide-react";
+import { RotateCcwIcon, StoreIcon, TruckIcon } from "lucide-react";
+import { addressLines } from "@/lib/shipping/delivery";
 import { CartLineImage } from "@/components/cart/cart-line-image";
 import { buttonVariants } from "@/components/ui/button";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
@@ -24,7 +25,7 @@ import {
   getPaidLines,
 } from "@/lib/orders/server";
 import { reorderHref } from "@/lib/orders/reorder";
-import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
+import { stageLabel, type Stage } from "@/lib/orders/stages";
 import { buildTimeline } from "@/lib/orders/timeline";
 import { getSettings } from "@/lib/settings/server";
 import { siteOrigin } from "@/lib/stripe/server";
@@ -116,6 +117,7 @@ export default async function OrderPage({
           console.error("orders: could not load the order history:", error);
           return [];
         }),
+        order.fulfillment,
       )
     : [];
   const refunded = order.stage === "refunded";
@@ -196,15 +198,28 @@ export default async function OrderPage({
                           : "bg-brand animate-pulse",
                     )}
                   />
-                  {STAGE_LABEL[order.stage]}
+                  {stageLabel(order.stage, order.fulfillment)}
                 </p>
                 <p
                   role="status"
                   data-testid="order-status"
                   className="text-muted-foreground text-sm"
                 >
-                  {STAGE_TEXT[order.stage]}
+                  {order.stage === "ready" && order.fulfillment === "shipping"
+                    ? "Tu pedido va en camino."
+                    : STAGE_TEXT[order.stage]}
                 </p>
+                {order.fulfillment === "shipping" &&
+                (order.carrier || order.trackingNumber) ? (
+                  <p className="text-sm">
+                    {[
+                      order.carrier && `Paquetería: ${order.carrier}`,
+                      order.trackingNumber && `Guía: ${order.trackingNumber}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                ) : null}
               </div>
               <div className="border-t pt-5">
                 <OrderTimeline steps={steps} />
@@ -288,6 +303,14 @@ export default async function OrderPage({
           </section>
 
           <section className="bg-card space-y-4 rounded-2xl border p-5">
+            {order.shippingCentavos > 0 ? (
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <p className="text-muted-foreground">Envío</p>
+                <p className="tabular-nums">
+                  {formatCentavos(order.shippingCentavos)}
+                </p>
+              </div>
+            ) : null}
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-muted-foreground">Total (IVA incluido)</p>
               <p className="text-2xl font-semibold tabular-nums">
@@ -299,10 +322,25 @@ export default async function OrderPage({
                 Volver al carrito
               </Link>
             ) : (
-              <p className="text-muted-foreground flex items-start gap-2 border-t pt-4 text-sm">
-                <StoreIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                Recoges tu pedido en Monterrey. Si necesitas envío, escríbenos.
-              </p>
+              <div className="flex items-start gap-2 border-t pt-4 text-sm">
+                {order.fulfillment === "shipping" ? (
+                  <TruckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                ) : (
+                  <StoreIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                )}
+                <div className="text-muted-foreground">
+                  <p className="text-foreground font-medium">
+                    {order.fulfillment === "shipping"
+                      ? "Envío a domicilio"
+                      : "Recoger en Monterrey"}
+                  </p>
+                  {order.fulfillment === "shipping" && order.shippingAddress
+                    ? addressLines(order.shippingAddress).map((line, i) => (
+                        <p key={i}>{line}</p>
+                      ))
+                    : null}
+                </div>
+              </div>
             )}
           </section>
         </div>

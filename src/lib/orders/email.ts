@@ -1,5 +1,6 @@
 // The "new order" email to the shop. Pure: returns subject, HTML and text.
 import { C, FONT, button, escapeHtml } from "./email-parts";
+import { addressLines } from "@/lib/shipping/delivery";
 import { orderLabel, type OrderRecord } from "./types";
 
 const mxn = new Intl.NumberFormat("es-MX", {
@@ -24,6 +25,16 @@ export function renderShopEmail(
     ? `https://dashboard.stripe.com/${opts.stripeTestMode ? "test/" : ""}payments/${encodeURIComponent(order.stripePaymentIntentId)}`
     : null;
   const anyDesign = order.lines.some((l) => l.designFileId);
+  const deliveryText =
+    order.fulfillment === "shipping"
+      ? "Envío a domicilio"
+      : "Recoger en tienda";
+  const address =
+    order.fulfillment === "shipping" && order.shippingAddress
+      ? addressLines(order.shippingAddress)
+      : [];
+  const shippingTotal =
+    order.shippingCentavos > 0 ? formatCentavos(order.shippingCentavos) : null;
 
   const secondary = `font-family:${FONT};font-size:13px;line-height:20px;color:${C.muted}`;
   const body = `font-family:${FONT};font-size:15px;line-height:22px;color:${C.text}`;
@@ -58,17 +69,17 @@ export function renderShopEmail(
   const html = `<!doctype html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pedido ${label}</title></head>
 <body style="margin:0;padding:0;background:${C.page}">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page}">Pedido ${label} · ${total} · Recoger en tienda</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page}">Pedido ${label} · ${total} · ${escapeHtml(deliveryText)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
 <tr><td style="background:${C.primary};border-radius:12px 12px 0 0;padding:20px 24px;border-bottom:3px solid ${C.accent}"><div style="font-family:${FONT};font-size:22px;font-weight:700;color:#ffffff">EtiquetaYa</div><div style="font-family:${FONT};font-size:14px;color:#ffffff">Nuevo pedido ${label}</div></td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.border};border-top:0;border-radius:0 0 12px 12px;padding:24px">
 <div style="${secondary};font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px">Cliente</div>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0">${contact("Nombre", order.name, null)}${contact("Correo", order.email, mailLink)}${contact("Teléfono", order.phone, phoneLink)}${contact("Entrega", "Recoger en tienda", null)}</table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0">${contact("Nombre", order.name, null)}${contact("Correo", order.email, mailLink)}${contact("Teléfono", order.phone, phoneLink)}${contact("Entrega", deliveryText, null)}</table>${address.length ? `<div style="${body};margin-top:6px">${address.map(escapeHtml).join("<br>")}</div>` : ""}
 <div style="height:20px;line-height:20px">&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${lineRows}</table>
 ${designNote}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-top:14px;border-top:2px solid ${C.border};${body}">Total (IVA incluido)</td><td align="right" style="padding-top:14px;border-top:2px solid ${C.border};font-family:${FONT};font-size:24px;line-height:30px;font-weight:700;color:${C.text}">${total}</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${shippingTotal ? `<tr><td style="padding:8px 0;${secondary}">Envío</td><td align="right" style="padding:8px 0;${body}">${shippingTotal}</td></tr>` : ""}<tr><td style="padding-top:14px;border-top:2px solid ${C.border};${body}">Total (IVA incluido)</td><td align="right" style="padding-top:14px;border-top:2px solid ${C.border};font-family:${FONT};font-size:24px;line-height:30px;font-weight:700;color:${C.text}">${total}</td></tr></table>
 ${payment}
 </td></tr>
 <tr><td align="center" style="padding:16px 12px;${secondary};font-size:12px">EtiquetaYa · Monterrey, N.L.<br>Este correo se envió automáticamente al recibir un pago.</td></tr>
@@ -90,13 +101,15 @@ ${payment}
     `Nombre: ${order.name ?? "—"}`,
     `Correo: ${order.email ?? "—"}`,
     `Teléfono: ${order.phone ?? "—"}`,
-    "Entrega: Recoger en tienda",
+    `Entrega: ${deliveryText}`,
+    ...address.map((l) => `  ${l}`),
     "",
     ...textLines,
     ...(anyDesign
       ? ["", "Los diseños requieren iniciar sesión como personal de la tienda."]
       : []),
     "",
+    ...(shippingTotal ? [`Envío: ${shippingTotal}`] : []),
     `Total (IVA incluido): ${total}`,
     ...(stripeUrl ? ["", `Ver pago en Stripe: ${stripeUrl}`] : []),
     "",

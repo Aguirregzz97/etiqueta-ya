@@ -13,6 +13,12 @@ const order: OrderRecord = {
   name: "Ana <b>López</b>",
   phone: "+528112345678",
   totalCentavos: 123400,
+  fulfillment: "pickup",
+  shippingCentavos: 0,
+  shippingPostalCode: null,
+  shippingAddress: null,
+  carrier: null,
+  trackingNumber: null,
   stripePaymentIntentId: "pi_123",
   notifiedAt: null,
   createdAt: new Date("2026-12-02T18:00:00Z"),
@@ -107,5 +113,47 @@ describe("renderCustomerEmail", () => {
     const { html, text } = renderCustomerEmail(order, "new", opts);
     expect(html).not.toContain("/api/design-files/");
     expect(text).not.toContain("/api/design-files/");
+  });
+});
+
+describe("shipping orders", () => {
+  const shipped = {
+    ...order,
+    fulfillment: "shipping" as const,
+    shippingCentavos: 15000,
+    shippingPostalCode: "64000",
+    shippingAddress: {
+      name: "Ana López",
+      line1: "Av. Constitución 100",
+      line2: "Col. Centro",
+      city: "Monterrey",
+      state: "NL",
+      postalCode: "64000",
+      country: "MX",
+    },
+    carrier: "Estafeta",
+    trackingNumber: "ABC123",
+  };
+  const opts = { origin: "https://x.test" };
+
+  it("says it is on its way, with carrier and tracking", () => {
+    const mail = renderCustomerEmail(shipped, "ready", opts);
+    expect(mail.subject).toContain("va en camino");
+    expect(mail.text).toContain("Estafeta");
+    expect(mail.text).toContain("ABC123");
+    expect(mail.text).toContain("Enviado");
+  });
+
+  it("shows the address and shipping in the confirmation", () => {
+    const mail = renderCustomerEmail(shipped, "new", opts);
+    expect(mail.text).toContain("Envío a domicilio");
+    expect(mail.text).toContain("64000 Monterrey, NL");
+    expect(mail.text).toContain("Envío: $150.00");
+  });
+
+  it("keeps the pickup copy for pickup orders", () => {
+    const mail = renderCustomerEmail(order, "ready", opts);
+    expect(mail.subject).toContain("está listo");
+    expect(mail.text).toContain("Listo para recoger");
   });
 });

@@ -1,6 +1,7 @@
 // Order shapes shared by the server, the webhook handler and the order page.
 // Pure: no server-only imports.
 
+import type { Fulfillment, ShippingAddress } from "@/lib/shipping/delivery";
 import type { Stage } from "./stages";
 
 export const ORDER_STATUSES = [
@@ -42,7 +43,17 @@ export interface OrderRecord {
   email: string | null;
   name: string | null;
   phone: string | null;
+  /** IVA and shipping included. */
   totalCentavos: number;
+  fulfillment: Fulfillment;
+  /** Shipping charged, IVA included (0 for pickup). */
+  shippingCentavos: number;
+  /** The CP the shipping was quoted for. */
+  shippingPostalCode: string | null;
+  /** The address Stripe collected (shipping orders). */
+  shippingAddress: ShippingAddress | null;
+  carrier: string | null;
+  trackingNumber: string | null;
   stripePaymentIntentId: string | null;
   notifiedAt: Date | null;
   createdAt: Date;

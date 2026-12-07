@@ -23,6 +23,12 @@ function makeOrder(status: OrderStatus, extra: Partial<OrderRecord> = {}) {
     name: null,
     phone: null,
     totalCentavos: 50000,
+    fulfillment: "pickup",
+    shippingCentavos: 0,
+    shippingPostalCode: null,
+    shippingAddress: null,
+    carrier: null,
+    trackingNumber: null,
     stripePaymentIntentId: null,
     notifiedAt: null,
     createdAt: new Date(),
@@ -126,6 +132,41 @@ describe("handleCheckoutEvent", () => {
     await handleCheckoutEvent(event("checkout.session.completed", {}), d);
     expect(d.onPaid).not.toHaveBeenCalled();
     expect(d.log).not.toHaveBeenCalled();
+  });
+
+  it("saves the address Stripe collected for a shipping order", async () => {
+    const { d, now } = deps(
+      makeOrder("pending", {
+        fulfillment: "shipping",
+        shippingCentavos: 15000,
+        shippingPostalCode: "64000",
+        totalCentavos: 65000,
+      }),
+    );
+    await handleCheckoutEvent(
+      event("checkout.session.completed", {
+        amount_total: 65000,
+        collected_information: {
+          shipping_details: {
+            name: "Ana López",
+            address: {
+              line1: "Av. Constitución 100",
+              line2: "Col. Centro",
+              city: "Monterrey",
+              state: "NL",
+              postal_code: "64000",
+              country: "MX",
+            },
+          },
+        } as Stripe.Checkout.Session["collected_information"],
+      }),
+      d,
+    );
+    expect(now().status).toBe("paid");
+    expect(now().shippingAddress).toMatchObject({
+      postalCode: "64000",
+      city: "Monterrey",
+    });
   });
 
   it("does not repeat side effects once notified", async () => {

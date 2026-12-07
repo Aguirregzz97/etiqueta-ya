@@ -274,7 +274,7 @@ export function variantPriceParts(
   // listPriceMxn rounds once, after IVA: the amount before IVA, rounded,
   // and IVA as the rest.
   const items = round2(saleUsd(usd, tienda) * mxnPerUsd * (1 + FX_BUFFER));
-  return { items, fixed: 0, iva: round2(total - items), total };
+  return { items, fixed: 0, shipping: 0, iva: round2(total - items), total };
 }
 
 /** Cheapest known price among the variants; null when none is known. */

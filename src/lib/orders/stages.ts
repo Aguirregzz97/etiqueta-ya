@@ -1,6 +1,8 @@
 // Where a paid order is in the shop's work. Pure: shared by server code,
 // pages and tests. Payment lives in order.status; this is order.stage.
 
+import type { Fulfillment } from "@/lib/shipping/delivery";
+
 export const STAGES = [
   "new",
   "in_production",
@@ -61,4 +63,28 @@ export function canRefund(stage: Stage): boolean {
 /** Whether an event of this kind emails the customer. */
 export function sendsEmail(kind: EventKind): boolean {
   return kind === "paid" || kind === "advance";
+}
+
+/** A stage's name for this order: shipped orders are "Enviado" when ready. */
+export function stageLabel(
+  stage: Stage,
+  fulfillment: Fulfillment = "pickup",
+): string {
+  return stage === "ready" && fulfillment === "shipping"
+    ? "Enviado"
+    : STAGE_LABEL[stage];
+}
+
+/** The button that moves an order into `next`. */
+export function nextActionLabel(
+  next: Stage,
+  fulfillment: Fulfillment = "pickup",
+): string {
+  if (next === "in_production") return "Pasar a producción";
+  if (next === "ready")
+    return fulfillment === "shipping"
+      ? "Marcar como enviado"
+      : "Marcar como listo";
+  if (next === "delivered") return "Marcar como entregado";
+  return STAGE_LABEL[next];
 }

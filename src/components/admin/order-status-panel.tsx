@@ -29,15 +29,11 @@ import {
   refundOrder,
   undoOrder,
 } from "@/lib/orders/admin-actions";
-import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
+import { nextActionLabel, stageLabel, type Stage } from "@/lib/orders/stages";
+import type { Fulfillment, Shipment } from "@/lib/shipping/delivery";
 import { cn } from "@/lib/utils";
+import { ShipDialog } from "./ship-dialog";
 import { StageToast, advancedToast, useStageToast } from "./stage-toast";
-
-const NEXT_ACTION: Partial<Record<Stage, string>> = {
-  in_production: "Pasar a producción",
-  ready: "Marcar como listo",
-  delivered: "Marcar como entregado",
-};
 
 /**
  * The order's current stage and what staff can do with it: one primary
@@ -49,6 +45,7 @@ export function OrderStatusPanel({
   stage,
   next,
   previous,
+  fulfillment,
   children,
 }: {
   orderId: string;
@@ -56,17 +53,34 @@ export function OrderStatusPanel({
   next: Stage | null;
   /** Where "go back" lands (null when there is nowhere to go). */
   previous: Stage | null;
+  fulfillment: Fulfillment;
   /** The timeline and email rows, rendered on the server. */
   children: React.ReactNode;
 }) {
   const { toast, pending, run, undo, dismiss } = useStageToast();
   const [refundOpen, setRefundOpen] = useState(false);
+  const [shipOpen, setShipOpen] = useState(false);
+  const label = (s: Stage) => stageLabel(s, fulfillment);
 
   function advance() {
     if (!next) return;
+    // A shipment asks for the carrier and tracking first.
+    if (next === "ready" && fulfillment === "shipping") {
+      setShipOpen(true);
+      return;
+    }
     run(
       () => advanceOrder(orderId, stage),
-      (emailFailed) => advancedToast(orderId, next, emailFailed),
+      (emailFailed) => advancedToast(orderId, next, emailFailed, fulfillment),
+    );
+  }
+
+  function ship(shipment: Shipment) {
+    setShipOpen(false);
+    run(
+      () => advanceOrder(orderId, stage, shipment),
+      (emailFailed) =>
+        advancedToast(orderId, "ready", emailFailed, fulfillment),
     );
   }
 
@@ -77,7 +91,7 @@ export function OrderStatusPanel({
       () => ({
         tone: "ok",
         text: target
-          ? `Regresado a ${STAGE_LABEL[target]}. No se envió correo.`
+          ? `Regresado a ${label(target)}. No se envió correo.`
           : "Cambio deshecho.",
       }),
     );
@@ -126,7 +140,7 @@ export function OrderStatusPanel({
                     : "bg-brand animate-pulse",
               )}
             />
-            {STAGE_LABEL[stage]}
+            {label(stage)}
           </p>
         </div>
         {previous || !refunded ? (
@@ -148,8 +162,8 @@ export function OrderStatusPanel({
                 <DropdownMenuItem onClick={() => goBack(stage)}>
                   <Undo2Icon />
                   {refunded
-                    ? `Quitar reembolso (volver a ${STAGE_LABEL[previous]})`
-                    : `Regresar a ${STAGE_LABEL[previous]}`}
+                    ? `Quitar reembolso (volver a ${label(previous)})`
+                    : `Regresar a ${label(previous)}`}
                 </DropdownMenuItem>
               ) : null}
               {!refunded ? (
@@ -174,7 +188,7 @@ export function OrderStatusPanel({
             disabled={pending}
             onClick={advance}
           >
-            {pending ? "Guardando…" : (NEXT_ACTION[next] ?? STAGE_LABEL[next])}
+            {pending ? "Guardando…" : nextActionLabel(next, fulfillment)}
             {pending ? null : <ArrowRightIcon data-icon="inline-end" />}
           </Button>
           <p className="text-muted-foreground text-center text-xs">
@@ -214,6 +228,12 @@ export function OrderStatusPanel({
         </DialogContent>
       </Dialog>
 
+      <ShipDialog
+        open={shipOpen}
+        onOpenChange={setShipOpen}
+        pending={pending}
+        onConfirm={ship}
+      />
       <StageToast
         toast={toast}
         pending={pending}

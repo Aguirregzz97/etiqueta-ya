@@ -11,6 +11,13 @@ export const BOARD_STAGES = [
 ] as const satisfies readonly Stage[];
 export type BoardStage = (typeof BOARD_STAGES)[number];
 
+/** Column titles: the ready column holds both pickups and shipments. */
+export const BOARD_COLUMN_LABEL: Record<BoardStage, string> = {
+  new: "Nuevo",
+  in_production: "En producción",
+  ready: "Listo / Enviado",
+};
+
 export function isBoardStage(stage: Stage): stage is BoardStage {
   return (BOARD_STAGES as readonly Stage[]).includes(stage);
 }

@@ -15,6 +15,7 @@ import { validateSettings, type Settings } from "@/lib/settings/schema";
 import type { SettingsVersion } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
 import { AvisosTab } from "./avisos-tab";
+import { EnvioTab } from "./envio-tab";
 import { DigitalTab } from "./digital-tab";
 import { sectionValid } from "./fields";
 import { HistoryTab } from "./history-tab";
@@ -42,7 +43,7 @@ function ErrorDot({
   section,
 }: {
   errors: Record<string, string>;
-  section: "digital" | "laser" | "tienda" | "avisos";
+  section: "digital" | "laser" | "tienda" | "avisos" | "envio";
 }) {
   if (sectionValid(errors, section)) return null;
   return (
@@ -204,6 +205,14 @@ export function SettingsForm({
               <ErrorDot errors={errors} section="tienda" />
             </TabsTrigger>
             <TabsTrigger
+              value="envio"
+              data-testid="settings-tab-envio"
+              className={TRIGGER}
+            >
+              Envío
+              <ErrorDot errors={errors} section="envio" />
+            </TabsTrigger>
+            <TabsTrigger
               value="avisos"
               data-testid="settings-tab-avisos"
               className={TRIGGER}
@@ -228,6 +237,9 @@ export function SettingsForm({
         </TabsContent>
         <TabsContent value="tienda" className="pt-4">
           <TiendaTab key={resets} {...tab} />
+        </TabsContent>
+        <TabsContent value="envio" className="pt-4">
+          <EnvioTab key={resets} {...tab} />
         </TabsContent>
         <TabsContent value="avisos" className="pt-4">
           <AvisosTab

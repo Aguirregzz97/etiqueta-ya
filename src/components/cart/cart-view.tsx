@@ -8,14 +8,25 @@ import { cn } from "@/lib/utils";
 import { PriceLines } from "@/components/pricing/price-lines";
 import { KIND_EDIT_PATH, maxQuantityOf } from "@/lib/cart/kinds";
 import { cartTotals } from "@/lib/cart/ops";
+import { partsWithShipping } from "@/lib/pricing/parts";
+import { shippingQuote } from "@/lib/shipping/quote";
+import {
+  PICKUP,
+  readDelivery,
+  toDelivery,
+  writeDelivery,
+  type DeliveryDraft,
+} from "@/lib/shipping/storage";
 import {
   MAX_CHECKOUT_CENTAVOS,
   checkoutLimit,
+  toCentavos,
   type LineProblemReason,
 } from "@/lib/orders/build";
 import type { Settings } from "@/lib/settings/schema";
 import { ContactLinks } from "@/components/site/contact-links";
 import { CartLineImage } from "./cart-line-image";
+import { DeliveryPicker } from "./delivery-picker";
 import { useCart, type CartOpResult } from "./cart-provider";
 
 const mxn = new Intl.NumberFormat("es-MX", {
@@ -36,6 +47,7 @@ function PayButton({
   subtotal,
   paying,
   checkoutEnabled,
+  needsPostalCode,
   onPay,
 }: {
   lines: number;
@@ -43,6 +55,8 @@ function PayButton({
   subtotal: number;
   paying: boolean;
   checkoutEnabled: boolean;
+  /** Shipping is chosen but the CP isn't valid yet. */
+  needsPostalCode: boolean;
   onPay: () => void;
 }) {
   if (!checkoutEnabled) {
@@ -61,7 +75,7 @@ function PayButton({
     <Button
       size="lg"
       className="w-full"
-      disabled={pricedCount === 0 || paying}
+      disabled={pricedCount === 0 || paying || needsPostalCode}
       onClick={onPay}
     >
       {paying ? "Redirigiendo al pago…" : label}
@@ -103,12 +117,27 @@ export function CartView({
   const [message, setMessage] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [problems, setProblems] = useState<Map<string, string>>(new Map());
+  // The server has no localStorage. The picker only shows once the cart has
+  // loaded (after hydration), so the two first renders still match.
+  const [delivery, setDeliveryState] = useState<DeliveryDraft>(() =>
+    typeof window === "undefined" ? PICKUP : readDelivery(),
+  );
+  const setDelivery = (next: DeliveryDraft) => {
+    setDeliveryState(next);
+    writeDelivery(next);
+  };
+  const shippingMxn =
+    delivery.method === "shipping"
+      ? shippingQuote(delivery.postalCode, settings.envio)
+      : 0;
 
   const pay = async () => {
+    const chosen = toDelivery(delivery);
+    if (!chosen) return;
     setPaying(true);
     setMessage(null);
     setProblems(new Map());
-    const result = await checkout();
+    const result = await checkout(chosen);
     if (result.ok) {
       window.location.assign(result.url);
       return; // keep the busy state while the browser leaves
@@ -156,8 +185,12 @@ export function CartView({
     cartTotals(items, { mxnPerUsd, settings });
   // Removed products don't count as lines to pay or to price.
   const forSale = lines.length - unavailableCount;
+  const shipping = shippingMxn ?? 0;
+  const parts = partsWithShipping(breakdown, shipping);
+  const total = Math.round((subtotal + shipping) * 100) / 100;
   const limit = checkoutLimit(
     lines.map((l) => ({ unitPrice: l.unitPrice, quantity: l.item.quantity })),
+    toCentavos(shipping),
   );
 
   return (
@@ -294,9 +327,16 @@ export function CartView({
       </div>
       <aside className="bg-card h-fit space-y-4 rounded-2xl border p-5">
         {breakdown.total > 0 ? (
+          <DeliveryPicker
+            value={delivery}
+            onChange={setDelivery}
+            shippingMxn={shippingMxn}
+          />
+        ) : null}
+        {breakdown.total > 0 ? (
           <PriceLines
             className="border-b pb-3"
-            parts={breakdown}
+            parts={parts}
             itemsLabel="Productos"
           />
         ) : null}
@@ -308,7 +348,7 @@ export function CartView({
           >
             {forSale > 0 && unpricedCount === forSale
               ? "Precio por confirmar"
-              : mxn.format(subtotal)}
+              : mxn.format(total)}
           </p>
         </div>
         <p className="text-muted-foreground text-xs">
@@ -325,21 +365,16 @@ export function CartView({
           <PayButton
             lines={forSale}
             unpricedCount={unpricedCount}
-            subtotal={subtotal}
+            subtotal={total}
             paying={paying}
             checkoutEnabled={checkoutEnabled}
+            needsPostalCode={shippingMxn === null}
             onPay={() => void pay()}
           />
         )}
         {checkoutEnabled && unpricedCount > 0 && unpricedCount < forSale ? (
           <p className="text-muted-foreground text-xs">
             Los productos con precio por confirmar se quedan en tu carrito.
-          </p>
-        ) : null}
-        {checkoutEnabled ? (
-          <p className="text-muted-foreground text-xs">
-            Recoges tu pedido en Monterrey. Si necesitas envío, escríbenos
-            después de pagar.
           </p>
         ) : null}
       </aside>

@@ -9,6 +9,7 @@ import { paidCartLineIds, type PaidLine } from "./match";
 import { verifyOrderToken } from "./order-token";
 import { MY_ORDERS_LIMIT, reorderHref } from "./reorder";
 import { isStage, type Stage } from "./stages";
+import { isFulfillment, type Fulfillment } from "@/lib/shipping/delivery";
 import type { OrderLineDraft, OrderRecord, OrderStatus } from "./types";
 import type { WebhookDeps } from "./webhook";
 
@@ -20,6 +21,9 @@ export async function insertOrder(input: {
   ownerGuestId: string | null;
   email: string | null;
   totalCentavos: number;
+  fulfillment: Fulfillment;
+  shippingCentavos: number;
+  shippingPostalCode: string | null;
   lines: OrderLineDraft[];
 }): Promise<void> {
   const db = getDb();
@@ -31,6 +35,9 @@ export async function insertOrder(input: {
       ownerGuestId: input.ownerGuestId,
       email: input.email,
       totalCentavos: input.totalCentavos,
+      fulfillment: input.fulfillment,
+      shippingCentavos: input.shippingCentavos,
+      shippingPostalCode: input.shippingPostalCode,
     }),
     db.insert(orderLine).values(
       input.lines.map((line) => ({
@@ -77,6 +84,12 @@ export async function getOrder(id: string): Promise<OrderRecord | null> {
     name: row.name,
     phone: row.phone,
     totalCentavos: row.totalCentavos,
+    fulfillment: isFulfillment(row.fulfillment) ? row.fulfillment : "pickup",
+    shippingCentavos: row.shippingCentavos,
+    shippingPostalCode: row.shippingPostalCode,
+    shippingAddress: row.shippingAddress ?? null,
+    carrier: row.carrier,
+    trackingNumber: row.trackingNumber,
     stripePaymentIntentId: row.stripePaymentIntentId,
     notifiedAt: row.notifiedAt,
     createdAt: row.createdAt,
@@ -221,6 +234,7 @@ export interface CustomerOrderRow {
   number: number;
   status: OrderStatus;
   stage: Stage;
+  fulfillment: Fulfillment;
   /** Paid date, or when checkout started for a payment still in progress. */
   placedAt: Date;
   totalCentavos: number;
@@ -249,6 +263,7 @@ export async function listOrdersForUser(
       number: order.number,
       status: order.status,
       stage: order.stage,
+      fulfillment: order.fulfillment,
       paidAt: order.paidAt,
       createdAt: order.createdAt,
       totalCentavos: order.totalCentavos,
@@ -301,6 +316,7 @@ export async function listOrdersForUser(
       number: r.number,
       status: r.status as OrderStatus,
       stage: isStage(r.stage) ? r.stage : "new",
+      fulfillment: isFulfillment(r.fulfillment) ? r.fulfillment : "pickup",
       placedAt: r.paidAt ?? r.createdAt,
       totalCentavos: r.totalCentavos,
       lineCount: own.length,

@@ -26,6 +26,9 @@ export function PriceLines({
     ...(parts.fixed > 0
       ? [["Cargo por trabajo", parts.fixed] as [string, number]]
       : []),
+    ...(parts.shipping > 0
+      ? [["Envío", parts.shipping] as [string, number]]
+      : []),
     [`IVA (${Math.round(IVA_RATE * 100)} %)`, parts.iva],
   ];
   return (

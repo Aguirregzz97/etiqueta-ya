@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { undoOrder, type AdminActionResult } from "@/lib/orders/admin-actions";
-import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
+import { stageLabel, type Stage } from "@/lib/orders/stages";
+import type { Fulfillment } from "@/lib/shipping/delivery";
 import { cn } from "@/lib/utils";
 
 const ERRORS: Record<
@@ -31,12 +32,13 @@ export function advancedToast(
   orderId: string,
   next: Stage,
   emailFailed: boolean,
+  fulfillment: Fulfillment = "pickup",
 ): StageToastState {
   return {
     tone: emailFailed ? "warn" : "ok",
     text: emailFailed
-      ? `Movido a ${STAGE_LABEL[next]}. El correo al cliente no se envió.`
-      : `Movido a ${STAGE_LABEL[next]}. Le avisamos al cliente por correo.`,
+      ? `Movido a ${stageLabel(next, fulfillment)}. El correo al cliente no se envió.`
+      : `Movido a ${stageLabel(next, fulfillment)}. Le avisamos al cliente por correo.`,
     undo: {
       orderId,
       from: next,

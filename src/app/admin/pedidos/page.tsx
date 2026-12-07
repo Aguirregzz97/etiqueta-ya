@@ -14,7 +14,8 @@ import {
 import { BOARD_STAGES, groupForBoard } from "@/lib/orders/board";
 import { formatCentavos } from "@/lib/orders/email";
 import { timeAgo } from "@/lib/orders/format";
-import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
+import { stageLabel, type Stage } from "@/lib/orders/stages";
+import type { Fulfillment } from "@/lib/shipping/delivery";
 import { orderLabel } from "@/lib/orders/types";
 import { cn } from "@/lib/utils";
 
@@ -226,7 +227,9 @@ function OrderList({
               </p>
             </div>
             <div className="flex items-center gap-3">
-              {showStage ? <StageBadge stage={row.stage} /> : null}
+              {showStage ? (
+                <StageBadge stage={row.stage} fulfillment={row.fulfillment} />
+              ) : null}
               {row.emailProblem ? (
                 <Badge variant="destructive">Correo no enviado</Badge>
               ) : null}
@@ -241,10 +244,16 @@ function OrderList({
   );
 }
 
-function StageBadge({ stage }: { stage: Stage }) {
+function StageBadge({
+  stage,
+  fulfillment,
+}: {
+  stage: Stage;
+  fulfillment: Fulfillment;
+}) {
   return (
     <Badge variant={stage === "refunded" ? "destructive" : "secondary"}>
-      {STAGE_LABEL[stage]}
+      {stageLabel(stage, fulfillment)}
     </Badge>
   );
 }

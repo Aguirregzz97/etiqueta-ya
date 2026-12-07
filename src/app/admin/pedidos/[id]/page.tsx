@@ -6,6 +6,7 @@ import {
   MessageCircleIcon,
   PhoneIcon,
   StoreIcon,
+  TruckIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,14 +17,15 @@ import { staffStepDetails } from "@/components/admin/staff-step-details";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { requireStaff } from "@/lib/admin/staff";
 import { getAdminOrder } from "@/lib/orders/admin";
+import { addressLines, postalCodeMismatch } from "@/lib/shipping/delivery";
 import { formatCentavos } from "@/lib/orders/email";
 import { lineImage } from "@/lib/orders/line-image";
 import { getPaidLines } from "@/lib/orders/server";
 import { getSettings } from "@/lib/settings/server";
 import { timeAgo, whatsAppLink } from "@/lib/orders/format";
 import {
-  STAGE_LABEL,
   nextStage,
+  stageLabel,
   sendsEmail,
   undoTarget,
   type EventKind,
@@ -75,12 +77,14 @@ export default async function AdminOrderPage({
   const configByCartLine = new Map(
     paidLines.map((l) => [l.cartLineId, l.config]),
   );
-  const steps = buildTimeline(order.stage, events);
+  const steps = buildTimeline(order.stage, events, order.fulfillment);
   const previous = undoTarget(
     order.stage,
     order.stage === "refunded" ? refundedFrom(events) : null,
   );
   const wa = whatsAppLink(order.phone);
+  const mismatch = postalCodeMismatch(order);
+  const shipped = order.fulfillment === "shipping";
   const stripeUrl = order.stripePaymentIntentId
     ? `https://dashboard.stripe.com/${stripeTestMode() ? "test/" : ""}payments/${encodeURIComponent(order.stripePaymentIntentId)}`
     : null;
@@ -151,6 +155,7 @@ export default async function AdminOrderPage({
             orderId={order.id}
             stage={order.stage}
             next={nextStage(order.stage)}
+            fulfillment={order.fulfillment}
             previous={previous}
           >
             <div className="border-t pt-5">
@@ -285,10 +290,6 @@ export default async function AdminOrderPage({
                     ) : null}
                   </li>
                 ) : null}
-                <li className="text-muted-foreground inline-flex items-center gap-2">
-                  <StoreIcon className="size-4 shrink-0" aria-hidden />
-                  Recoger en tienda
-                </li>
               </ul>
             </section>
 
@@ -298,6 +299,11 @@ export default async function AdminOrderPage({
                 {formatCentavos(order.totalCentavos)}
               </p>
               <p className="text-muted-foreground text-sm">IVA incluido</p>
+              {order.shippingCentavos > 0 ? (
+                <p className="text-muted-foreground text-sm">
+                  Incluye envío {formatCentavos(order.shippingCentavos)}
+                </p>
+              ) : null}
               {order.paidAt ? (
                 <p className="text-muted-foreground mt-2 text-sm">
                   {dateFormat.format(order.paidAt)}
@@ -313,6 +319,47 @@ export default async function AdminOrderPage({
                   Ver en Stripe
                   <ExternalLinkIcon className="size-3.5" aria-hidden />
                 </a>
+              ) : null}
+            </section>
+
+            <section className={card} data-testid="admin-delivery">
+              <h2 className={cardTitle}>Entrega</h2>
+              <p className="inline-flex items-center gap-2 font-medium">
+                {shipped ? (
+                  <TruckIcon className="size-4 shrink-0" aria-hidden />
+                ) : (
+                  <StoreIcon className="size-4 shrink-0" aria-hidden />
+                )}
+                {shipped ? "Envío a domicilio" : "Recoger en tienda"}
+              </p>
+              {shipped ? (
+                order.shippingAddress ? (
+                  <div className="mt-2 text-sm">
+                    {addressLines(order.shippingAddress).map((line, i) => (
+                      <p key={i}>{line}</p>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-destructive mt-2 text-sm">
+                    Sin dirección: revisa el pago en Stripe.
+                  </p>
+                )
+              ) : null}
+              {shipped && (order.carrier || order.trackingNumber) ? (
+                <p className="text-muted-foreground mt-2 text-sm">
+                  {[
+                    order.carrier && `Paquetería: ${order.carrier}`,
+                    order.trackingNumber && `Guía: ${order.trackingNumber}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
+              {mismatch ? (
+                <p role="alert" className="text-destructive mt-2 text-sm">
+                  CP de la dirección ({mismatch.actual}) distinto al cotizado (
+                  {mismatch.quoted}). Revisa el costo de envío.
+                </p>
               ) : null}
             </section>
           </div>
@@ -331,7 +378,7 @@ export default async function AdminOrderPage({
                     {KIND_LABEL[event.kind]}
                     {event.kind === "paid"
                       ? ""
-                      : ` ${STAGE_LABEL[event.stage]}`}
+                      : ` ${stageLabel(event.stage, order.fulfillment)}`}
                     <span className="text-muted-foreground">
                       {" · "}
                       {event.byName ?? "Sistema"}

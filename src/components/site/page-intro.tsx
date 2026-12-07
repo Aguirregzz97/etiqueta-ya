@@ -10,7 +10,7 @@ export function PageIntro({
 }: {
   title: string;
   text: string;
-  /** Adds "Impresas en Monterrey. Recoges tu pedido aquí." */
+  /** Adds "Impresas en Monterrey. Recoge aquí o te lo enviamos a todo México." */
   local?: boolean;
   className?: string;
 }) {
@@ -25,7 +25,7 @@ export function PageIntro({
       {local ? (
         <p className="text-muted-foreground flex items-center gap-2 text-sm">
           <MapPinIcon className="text-brand-ink size-4 shrink-0" aria-hidden />
-          Impresas en Monterrey. Recoges tu pedido aquí.
+          Impresas en Monterrey. Recoge aquí o te lo enviamos a todo México.
         </p>
       ) : null}
     </header>

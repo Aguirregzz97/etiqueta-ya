@@ -10,6 +10,7 @@ import {
   buildOrderLines,
   checkoutLimit,
   orderTotalCentavos,
+  stripeShippingParams,
   stripeLineItems,
   toCentavos,
 } from "./build";
@@ -176,5 +177,34 @@ describe("checkoutLimit", () => {
         { unitPrice: 2_000, quantity: 999 },
       ]),
     ).toBe("line");
+  });
+});
+
+describe("stripeShippingParams", () => {
+  it("adds nothing for pickup", () => {
+    expect(stripeShippingParams(null)).toEqual({});
+  });
+  it("collects a Mexican address and charges the shipping, IVA included", () => {
+    expect(stripeShippingParams(15000)).toEqual({
+      shipping_address_collection: { allowed_countries: ["MX"] },
+      shipping_options: [
+        {
+          shipping_rate_data: {
+            type: "fixed_amount",
+            display_name: "Envío a domicilio",
+            fixed_amount: { amount: 15000, currency: "mxn" },
+            tax_behavior: "inclusive",
+          },
+        },
+      ],
+    });
+  });
+});
+
+describe("checkoutLimit with shipping", () => {
+  it("counts the shipping toward the maximum", () => {
+    const lines = [{ unitPrice: 999_999.0, quantity: 1 }];
+    expect(checkoutLimit(lines)).toBe("ok");
+    expect(checkoutLimit(lines, 15000)).toBe("order");
   });
 });

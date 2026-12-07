@@ -15,12 +15,16 @@ import {
 } from "@/lib/design-files/server";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { getSettingsStrict } from "@/lib/settings/server";
+import { deliverySchema } from "@/lib/shipping/delivery";
+import { shippingQuote } from "@/lib/shipping/quote";
 import { getStripe, requestOrigin } from "@/lib/stripe/server";
 import {
   MAX_CHECKOUT_CENTAVOS,
   buildOrderLines,
   orderTotalCentavos,
   stripeLineItems,
+  stripeShippingParams,
+  toCentavos,
   type LineProblem,
 } from "./build";
 import { cancelPendingOrder, insertOrder, setStripeSession } from "./server";
@@ -29,7 +33,7 @@ export type StartCheckoutResult =
   | { ok: true; url: string }
   | {
       ok: false;
-      error: "empty" | "problems" | "too-large" | "server";
+      error: "empty" | "problems" | "too-large" | "postal-code" | "server";
       problems?: LineProblem[];
     };
 
@@ -58,8 +62,12 @@ function parseGuestItems(raw: unknown): {
 
 export async function startCheckout(
   guestItems: unknown,
+  deliveryRaw: unknown,
 ): Promise<StartCheckoutResult> {
   try {
+    const parsedDelivery = deliverySchema.safeParse(deliveryRaw);
+    if (!parsedDelivery.success) return { ok: false, error: "postal-code" };
+    const delivery = parsedDelivery.data;
     const who = await getRequester();
     const signedIn = who.userId !== null;
     const { items, problems: parseProblems } = signedIn
@@ -84,7 +92,14 @@ export async function startCheckout(
       return { ok: false, error: "problems", problems: allProblems };
     }
     if (lines.length === 0) return { ok: false, error: "empty" };
-    const totalCentavos = orderTotalCentavos(lines);
+    // Re-priced here: the browser's shipping price is never trusted.
+    let shippingCentavos = 0;
+    if (delivery.method === "shipping") {
+      const mxn = shippingQuote(delivery.postalCode, settings.envio);
+      if (mxn === null) return { ok: false, error: "postal-code" };
+      shippingCentavos = toCentavos(mxn);
+    }
+    const totalCentavos = orderTotalCentavos(lines) + shippingCentavos;
     if (totalCentavos > MAX_CHECKOUT_CENTAVOS) {
       return { ok: false, error: "too-large" };
     }
@@ -105,6 +120,10 @@ export async function startCheckout(
       ownerGuestId,
       email,
       totalCentavos,
+      fulfillment: delivery.method,
+      shippingCentavos,
+      shippingPostalCode:
+        delivery.method === "shipping" ? delivery.postalCode : null,
       lines,
     });
 
@@ -121,7 +140,10 @@ export async function startCheckout(
           phone_number_collection: { enabled: true },
           ...(email ? { customer_email: email } : {}),
           client_reference_id: orderId,
-          metadata: { orderId },
+          metadata: { orderId, fulfillment: delivery.method },
+          ...stripeShippingParams(
+            delivery.method === "shipping" ? shippingCentavos : null,
+          ),
           // Stripe's maximum is 24 h; stay a minute under it.
           expires_at: Math.floor(Date.now() / 1000) + DAY_S - 60,
           success_url: `${origin}/pedido/${orderId}`,

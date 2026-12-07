@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 import { designFile } from "./design-file-schema";
+import type { ShippingAddress } from "@/lib/shipping/delivery";
 
 /** One checkout. Prices are frozen on its lines; Stripe only moves the money. */
 export const order = pgTable(
@@ -33,7 +34,17 @@ export const order = pgTable(
     /** IVA included. */
     totalCentavos: integer("total_centavos").notNull(),
     currency: text("currency").default("mxn").notNull(),
+    /** pickup or shipping (src/lib/shipping/delivery.ts). */
     fulfillment: text("fulfillment").default("pickup").notNull(),
+    /** Shipping charged, centavos, IVA included (0 for pickup). */
+    shippingCentavos: integer("shipping_centavos").default(0).notNull(),
+    /** The postal code the shipping price was quoted for. */
+    shippingPostalCode: text("shipping_postal_code"),
+    /** The address Stripe collected. */
+    shippingAddress: jsonb("shipping_address").$type<ShippingAddress>(),
+    /** Set when a shipping order is marked "Enviado". */
+    carrier: text("carrier"),
+    trackingNumber: text("tracking_number"),
     /** Work stage once paid (src/lib/orders/stages.ts). */
     stage: text("stage").default("new").notNull(),
     stripeSessionId: text("stripe_session_id").unique(),
@@ -54,6 +65,10 @@ export const order = pgTable(
     index("order_owner_guest_id_idx").on(table.ownerGuestId),
     index("order_status_idx").on(table.status),
     index("order_stage_idx").on(table.stage),
+    check(
+      "order_fulfillment_valid",
+      sql`${table.fulfillment} in ('pickup', 'shipping')`,
+    ),
     check(
       "order_stage_valid",
       sql`${table.stage} in ('new', 'in_production', 'ready', 'delivered', 'refunded')`,

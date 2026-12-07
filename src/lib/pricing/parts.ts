@@ -10,6 +10,8 @@ export interface PriceParts {
   items: number;
   /** Per-job charge ("cargo por trabajo"), before IVA. */
   fixed: number;
+  /** Shipping, before IVA. */
+  shipping: number;
   iva: number;
   total: number;
 }
@@ -26,6 +28,7 @@ export function partsFromQuote(quote: {
   return {
     items: round2(quote.subtotal - fixed),
     fixed,
+    shipping: 0,
     iva: quote.iva,
     total: quote.total,
   };
@@ -34,7 +37,7 @@ export function partsFromQuote(quote: {
 /** From a price with IVA included (Tienda products): IVA taken back out. */
 export function partsFromGross(total: number): PriceParts {
   const iva = round2(total - total / (1 + IVA_RATE));
-  return { items: round2(total - iva), fixed: 0, iva, total };
+  return { items: round2(total - iva), fixed: 0, shipping: 0, iva, total };
 }
 
 /** Several lines' parts, each times its quantity. */
@@ -46,7 +49,23 @@ export function sumParts(
   return {
     items: sum("items"),
     fixed: sum("fixed"),
+    shipping: sum("shipping"),
     iva: sum("iva"),
     total: sum("total"),
+  };
+}
+
+/** Adds a shipping price with IVA included, split into Envío and its IVA. */
+export function partsWithShipping(
+  parts: PriceParts,
+  shippingGrossMxn: number,
+): PriceParts {
+  if (shippingGrossMxn <= 0) return parts;
+  const shipping = round2(shippingGrossMxn / (1 + IVA_RATE));
+  return {
+    ...parts,
+    shipping: round2(parts.shipping + shipping),
+    iva: round2(parts.iva + shippingGrossMxn - shipping),
+    total: round2(parts.total + shippingGrossMxn),
   };
 }

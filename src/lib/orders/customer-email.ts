@@ -1,7 +1,8 @@
 // The emails a customer gets as their order moves. Pure: subject, HTML, text.
 import { formatCentavos } from "./email";
 import { C, FONT, button, escapeHtml } from "./email-parts";
-import { MAIN_STAGES, STAGE_LABEL, type Stage } from "./stages";
+import { addressLines, type Fulfillment } from "@/lib/shipping/delivery";
+import { MAIN_STAGES, stageLabel, type Stage } from "./stages";
 import { orderLabel, type OrderRecord } from "./types";
 
 export type EmailStage = Exclude<Stage, "refunded">;
@@ -40,7 +41,7 @@ const COPY: Record<
  * the current one a ring, upcoming ones an empty circle, joined by a line.
  * Tables and inline styles only (what email clients support).
  */
-function stageTrack(stage: EmailStage): string {
+function stageTrack(stage: EmailStage, fulfillment: Fulfillment): string {
   const current = MAIN_STAGES.indexOf(stage);
   const circle = (i: number) => {
     const base =
@@ -56,7 +57,7 @@ function stageTrack(stage: EmailStage): string {
   const label = (i: number) => {
     const color = i === current ? C.primary : i < current ? C.text : C.muted;
     const weight = i === current ? 700 : i < current ? 600 : 400;
-    return `<td style="padding-left:12px;font-family:${FONT};font-size:14px;line-height:22px;color:${color};font-weight:${weight}">${escapeHtml(STAGE_LABEL[MAIN_STAGES[i]])}</td>`;
+    return `<td style="padding-left:12px;font-family:${FONT};font-size:14px;line-height:22px;color:${color};font-weight:${weight}">${escapeHtml(stageLabel(MAIN_STAGES[i], fulfillment))}</td>`;
   };
   const connector = (i: number) =>
     `<tr><td align="center" style="padding:0"><div style="width:2px;height:14px;background:${i < current ? C.primary : C.border};margin:0 auto;font-size:0;line-height:0">&nbsp;</div></td><td></td></tr>`;
@@ -68,11 +69,11 @@ function stageTrack(stage: EmailStage): string {
 }
 
 /** The same progress as plain text: "✓ Nuevo → ● En producción → …". */
-function stageTrackText(stage: EmailStage): string {
+function stageTrackText(stage: EmailStage, fulfillment: Fulfillment): string {
   const current = MAIN_STAGES.indexOf(stage);
   return MAIN_STAGES.map(
     (s, i) =>
-      `${i < current ? "✓" : i === current ? "●" : "○"} ${STAGE_LABEL[s]}`,
+      `${i < current ? "✓" : i === current ? "●" : "○"} ${stageLabel(s, fulfillment)}`,
   ).join("  →  ");
 }
 
@@ -83,7 +84,32 @@ export function renderCustomerEmail(
   opts: { origin: string; token?: string | null },
 ): { subject: string; html: string; text: string } {
   const label = orderLabel(order.number);
-  const copy = COPY[stage];
+  const shipped = order.fulfillment === "shipping";
+  const copy =
+    stage === "ready" && shipped
+      ? {
+          subject: (l: string) => `Tu pedido ${l} va en camino`,
+          heading: "Tu pedido va en camino",
+          message: "Lo enviamos a la dirección que nos diste.",
+        }
+      : COPY[stage];
+  const tracking =
+    stage === "ready" && shipped
+      ? [
+          order.carrier ? `Paquetería: ${order.carrier}` : null,
+          order.trackingNumber ? `Guía: ${order.trackingNumber}` : null,
+        ].filter((l): l is string => l !== null)
+      : [];
+  const delivery = shipped
+    ? [
+        "Envío a domicilio",
+        ...(order.shippingAddress ? addressLines(order.shippingAddress) : []),
+      ]
+    : ["Recoger en Monterrey"];
+  const shippingRow =
+    order.shippingCentavos > 0
+      ? `Envío: ${formatCentavos(order.shippingCentavos)}`
+      : null;
   const orderUrl = `${opts.origin}/pedido/${encodeURIComponent(order.id)}${
     opts.token ? `?t=${encodeURIComponent(opts.token)}` : ""
   }`;
@@ -100,7 +126,11 @@ export function renderCustomerEmail(
     )
     .join("");
   const summary = withLines
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px">${lineRows}<tr><td style="padding-top:12px;border-top:2px solid ${C.border};${body}">Total (IVA incluido)</td><td align="right" style="padding-top:12px;border-top:2px solid ${C.border};font-family:${FONT};font-size:20px;font-weight:700;color:${C.text}">${total}</td></tr></table>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px">${lineRows}${
+        shippingRow
+          ? `<tr><td style="padding:8px 0;${secondary}">Envío</td><td align="right" style="padding:8px 0;${body}">${formatCentavos(order.shippingCentavos)}</td></tr>`
+          : ""
+      }<tr><td style="padding-top:12px;border-top:2px solid ${C.border};${body}">Total (IVA incluido)</td><td align="right" style="padding-top:12px;border-top:2px solid ${C.border};font-family:${FONT};font-size:20px;font-weight:700;color:${C.text}">${total}</td></tr></table><div style="${secondary};margin-top:12px"><strong>Entrega</strong><br>${delivery.map(escapeHtml).join("<br>")}</div>`
     : "";
 
   const html = `<!doctype html>
@@ -113,7 +143,8 @@ export function renderCustomerEmail(
 <tr><td style="background:${C.card};border:1px solid ${C.border};border-top:0;border-radius:0 0 12px 12px;padding:24px">
 <div style="font-family:${FONT};font-size:20px;line-height:28px;font-weight:700;color:${C.text}">${escapeHtml(copy.heading)}</div>
 <p style="${body};margin:8px 0 0">${escapeHtml(copy.message)}</p>
-${stageTrack(stage)}
+${tracking.length ? `<p style="${body};margin:8px 0 0">${tracking.map(escapeHtml).join("<br>")}</p>` : ""}
+${stageTrack(stage, order.fulfillment)}
 ${summary}
 ${button(orderUrl, "Ver mi pedido")}
 </td></tr>
@@ -125,8 +156,9 @@ ${button(orderUrl, "Ver mi pedido")}
     `${copy.heading} · Pedido ${label}`,
     "",
     copy.message,
+    ...tracking,
     "",
-    stageTrackText(stage),
+    stageTrackText(stage, order.fulfillment),
     ...(withLines
       ? [
           "",
@@ -135,8 +167,12 @@ ${button(orderUrl, "Ver mi pedido")}
             ...(line.details.length ? [`  ${line.details.join(" · ")}`] : []),
             `  Cantidad: ${line.quantity} · ${formatCentavos(line.unitCentavos * line.quantity)}`,
           ]),
+          ...(shippingRow ? [shippingRow] : []),
           "",
           `Total (IVA incluido): ${total}`,
+          "",
+          "Entrega:",
+          ...delivery.map((l) => `  ${l}`),
         ]
       : []),
     "",

@@ -230,3 +230,21 @@ it("takes the job charge in pesos and centavos only", () => {
   s.laser.bw.fixedMxn = 150.55;
   expect(validateSettings(s).ok).toBe(true);
 });
+
+describe("envio settings", () => {
+  it("defaults to a flat $150", () => {
+    expect(DEFAULT_SETTINGS.envio).toEqual({ flatMxn: 150 });
+  });
+  it("accepts 0 to 10,000 with centavos, refuses the rest", () => {
+    const at = (flatMxn: number) =>
+      validateSettings({ ...DEFAULT_SETTINGS, envio: { flatMxn } });
+    expect(at(0).ok).toBe(true);
+    expect(at(99.5).ok).toBe(true);
+    expect(at(10_000).ok).toBe(true);
+    for (const bad of [-1, 10_000.01, 1.234]) {
+      const r = at(bad);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errors["envio.flatMxn"]).toBeTruthy();
+    }
+  });
+});

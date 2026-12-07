@@ -1,6 +1,10 @@
 // Stripe Checkout webhook logic. The route passes in the database operations,
 // so this file stays testable without a database.
 import type Stripe from "stripe";
+import {
+  addressFromStripe,
+  type ShippingAddress,
+} from "@/lib/shipping/delivery";
 import { transitionFor } from "./transitions";
 import type { OrderRecord, OrderStatus } from "./types";
 
@@ -9,6 +13,8 @@ export interface PaidFields {
   name: string | null;
   phone: string | null;
   stripePaymentIntentId: string | null;
+  /** Shipping orders: the address Stripe collected. */
+  shippingAddress: ShippingAddress | null;
 }
 
 export interface WebhookDeps {
@@ -91,6 +97,9 @@ function paidFields(session: Stripe.Checkout.Session): PaidFields {
     phone: session.customer_details?.phone ?? null,
     stripePaymentIntentId:
       typeof intent === "string" ? intent : (intent?.id ?? null),
+    shippingAddress: addressFromStripe(
+      session.collected_information?.shipping_details,
+    ),
   };
 }
 

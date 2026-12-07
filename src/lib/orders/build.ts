@@ -71,11 +71,13 @@ export function orderTotalCentavos(
 
 /**
  * Whether these priced lines fit in one Stripe payment, totalled the way
- * checkout does (unit price in centavos × quantity). "line": a single line
+ * checkout does (unit price in centavos × quantity, plus shipping). "line": a single line
  * is already over the maximum, so splitting the order won't help.
  */
 export function checkoutLimit(
   lines: { unitPrice: number | null; quantity: number }[],
+  /** Shipping, which counts toward the order's total. */
+  extraCentavos = 0,
 ): "ok" | "order" | "line" {
   const priced = lines.flatMap((l) =>
     l.unitPrice === null
@@ -85,7 +87,9 @@ export function checkoutLimit(
   if (priced.some((l) => orderTotalCentavos([l]) > MAX_CHECKOUT_CENTAVOS)) {
     return "line";
   }
-  return orderTotalCentavos(priced) > MAX_CHECKOUT_CENTAVOS ? "order" : "ok";
+  return orderTotalCentavos(priced) + extraCentavos > MAX_CHECKOUT_CENTAVOS
+    ? "order"
+    : "ok";
 }
 
 export function stripeLineItems(
@@ -104,4 +108,27 @@ export function stripeLineItems(
       },
     };
   });
+}
+
+/** Stripe's shipping fields: null is pickup (no address, no charge). */
+export function stripeShippingParams(
+  shippingCentavos: number | null,
+): Pick<
+  Stripe.Checkout.SessionCreateParams,
+  "shipping_address_collection" | "shipping_options"
+> {
+  if (shippingCentavos === null) return {};
+  return {
+    shipping_address_collection: { allowed_countries: ["MX"] },
+    shipping_options: [
+      {
+        shipping_rate_data: {
+          type: "fixed_amount",
+          display_name: "Envío a domicilio",
+          fixed_amount: { amount: shippingCentavos, currency: "mxn" },
+          tax_behavior: "inclusive",
+        },
+      },
+    ],
+  };
 }

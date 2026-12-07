@@ -69,11 +69,17 @@ export interface AvisosSettings {
   notifyEmails: string[];
 }
 
+export interface ShippingSettings {
+  /** Flat shipping price anywhere in Mexico, MXN, IVA included. */
+  flatMxn: number;
+}
+
 export interface Settings {
   digital: DigitalSettings;
   laser: LaserSettings;
   tienda: TiendaSettings;
   avisos: AvisosSettings;
+  envio: ShippingSettings;
 }
 
 export const MAX_NOTIFY_EMAILS = 10;
@@ -113,6 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
     laserPackSheets: 100,
   },
   avisos: { notifyEmails: [] },
+  envio: { flatMxn: 150 },
 };
 
 const PCT = "Debe estar entre 0 % y 90 %.";
@@ -239,6 +246,15 @@ const avisos = z.object({
     }),
 });
 
+const SHIP = "Debe estar entre $0 y $10,000.";
+const envio = z.object({
+  flatMxn: z
+    .number(SHIP)
+    .min(0, SHIP)
+    .max(10_000, SHIP)
+    .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, CENTS),
+});
+
 export const settingsSchema = z.object({
   digital,
   laser,
@@ -251,6 +267,7 @@ export const settingsSchema = z.object({
     })
     .superRefine(ratesRule),
   avisos,
+  envio,
 });
 
 export function validateSettings(

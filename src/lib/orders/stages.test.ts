@@ -3,6 +3,8 @@ import {
   MAIN_STAGES,
   STAGES,
   STAGE_LABEL,
+  nextActionLabel,
+  stageLabel,
   canRefund,
   isStage,
   nextStage,
@@ -63,5 +65,22 @@ describe("labels", () => {
     });
     expect(STAGES.every(isStage)).toBe(true);
     expect(isStage("paid")).toBe(false);
+  });
+});
+
+describe("labels by delivery type", () => {
+  it("names the ready stage by how the order is delivered", () => {
+    expect(stageLabel("ready")).toBe("Listo para recoger");
+    expect(stageLabel("ready", "pickup")).toBe("Listo para recoger");
+    expect(stageLabel("ready", "shipping")).toBe("Enviado");
+    expect(stageLabel("in_production", "shipping")).toBe("En producción");
+  });
+  it("names the next step", () => {
+    expect(nextActionLabel("in_production")).toBe("Pasar a producción");
+    expect(nextActionLabel("ready", "pickup")).toBe("Marcar como listo");
+    expect(nextActionLabel("ready", "shipping")).toBe("Marcar como enviado");
+    expect(nextActionLabel("delivered", "shipping")).toBe(
+      "Marcar como entregado",
+    );
   });
 });

@@ -104,6 +104,7 @@ const FIELDS: Field[] = [
     get: (s) => s.tienda.laserPackSheets,
     show: sheets,
   },
+  { label: "Envío · precio", get: (s) => s.envio.flatMxn, show: mxn },
 ];
 
 const emails = (list: string[]) => (list.length ? list.join(", ") : "ninguno");

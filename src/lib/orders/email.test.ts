@@ -13,6 +13,12 @@ const order: OrderRecord = {
   name: "Ana <b>López</b>",
   phone: "+528112345678",
   totalCentavos: 123400,
+  fulfillment: "pickup",
+  shippingCentavos: 0,
+  shippingPostalCode: null,
+  shippingAddress: null,
+  carrier: null,
+  trackingNumber: null,
   stripePaymentIntentId: "pi_123",
   notifiedAt: null,
   createdAt: new Date("2026-12-02T18:00:00Z"),
@@ -112,4 +118,29 @@ describe("renderShopEmail (layout)", () => {
     expect(r.html).not.toContain("personal de la tienda");
     expect(full.html).toContain("personal de la tienda");
   });
+});
+
+it("shows shipping and the address for a shipping order", () => {
+  const mail = renderShopEmail(
+    {
+      ...order,
+      fulfillment: "shipping",
+      shippingCentavos: 15000,
+      shippingPostalCode: "64000",
+      shippingAddress: {
+        name: "Ana López",
+        line1: "Av. Constitución 100",
+        line2: null,
+        city: "Monterrey",
+        state: "NL",
+        postalCode: "64000",
+        country: "MX",
+      },
+    },
+    { origin: "https://x.test", stripeTestMode: true },
+  );
+  expect(mail.text).toContain("Entrega: Envío a domicilio");
+  expect(mail.text).toContain("Av. Constitución 100");
+  expect(mail.text).toContain("Envío: $150.00");
+  expect(mail.html).not.toContain("Recoger en tienda");
 });

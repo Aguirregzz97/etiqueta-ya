@@ -3,6 +3,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { orderEvent, user } from "@/lib/db/schema";
+import type { Shipment } from "@/lib/shipping/delivery";
 import { isStage, sendsEmail, type EventKind, type Stage } from "./stages";
 
 const idSchema = z.uuid();
@@ -121,11 +122,21 @@ export async function moveStage(input: {
   to: Stage;
   kind: "advance" | "undo" | "refund";
   byUserId: string;
+  /**
+   * Carrier and tracking, stored when a shipping order moves forward to
+   * "Enviado". Going back to it (undo, un-refund) keeps what was stored.
+   */
+  shipment?: Shipment;
 }): Promise<string | null> {
   const id = crypto.randomUUID();
   const result = await getDb().execute(sql`
     with moved as (
-      update "order" set stage = ${input.to}
+      update "order" set
+        stage = ${input.to},
+        carrier = case when ${input.kind} = 'advance' and ${input.to} = 'ready' and fulfillment = 'shipping'
+          then ${input.shipment?.carrier || null} else carrier end,
+        tracking_number = case when ${input.kind} = 'advance' and ${input.to} = 'ready' and fulfillment = 'shipping'
+          then ${input.shipment?.trackingNumber || null} else tracking_number end
       where id = ${input.orderId} and status = 'paid' and stage = ${input.from}
       returning id
     )

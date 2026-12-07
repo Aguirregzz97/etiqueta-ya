@@ -157,6 +157,83 @@ test.describe("with the staging database", () => {
     await expect(page.getByTestId("board-column-new")).toBeVisible();
   });
 
+  test("staff mark a shipping order as sent with tracking, and the customer sees it", async ({
+    browser,
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder({
+      shipping: { postalCode: "64000" },
+      paidAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
+    });
+    created.orderIds.push(seeded.orderId);
+
+    await page.goto("/admin/pedidos");
+    const card = (stage: string) =>
+      page
+        .getByTestId(`board-column-${stage}`)
+        .getByTestId(`board-card-${seeded.number}`);
+    await expect(card("new")).toContainText("Envío · CP 64000");
+    await card("new")
+      .getByRole("button", { name: "Pasar a producción" })
+      .click();
+    await card("in_production")
+      .getByRole("button", { name: "Marcar como enviado" })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Marcar como enviado" });
+    await dialog.getByLabel("Paquetería").fill("Estafeta");
+    await dialog.getByLabel("Número de guía").fill("ABC123");
+    await dialog.getByRole("button", { name: "Marcar como enviado" }).click();
+    await expect(card("ready")).toBeVisible();
+
+    // Delivered, then undone back to "Enviado": the tracking stays.
+    await card("ready")
+      .getByRole("button", { name: "Marcar como entregado" })
+      .click();
+    await expect(card("ready")).toHaveCount(0);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(card("ready")).toBeVisible();
+
+    // The next shipment's form starts empty.
+    const other = await seedPaidOrder({
+      shipping: { postalCode: "66220" },
+      paidAt: new Date(Date.now() - 364 * 24 * 60 * 60 * 1000),
+    });
+    created.orderIds.push(other.orderId);
+    await page.reload();
+    const otherCard = (stage: string) =>
+      page
+        .getByTestId(`board-column-${stage}`)
+        .getByTestId(`board-card-${other.number}`);
+    await otherCard("new")
+      .getByRole("button", { name: "Pasar a producción" })
+      .click();
+    await otherCard("in_production")
+      .getByRole("button", { name: "Marcar como enviado" })
+      .click();
+    await expect(dialog.getByLabel("Número de guía")).toHaveValue("");
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+
+    const customer = await browser.newContext();
+    await customer.addCookies([
+      {
+        name: "ey_guest",
+        value: seeded.guestId,
+        domain: "localhost",
+        path: "/",
+      },
+    ]);
+    const customerPage = await customer.newPage();
+    await customerPage.goto(`/pedido/${seeded.orderId}`);
+    await expect(customerPage.getByTestId("order-status")).toContainText(
+      "va en camino",
+    );
+    await expect(customerPage.getByText("Guía: ABC123")).toBeVisible();
+    await customer.close();
+  });
+
   test("staff see the picture of a Tienda product in an order", async ({
     context,
     page,

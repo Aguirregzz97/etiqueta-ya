@@ -3,6 +3,7 @@ import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { order, orderEvent, orderLine } from "@/lib/db/schema";
+import { isFulfillment, type Fulfillment } from "@/lib/shipping/delivery";
 import { BOARD_STAGES, COLUMN_LIMIT } from "./board";
 import { listEvents, type OrderEventRecord } from "./events";
 import { parseOrderSearch } from "./search";
@@ -18,6 +19,9 @@ export interface AdminOrderRow {
   paidAt: Date | null;
   totalCentavos: number;
   stage: Stage;
+  fulfillment: Fulfillment;
+  /** The CP shipping was quoted for (shipping orders). */
+  shippingPostalCode: string | null;
   lineCount: number;
   emailProblem: boolean;
 }
@@ -87,6 +91,8 @@ export async function listAdminOrders(
       paidAt: order.paidAt,
       totalCentavos: order.totalCentavos,
       stage: order.stage,
+      fulfillment: order.fulfillment,
+      shippingPostalCode: order.shippingPostalCode,
       lineCount: lineCountColumn,
       emailProblem: emailProblemColumn,
     })
@@ -94,7 +100,11 @@ export async function listAdminOrders(
     .where(and(eq(order.status, "paid"), filter))
     .orderBy(desc(order.paidAt))
     .limit(opts.limit);
-  return rows.map((r) => ({ ...r, stage: isStage(r.stage) ? r.stage : "new" }));
+  return rows.map((r) => ({
+    ...r,
+    stage: isStage(r.stage) ? r.stage : "new",
+    fulfillment: isFulfillment(r.fulfillment) ? r.fulfillment : "pickup",
+  }));
 }
 
 export interface AdminBoardRow extends AdminOrderRow {
@@ -131,6 +141,8 @@ export async function listBoardOrders(
           paidAt: order.paidAt,
           totalCentavos: order.totalCentavos,
           stage: order.stage,
+          fulfillment: order.fulfillment,
+          shippingPostalCode: order.shippingPostalCode,
           lineCount: lineCountColumn,
           emailProblem: emailProblemColumn,
           stageSince,
@@ -141,9 +153,11 @@ export async function listBoardOrders(
         .limit(perStage),
     ),
   );
-  return columns
-    .flat()
-    .map((r) => ({ ...r, stage: isStage(r.stage) ? r.stage : "new" }));
+  return columns.flat().map((r) => ({
+    ...r,
+    stage: isStage(r.stage) ? r.stage : "new",
+    fulfillment: isFulfillment(r.fulfillment) ? r.fulfillment : "pickup",
+  }));
 }
 
 /** A paid order with its history; null for anything else. */

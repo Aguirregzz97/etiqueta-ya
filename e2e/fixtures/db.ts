@@ -52,6 +52,8 @@ export async function seedPaidOrder(
     line?: { kind: string; config: unknown; title: string };
     /** When it was paid (default: now). */
     paidAt?: Date;
+    /** A shipping order ($150 shipping) to this CP, with Stripe's address. */
+    shipping?: { postalCode: string };
   } = {},
 ): Promise<{
   orderId: string;
@@ -69,8 +71,22 @@ export async function seedPaidOrder(
     title: "Etiquetas personalizadas",
   };
   const [row] = await db`
-    insert into "order" (id, status, owner_user_id, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at)
-    values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'delivered@resend.dev', 'Cliente E2E', '+528112345678', 61700, coalesce(${opts.paidAt ?? null}::timestamp, now()), now())
+    insert into "order" (id, status, owner_user_id, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at, fulfillment, shipping_centavos, shipping_postal_code, shipping_address)
+    values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'delivered@resend.dev', 'Cliente E2E', '+528112345678', ${opts.shipping ? 76700 : 61700}, coalesce(${opts.paidAt ?? null}::timestamp, now()), now(),
+      ${opts.shipping ? "shipping" : "pickup"}, ${opts.shipping ? 15000 : 0}, ${opts.shipping?.postalCode ?? null},
+      ${
+        opts.shipping
+          ? JSON.stringify({
+              name: "Cliente E2E",
+              line1: "Av. Constitución 100",
+              line2: "Col. Centro",
+              city: "Monterrey",
+              state: "NL",
+              postalCode: opts.shipping.postalCode,
+              country: "MX",
+            })
+          : null
+      }::jsonb)
     returning number`;
   await db`
     insert into order_line (id, order_id, position, cart_line_id, kind, config, title, details, quantity, unit_centavos)

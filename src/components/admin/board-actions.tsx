@@ -1,43 +1,74 @@
 "use client";
 
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { advanceOrder } from "@/lib/orders/admin-actions";
 import type { BoardStage } from "@/lib/orders/board";
-import { nextStage } from "@/lib/orders/stages";
+import { nextActionLabel, nextStage } from "@/lib/orders/stages";
+import type { Fulfillment } from "@/lib/shipping/delivery";
+import { ShipDialog } from "./ship-dialog";
 import { StageToast, advancedToast, useStageToast } from "./stage-toast";
-
-const NEXT_ACTION: Record<BoardStage, string> = {
-  new: "Pasar a producción",
-  in_production: "Marcar como listo",
-  ready: "Marcar como entregado",
-};
 
 interface BoardActionsValue {
   pending: boolean;
-  advance(orderId: string, stage: BoardStage): void;
+  advance(orderId: string, stage: BoardStage, fulfillment: Fulfillment): void;
 }
 
 const Ctx = createContext<BoardActionsValue | null>(null);
 
 /**
- * Owns the board's undo toast. It lives above the cards because a moved card
- * remounts in its new column, which would drop a toast kept inside it.
+ * Owns the board's undo toast and the "Marcar como enviado" dialog. They live
+ * above the cards because a moved card remounts in its new column, which
+ * would drop anything kept inside it.
  */
 export function BoardActions({ children }: { children: React.ReactNode }) {
   const { toast, pending, run, undo, dismiss } = useStageToast();
-  function advance(orderId: string, stage: BoardStage) {
+  const [shipping, setShipping] = useState<{
+    orderId: string;
+    stage: BoardStage;
+  } | null>(null);
+
+  function advance(
+    orderId: string,
+    stage: BoardStage,
+    fulfillment: Fulfillment,
+  ) {
     const next = nextStage(stage);
     if (!next) return;
+    // A shipment asks for the carrier and tracking first.
+    if (next === "ready" && fulfillment === "shipping") {
+      setShipping({ orderId, stage });
+      return;
+    }
     run(
       () => advanceOrder(orderId, stage),
-      (emailFailed) => advancedToast(orderId, next, emailFailed),
+      (emailFailed) => advancedToast(orderId, next, emailFailed, fulfillment),
     );
   }
+
   return (
     <Ctx.Provider value={{ pending, advance }}>
       {children}
+      <ShipDialog
+        // A fresh form for each order, never the last one's guía.
+        key={shipping?.orderId ?? "none"}
+        open={shipping !== null}
+        onOpenChange={(open) => {
+          if (!open) setShipping(null);
+        }}
+        pending={pending}
+        onConfirm={(shipment) => {
+          if (!shipping) return;
+          const { orderId, stage } = shipping;
+          setShipping(null);
+          run(
+            () => advanceOrder(orderId, stage, shipment),
+            (emailFailed) =>
+              advancedToast(orderId, "ready", emailFailed, "shipping"),
+          );
+        }}
+      />
       <StageToast
         toast={toast}
         pending={pending}
@@ -52,20 +83,24 @@ export function BoardActions({ children }: { children: React.ReactNode }) {
 export function AdvanceButton({
   orderId,
   stage,
+  fulfillment,
 }: {
   orderId: string;
   stage: BoardStage;
+  fulfillment: Fulfillment;
 }) {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("AdvanceButton needs a BoardActions parent");
+  const next = nextStage(stage);
+  if (!next) return null;
   return (
     <Button
       size="sm"
       className="relative z-10 mt-3 w-full"
       disabled={ctx.pending}
-      onClick={() => ctx.advance(orderId, stage)}
+      onClick={() => ctx.advance(orderId, stage, fulfillment)}
     >
-      {NEXT_ACTION[stage]}
+      {nextActionLabel(next, fulfillment)}
       {stage === "ready" ? (
         <CheckIcon data-icon="inline-end" />
       ) : (

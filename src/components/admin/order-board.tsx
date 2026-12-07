@@ -2,13 +2,14 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { AdminBoardRow } from "@/lib/orders/admin";
 import {
+  BOARD_COLUMN_LABEL,
   ageTone,
   stageAge,
   type AgeTone,
   type BoardColumn,
 } from "@/lib/orders/board";
 import { formatCentavos } from "@/lib/orders/email";
-import { STAGE_LABEL } from "@/lib/orders/stages";
+import { stageLabel } from "@/lib/orders/stages";
 import { orderLabel } from "@/lib/orders/types";
 import { cn } from "@/lib/utils";
 import { AdvanceButton, BoardActions } from "./board-actions";
@@ -39,12 +40,12 @@ export function OrderBoard({
         {columns.map((column) => (
           <section
             key={column.stage}
-            aria-label={STAGE_LABEL[column.stage]}
+            aria-label={BOARD_COLUMN_LABEL[column.stage]}
             data-testid={`board-column-${column.stage}`}
             className="bg-muted/50 space-y-3 rounded-2xl p-3"
           >
             <h2 className="flex items-center justify-between px-1 text-sm font-semibold">
-              {STAGE_LABEL[column.stage]}
+              {BOARD_COLUMN_LABEL[column.stage]}
               <span className="bg-background rounded-full px-2 py-0.5 text-xs tabular-nums">
                 {column.total}
               </span>
@@ -83,15 +84,24 @@ export function OrderBoard({
                             "rounded-full px-2 py-0.5 text-xs font-medium",
                             TONE_CLASS[tone],
                           )}
-                          title={`En ${STAGE_LABEL[column.stage]} ${stageAge(row.stageSince, now)} (${TONE_LABEL[tone]})`}
+                          title={`En ${stageLabel(column.stage, row.fulfillment)} ${stageAge(row.stageSince, now)} (${TONE_LABEL[tone]})`}
                         >
                           {stageAge(row.stageSince, now)}
                         </span>
+                        <Badge variant="outline">
+                          {row.fulfillment === "shipping"
+                            ? `Envío · CP ${row.shippingPostalCode ?? "—"}`
+                            : "Recoger"}
+                        </Badge>
                         {row.emailProblem ? (
                           <Badge variant="destructive">Correo no enviado</Badge>
                         ) : null}
                       </div>
-                      <AdvanceButton orderId={row.id} stage={column.stage} />
+                      <AdvanceButton
+                        orderId={row.id}
+                        stage={column.stage}
+                        fulfillment={row.fulfillment}
+                      />
                     </li>
                   );
                 })}

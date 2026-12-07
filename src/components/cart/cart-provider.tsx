@@ -44,6 +44,7 @@ import {
 } from "@/lib/cart/storage";
 import { parseNewItem } from "@/lib/cart/kinds";
 import { startCheckout } from "@/lib/orders/actions";
+import type { Delivery } from "@/lib/shipping/delivery";
 import type { LineProblem } from "@/lib/orders/build";
 import { MAX_LINES, type CartItem, type NewCartItem } from "@/lib/cart/types";
 
@@ -61,6 +62,8 @@ const CHECKOUT_MESSAGES = {
   problems: "Algunos productos de tu carrito necesitan revisión.",
   "too-large":
     "Tu pedido pasa del máximo que podemos cobrar en línea. Escríbenos y lo armamos contigo.",
+  "postal-code":
+    "Escribe un código postal de 5 dígitos para calcular el envío.",
   server: "No pudimos iniciar el pago. Intenta de nuevo.",
 } as const;
 
@@ -77,7 +80,7 @@ interface CartContextValue {
   setQuantity(id: string, quantity: number): Promise<CartOpResult>;
   remove(id: string): Promise<CartOpResult>;
   replace(lineId: string, input: NewCartItem): Promise<CartOpResult>;
-  checkout(): Promise<CheckoutOpResult>;
+  checkout(delivery: Delivery): Promise<CheckoutOpResult>;
   /** Re-reads the account cart from the server; no-op for guests. */
   reload(): Promise<void>;
 }
@@ -365,27 +368,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [ready, mode, runAccount],
   );
 
-  const checkout = useCallback(async (): Promise<CheckoutOpResult> => {
-    if (!ready) return { ok: false, message: CART_MESSAGES.loading };
-    const run = async (): Promise<CheckoutOpResult> => {
-      try {
-        const result = await startCheckout(
-          mode === "guest" ? parseStoredCart(readGuestCartRaw()) : null,
-        );
-        return result.ok
-          ? result
-          : {
-              ok: false,
-              message: CHECKOUT_MESSAGES[result.error],
-              problems: result.problems,
-            };
-      } catch {
-        return { ok: false, message: CHECKOUT_MESSAGES.server };
-      }
-    };
-    // Signed in: the server reads the saved cart, so wait for queued changes.
-    return mode === "guest" ? run() : enqueue(run);
-  }, [ready, mode, enqueue]);
+  const checkout = useCallback(
+    async (delivery: Delivery): Promise<CheckoutOpResult> => {
+      if (!ready) return { ok: false, message: CART_MESSAGES.loading };
+      const run = async (): Promise<CheckoutOpResult> => {
+        try {
+          const result = await startCheckout(
+            mode === "guest" ? parseStoredCart(readGuestCartRaw()) : null,
+            delivery,
+          );
+          return result.ok
+            ? result
+            : {
+                ok: false,
+                message: CHECKOUT_MESSAGES[result.error],
+                problems: result.problems,
+              };
+        } catch {
+          return { ok: false, message: CHECKOUT_MESSAGES.server };
+        }
+      };
+      // Signed in: the server reads the saved cart, so wait for queued changes.
+      return mode === "guest" ? run() : enqueue(run);
+    },
+    [ready, mode, enqueue],
+  );
 
   const reload = useCallback(async (): Promise<void> => {
     if (mode !== "account" || !userId) return;

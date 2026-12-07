@@ -282,6 +282,22 @@ queue.
   payment-in-progress) orders. Two concurrent deliveries of the same event can
   rarely send the shop email twice; accepted.
 
+  Delivery: the cart's "Entrega" picker (pickup in Monterrey, free; or
+  shipping anywhere in Mexico, priced from the postal code by
+  `shippingQuote` in `src/lib/shipping/quote.ts` — today the flat
+  `envio.flatMxn` from /admin/ajustes → Envío, IVA included) is kept in
+  localStorage (`etiquetaya:delivery:v1`) and sent to `startCheckout`, which
+  re-prices it and gives Stripe a shipping option plus Mexico-only address
+  collection. `order.total_centavos` includes `shipping_centavos`; the price
+  breakdown shows it as "Envío" (before IVA, `partsWithShipping`). The address
+  Stripe collected is saved on payment (`order.shipping_address`, by
+  `handleCheckoutEvent`, so the webhook and the order page both do it); a CP
+  that differs from the quoted `shipping_postal_code` is flagged on the admin
+  order page. Shipping orders show "Enviado" instead of "Listo para recoger"
+  (`stageLabel`); "Marcar como enviado" asks for carrier and tracking
+  (optional, stored with the stage move) for the customer email and order
+  page. Board cards show "Envío · CP" or "Recoger".
+
   Env: `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (test keys in
   Preview/Development; Production stays empty until the company's live keys),
   `STRIPE_WEBHOOK_SECRET` (local: printed by
@@ -303,7 +319,7 @@ queue.
   Customer emails → "Successful payments" on (the customer receipt).
 
 - **Admin panel** (`/admin/pedidos`: one header with search and tabs — "En curso" is a board
-  of open orders (Nuevos, En producción, Listo para recoger; oldest first,
+  of open orders (Nuevo, En producción, Listo / Enviado; oldest first,
   age badges from `src/lib/orders/board.ts`, a next-step button with undo),
   "Entregados" and "Reembolsados" are lists (`?etapa=`), and a search lists
   matches across all stages; plus
@@ -448,6 +464,7 @@ src/components/cart/  # header cart button, CartProvider, cart view
 src/app/carrito/    # cart page
 src/lib/orders/     # checkout (startCheckout), order access rules, paid/canceled transitions
 src/lib/stripe/     # Stripe client and hosted Checkout helpers (server-only)
+src/lib/shipping/   # delivery types, postal codes, shipping price (shippingQuote), the cart's delivery choice
 src/app/pedido/     # order status page (/pedido/[id])
 src/lib/orders/{stages,events,admin,admin-actions,customer-email,mail,on-paid}.ts  # order stages, events, admin queries/actions, customer emails
 src/lib/admin/staff.ts  # staff guard for admin pages and actions

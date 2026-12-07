@@ -9,6 +9,7 @@ import { siteOrigin } from "@/lib/stripe/server";
 import { isResendableEvent, latestRefundFrom, moveStage } from "./events";
 import { sendShopEmail, sendStageEmail } from "./notify";
 import { getOrder } from "./server";
+import type { Shipment } from "@/lib/shipping/delivery";
 import { STAGES, canRefund, nextStage, undoTarget, type Stage } from "./stages";
 
 export type AdminActionResult =
@@ -25,6 +26,7 @@ async function move(
   orderIdRaw: unknown,
   expectedRaw: unknown,
   kind: "advance" | "undo" | "refund",
+  shipment?: Shipment,
 ): Promise<AdminActionResult> {
   const staff = await requireStaff();
   const parsed = moveInput.safeParse({
@@ -50,6 +52,7 @@ async function move(
     to,
     kind,
     byUserId: staff.userId,
+    shipment,
   });
   revalidate(orderId);
   if (!eventId) return { ok: false, reason: "stale" };
@@ -58,8 +61,22 @@ async function move(
   return sent ? { ok: true } : { ok: false, reason: "email" };
 }
 
-export async function advanceOrder(orderId: unknown, expected: unknown) {
-  return move(orderId, expected, "advance");
+const shipmentInput = z
+  .object({
+    carrier: z.string().trim().max(60).optional(),
+    trackingNumber: z.string().trim().max(80).optional(),
+  })
+  .optional();
+
+/** `shipment`: carrier and tracking when a shipping order becomes "Enviado". */
+export async function advanceOrder(
+  orderId: unknown,
+  expected: unknown,
+  shipment?: unknown,
+): Promise<AdminActionResult> {
+  const parsed = shipmentInput.safeParse(shipment);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  return move(orderId, expected, "advance", parsed.data);
 }
 
 export async function undoOrder(orderId: unknown, expected: unknown) {

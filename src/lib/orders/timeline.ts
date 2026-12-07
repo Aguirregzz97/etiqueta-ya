@@ -1,9 +1,10 @@
 // What the admin status card shows: one row per main stage, built from the
 // order's events. Pure, so it is unit-tested without a database.
+import type { Fulfillment } from "@/lib/shipping/delivery";
 import {
   MAIN_STAGES,
-  STAGE_LABEL,
   sendsEmail,
+  stageLabel,
   type EventKind,
   type Stage,
 } from "./stages";
@@ -52,6 +53,7 @@ export function refundedFrom(events: TimelineEvent[]): Stage | null {
 export function buildTimeline(
   stage: Stage,
   events: TimelineEvent[],
+  fulfillment: Fulfillment = "pickup",
 ): TimelineStep[] {
   const reached = stage === "refunded" ? refundedFrom(events) : stage;
   const reachedIndex = reached
@@ -70,7 +72,7 @@ export function buildTimeline(
     if (state === "todo") {
       return {
         stage: s,
-        label: STAGE_LABEL[s],
+        label: stageLabel(s, fulfillment),
         state,
         at: null,
         by: null,
@@ -101,7 +103,7 @@ export function buildTimeline(
           };
     return {
       stage: s,
-      label: STAGE_LABEL[s],
+      label: stageLabel(s, fulfillment),
       state,
       at: arrival?.createdAt ?? null,
       by: arrival ? (arrival.byName ?? "Sistema") : null,

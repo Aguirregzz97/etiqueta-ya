@@ -3,7 +3,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCentavos } from "@/lib/orders/email";
 import type { CustomerOrderRow } from "@/lib/orders/server";
-import { MAIN_STAGES, STAGE_LABEL, type Stage } from "@/lib/orders/stages";
+import { MAIN_STAGES, stageLabel, type Stage } from "@/lib/orders/stages";
 import { orderLabel } from "@/lib/orders/types";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,9 @@ export function OrderListItem({ order }: { order: CustomerOrderRow }) {
   const reached = paid
     ? (MAIN_STAGES as readonly Stage[]).indexOf(order.stage)
     : -1;
-  const label = paid ? STAGE_LABEL[order.stage] : "Pago en proceso";
+  const label = paid
+    ? stageLabel(order.stage, order.fulfillment)
+    : "Pago en proceso";
   const more = order.lineCount - 1;
   const detail = `/pedido/${order.id}`;
   const again = order.againHref;

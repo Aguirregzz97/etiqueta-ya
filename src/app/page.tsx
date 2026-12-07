@@ -21,8 +21,8 @@ const STEPS = [
     text: "Forma, material y acabado, con el precio en vivo.",
   },
   {
-    title: "Paga y recoge",
-    text: "Pagas en línea, las imprimimos y te avisamos cuando estén listas.",
+    title: "Paga y recibe",
+    text: "Pagas en línea, las imprimimos y las recoges en Monterrey o te las enviamos a todo México.",
   },
 ];
 
@@ -161,7 +161,7 @@ export default async function Home() {
           </div>
           <p className="text-muted-foreground flex items-center gap-2 text-sm">
             <MapPinIcon className="text-brand-ink size-4" aria-hidden />
-            Impresas en Monterrey. Recoges tu pedido aquí.
+            Impresas en Monterrey. Recoge aquí o te lo enviamos a todo México.
           </p>
         </div>
         <CutSheet className="mx-auto max-w-72 sm:max-w-80 lg:max-w-none" />
