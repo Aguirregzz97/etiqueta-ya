@@ -30,6 +30,7 @@ import {
 } from "@/lib/orders/stages";
 import { buildTimeline, refundedFrom } from "@/lib/orders/timeline";
 import { orderLabel } from "@/lib/orders/types";
+import { webhookMissing } from "@/lib/orders/webhook";
 import { stripeTestMode } from "@/lib/stripe/server";
 
 const KIND_LABEL: Record<EventKind, string> = {
@@ -68,7 +69,8 @@ export default async function AdminOrderPage({
     getSettings(),
   ]);
   if (!found) notFound();
-  const { order, events } = found;
+  const { order, events, webhookAt } = found;
+  const noWebhook = webhookMissing(order, webhookAt);
   const configByCartLine = new Map(
     paidLines.map((l) => [l.cartLineId, l.config]),
   );
@@ -118,6 +120,25 @@ export default async function AdminOrderPage({
           </p>
         </div>
       </div>
+
+      {noWebhook ? (
+        <div
+          role="alert"
+          data-testid="webhook-missing"
+          className="border-destructive/40 bg-destructive/5 space-y-1 rounded-2xl border p-4 text-sm"
+        >
+          <p className="text-destructive font-medium">
+            Stripe no avisó de este pago.
+          </p>
+          <p className="text-muted-foreground text-pretty">
+            El pago se confirmó cuando el cliente regresó a la tienda, pero el
+            webhook de Stripe nunca llegó. Revisa en Stripe (Developers →
+            Webhooks) que el endpoint de este sitio exista y responda 200: sin
+            él, los pedidos de clientes que cierran la página antes de volver se
+            quedan sin confirmar.
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <aside className="lg:sticky lg:top-[calc(1.5rem+env(safe-area-inset-top,0px))] lg:order-last">

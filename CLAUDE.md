@@ -257,10 +257,24 @@ queue.
   re-validates and re-prices the priced lines (unpriced ones stay in the cart),
   writes `order` + `order_line` (`src/lib/db/order-schema.ts`; amounts in
   centavos, IVA included) and redirects to Stripe's hosted Checkout (cards
-  only). The webhook, not the redirect, moves orders `pending` →
-  `paid` / `canceled` (`awaiting_payment` exists for delayed payment methods,
-  which aren't enabled); each transition only applies from the expected status,
-  so retries are harmless. Orders above `MAX_CHECKOUT_CENTAVOS` ($999,999.99, Stripe's maximum) can't be paid online: the cart shows a contact notice instead of "Pagar" and `startCheckout` returns `too-large`. On paid it removes the lines from a signed-in cart
+  only). Two paths move orders `pending` → `paid` / `canceled`
+  (`awaiting_payment` exists for delayed payment methods, which aren't
+  enabled), both through `handleCheckoutEvent` with the same effects: the
+  webhook, and `/pedido/[id]` itself, which for the browser that placed a
+  `pending` order fetches its Checkout Session from Stripe and applies it
+  (`confirmWithStripe`, `src/lib/orders/confirm.ts`), so customers who return
+  are confirmed even when the webhook is slow or broken. The webhook still
+  covers customers who never come back and expired sessions. Each transition
+  only applies from the expected status, so whichever comes second does
+  nothing. The page never retries emails; the webhook does, but answers 500
+  for an order paid under a minute ago with no shop email yet (the page may
+  still be sending it), so Stripe redelivers later instead of sending twice.
+  Every verified checkout webhook sets `order.stripe_webhook_at`; the admin
+  order page warns ("Stripe no avisó de este pago") when an order has been
+  paid over 10 minutes without one, meaning the webhook isn't reaching the
+  site. While a return stays unconfirmed, `/pedido/[id]` explains it after a
+  minute with the contact links, saying "No vuelvas a pagar" only when Stripe
+  reports the session complete. Orders above `MAX_CHECKOUT_CENTAVOS` ($999,999.99, Stripe's maximum) can't be paid online: the cart shows a contact notice instead of "Pagar" and `startCheckout` returns `too-large`. On paid it removes the lines from a signed-in cart
   (guests: on `/pedido/<id>`) and emails the shop through Resend; if that
   email fails (missing env or a Resend error) the webhook answers 500 so Stripe
   retries (for up to ~3 days) until it is sent. Staff
@@ -434,7 +448,7 @@ src/app/pedido/     # order status page (/pedido/[id])
 src/lib/orders/{stages,events,admin,admin-actions,customer-email,mail,on-paid}.ts  # order stages, events, admin queries/actions, customer emails
 src/lib/admin/staff.ts  # staff guard for admin pages and actions
 src/app/admin/      # admin panel (/admin/pedidos)
-src/app/api/stripe/webhook/  # Stripe webhook; the only path that marks an order paid
+src/app/api/stripe/webhook/  # Stripe webhook; marks orders paid (so does /pedido/[id] via confirmWithStripe)
 src/app/api/design-files/  # owner-only file and thumbnail routes (/[id], /[id]/thumbnail); staff also for ordered files
 src/app/api/designs/upload/  # Vercel Blob client-upload token route (only for prepared rows)
 src/app/cuenta/     # account page (sign-in required)

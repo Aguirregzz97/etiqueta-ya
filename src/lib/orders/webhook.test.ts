@@ -2,8 +2,12 @@ import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import type { OrderRecord, OrderStatus } from "./types";
 import {
+  EMAIL_IN_FLIGHT_MS,
+  WEBHOOK_GRACE_MS,
+  eventForSession,
   handleCheckoutEvent,
   verifyStripeEvent,
+  webhookMissing,
   type WebhookDeps,
 } from "./webhook";
 
@@ -91,6 +95,37 @@ describe("handleCheckoutEvent", () => {
     await handleCheckoutEvent(event("checkout.session.completed", {}), d);
     expect(d.transition).toHaveBeenCalled();
     expect(d.onPaid).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets Stripe redeliver while a just-paid order's emails may be sending", async () => {
+    const paidAt = new Date("2026-12-07T12:00:00Z");
+    const { d } = deps(makeOrder("paid", { paidAt, notifiedAt: null }));
+    const at = (ms: number) => () => new Date(paidAt.getTime() + ms);
+    await expect(
+      handleCheckoutEvent(event("checkout.session.completed", {}), {
+        ...d,
+        now: at(EMAIL_IN_FLIGHT_MS - 1),
+      }),
+    ).rejects.toThrow(/may still be sending/);
+    expect(d.onPaid).not.toHaveBeenCalled();
+    // The redelivery minutes later retries the email.
+    await handleCheckoutEvent(event("checkout.session.completed", {}), {
+      ...d,
+      now: at(EMAIL_IN_FLIGHT_MS + 1),
+    });
+    expect(d.onPaid).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays quiet when the other side confirmed the payment first", async () => {
+    const { d, now } = deps(makeOrder("pending"));
+    // Read as pending, but paid by the order page before our update.
+    d.transition.mockImplementationOnce(async () => false);
+    d.getOrder
+      .mockImplementationOnce(async () => now())
+      .mockImplementationOnce(async () => ({ ...now(), status: "paid" }));
+    await handleCheckoutEvent(event("checkout.session.completed", {}), d);
+    expect(d.onPaid).not.toHaveBeenCalled();
+    expect(d.log).not.toHaveBeenCalled();
   });
 
   it("does not repeat side effects once notified", async () => {
@@ -186,5 +221,66 @@ describe("verifyStripeEvent", () => {
   it("rejects a bad or missing signature", () => {
     expect(verifyStripeEvent(stripe, payload, "t=1,v1=bad", secret)).toBeNull();
     expect(verifyStripeEvent(stripe, payload, null, secret)).toBeNull();
+  });
+});
+
+describe("eventForSession", () => {
+  const session = (status: Stripe.Checkout.Session.Status) =>
+    ({
+      object: "checkout.session",
+      status,
+      metadata: { orderId: "o1" },
+    }) as unknown as Stripe.Checkout.Session;
+
+  it("maps a complete session to checkout.session.completed", () => {
+    const e = eventForSession(session("complete"));
+    expect(e?.type).toBe("checkout.session.completed");
+    expect(e?.data.object).toMatchObject({ metadata: { orderId: "o1" } });
+  });
+
+  it("maps an expired session to checkout.session.expired", () => {
+    expect(eventForSession(session("expired"))?.type).toBe(
+      "checkout.session.expired",
+    );
+  });
+
+  it("does nothing while the session is still open", () => {
+    expect(eventForSession(session("open"))).toBeNull();
+  });
+
+  it("marks the order paid through the same handler as the webhook", async () => {
+    const { d, now } = deps(makeOrder("pending"));
+    const e = eventForSession({
+      ...(event("checkout.session.completed", {}).data
+        .object as Stripe.Checkout.Session),
+      status: "complete",
+    });
+    await handleCheckoutEvent(e!, d);
+    expect(now().status).toBe("paid");
+    expect(d.onPaid).toHaveBeenCalledTimes(1);
+    // The webhook arriving afterwards changes nothing.
+    await handleCheckoutEvent(event("checkout.session.completed", {}), d);
+    expect(d.onPaid).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("webhookMissing", () => {
+  const paidAt = new Date("2026-12-07T12:00:00Z");
+  const later = (ms: number) => new Date(paidAt.getTime() + ms);
+
+  it("warns once a paid order has gone the grace period without a webhook", () => {
+    const order = { status: "paid" as const, paidAt };
+    expect(webhookMissing(order, null, later(WEBHOOK_GRACE_MS + 1))).toBe(true);
+    expect(webhookMissing(order, null, later(WEBHOOK_GRACE_MS - 1))).toBe(
+      false,
+    );
+  });
+
+  it("is quiet when a webhook arrived, or the order isn't paid", () => {
+    const now = later(WEBHOOK_GRACE_MS * 10);
+    expect(webhookMissing({ status: "paid", paidAt }, paidAt, now)).toBe(false);
+    expect(webhookMissing({ status: "pending", paidAt: null }, null, now)).toBe(
+      false,
+    );
   });
 });

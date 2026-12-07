@@ -1,14 +1,8 @@
 // Stripe → us. The signature proves the event came from Stripe; the handler
 // decides what it means for the order.
+import { checkoutDeps } from "@/lib/orders/confirm";
+import { markStripeWebhookSeen } from "@/lib/orders/server";
 import { handleCheckoutEvent, verifyStripeEvent } from "@/lib/orders/webhook";
-import { ensurePaidEvent } from "@/lib/orders/events";
-import { sendPaidConfirmation, sendShopEmail } from "@/lib/orders/notify";
-import { runPaidEffects } from "@/lib/orders/on-paid";
-import {
-  getOrder,
-  removeOrderedCartLines,
-  transitionOrder,
-} from "@/lib/orders/server";
 import { getStripe } from "@/lib/stripe/server";
 
 export async function POST(request: Request): Promise<Response> {
@@ -28,23 +22,22 @@ export async function POST(request: Request): Promise<Response> {
   );
   if (!event) return new Response(null, { status: 400 });
 
-  const origin = new URL(request.url).origin;
   try {
-    await handleCheckoutEvent(event, {
-      getOrder,
-      transition: transitionOrder,
-      // A 500 (the shop email failing) makes Stripe redeliver; the handler's
-      // "paid but not notified" branch then retries the email.
-      onPaid: (paid) =>
-        runPaidEffects(paid, {
-          removeCartLines: removeOrderedCartLines,
-          ensurePaidEvent,
-          sendShopEmail: (o) => sendShopEmail(o, origin),
-          sendConfirmation: (id) => sendPaidConfirmation(id, origin),
-          log: (message, error) => console.error(message, error ?? ""),
-        }),
-      log: (message) => console.error(message),
-    });
+    // Proof the webhook reaches us (the admin warns when a paid order has
+    // none). Recorded first, so it counts even when handling then fails;
+    // best effort, so it never makes Stripe redeliver an event on its own.
+    if (event.type.startsWith("checkout.session.")) {
+      const orderId = (event.data.object as { metadata?: { orderId?: string } })
+        .metadata?.orderId;
+      if (orderId) {
+        await markStripeWebhookSeen(orderId).catch((error) =>
+          console.error("stripe: could not record the webhook:", error),
+        );
+      }
+    }
+    // A 500 (the shop email failing) makes Stripe redeliver; the handler's
+    // "paid but not notified" branch then retries the email.
+    await handleCheckoutEvent(event, checkoutDeps(new URL(request.url).origin));
     return new Response(null, { status: 200 });
   } catch (error) {
     // Stripe retries on non-2xx.

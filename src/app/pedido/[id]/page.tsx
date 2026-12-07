@@ -7,19 +7,27 @@ import { buttonVariants } from "@/components/ui/button";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { SyncCartAfterPayment } from "@/components/orders/sync-cart-after-payment";
+import { ContactLinks } from "@/components/site/contact-links";
 import { getRequester } from "@/lib/design-files/server";
+import {
+  confirmWithStripe,
+  needsStripeCheck,
+  type SessionState,
+} from "@/lib/orders/confirm";
 import { formatCentavos } from "@/lib/orders/email";
 import { listEvents } from "@/lib/orders/events";
 import { lineImage } from "@/lib/orders/line-image";
 import {
   findOrderForLink,
   findOrderForRequester,
+  getOrder,
   getPaidLines,
 } from "@/lib/orders/server";
 import { reorderHref } from "@/lib/orders/reorder";
 import { STAGE_LABEL, type Stage } from "@/lib/orders/stages";
 import { buildTimeline } from "@/lib/orders/timeline";
 import { getSettings } from "@/lib/settings/server";
+import { siteOrigin } from "@/lib/stripe/server";
 import { cn } from "@/lib/utils";
 import { orderLabel, type OrderStatus } from "@/lib/orders/types";
 
@@ -63,9 +71,22 @@ export default async function OrderPage({
   const load = async () => {
     // The browser that placed the order, or a signed link from an email.
     const own = await findOrderForRequester(id, await getRequester());
-    if (own) return { order: own, owner: true };
+    if (own) {
+      if (!needsStripeCheck(own)) {
+        return { order: own, owner: true, session: null as SessionState };
+      }
+      // Back from Checkout: ask Stripe instead of only waiting for the
+      // webhook, so a slow or broken webhook doesn't leave the customer
+      // without a confirmation. Re-read whatever happened: the order may be
+      // paid even if a later step (an email) failed.
+      const session = await confirmWithStripe(own, await siteOrigin());
+      const order = session ? ((await getOrder(id)) ?? own) : own;
+      return { order, owner: true, session };
+    }
     const linked = await findOrderForLink(id, t);
-    return linked ? { order: linked, owner: false } : null;
+    return linked
+      ? { order: linked, owner: false, session: null as SessionState }
+      : null;
   };
   const [found, { settings }] = await Promise.all([
     load().catch((error) => {
@@ -75,7 +96,7 @@ export default async function OrderPage({
     getSettings(),
   ]);
   if (!found) notFound();
-  const { order, owner } = found;
+  const { order, owner, session } = found;
 
   const paid = order.status === "paid";
   const placed = order.status === "paid" || order.status === "awaiting_payment";
@@ -134,7 +155,12 @@ export default async function OrderPage({
             {STATUS_TEXT[order.status]}
           </p>
         )}
-        <RefreshWhilePending pending={order.status === "pending"} />
+        <RefreshWhilePending
+          pending={order.status === "pending"}
+          orderLabel={orderLabel(order.number)}
+          paymentDone={session === "complete"}
+          contact={<ContactLinks />}
+        />
       </header>
 
       <div

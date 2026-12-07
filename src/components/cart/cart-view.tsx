@@ -14,7 +14,7 @@ import {
   type LineProblemReason,
 } from "@/lib/orders/build";
 import type { Settings } from "@/lib/settings/schema";
-import { CONTACT } from "@/lib/site";
+import { ContactLinks } from "@/components/site/contact-links";
 import { CartLineImage } from "./cart-line-image";
 import { useCart, type CartOpResult } from "./cart-provider";
 
@@ -71,7 +71,6 @@ function PayButton({
 
 /** Instead of "Pagar" when the order is more than Stripe can charge at once. */
 function LargeOrderNotice({ singleLine }: { singleLine: boolean }) {
-  const whatsapp = CONTACT.whatsapp?.replace(/\D/g, "");
   return (
     <div
       className="bg-muted/40 space-y-2 rounded-xl border p-4 text-sm"
@@ -86,28 +85,7 @@ function LargeOrderNotice({ singleLine }: { singleLine: boolean }) {
           ? "Contáctanos y lo cotizamos contigo."
           : "Contáctanos y lo cotizamos contigo, o divídelo en pedidos más pequeños."}
       </p>
-      {CONTACT.email || whatsapp ? (
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {CONTACT.email ? (
-            <a
-              href={`mailto:${CONTACT.email}`}
-              className="text-brand-ink font-medium underline-offset-4 hover:underline"
-            >
-              {CONTACT.email}
-            </a>
-          ) : null}
-          {whatsapp ? (
-            <a
-              href={`https://wa.me/${whatsapp}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-brand-ink font-medium underline-offset-4 hover:underline"
-            >
-              WhatsApp {CONTACT.whatsapp}
-            </a>
-          ) : null}
-        </div>
-      ) : null}
+      <ContactLinks />
     </div>
   );
 }

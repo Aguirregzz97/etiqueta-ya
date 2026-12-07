@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 import { order, orderEvent, orderLine } from "@/lib/db/schema";
 import { listEvents, type OrderEventRecord } from "./events";
 import { parseOrderSearch } from "./search";
-import { getOrder } from "./server";
+import { getOrder, getStripeWebhookAt } from "./server";
 import { STAGES, isStage, type Stage } from "./stages";
 import type { OrderRecord } from "./types";
 
@@ -86,11 +86,18 @@ export async function listAdminOrders(opts: {
 }
 
 /** A paid order with its history; null for anything else. */
-export async function getAdminOrder(
-  id: string,
-): Promise<{ order: OrderRecord; events: OrderEventRecord[] } | null> {
+export async function getAdminOrder(id: string): Promise<{
+  order: OrderRecord;
+  events: OrderEventRecord[];
+  /** When a Stripe webhook for it last arrived (null: never). */
+  webhookAt: Date | null;
+} | null> {
   if (!z.uuid().safeParse(id).success) return null;
   const found = await getOrder(id);
   if (!found || found.status !== "paid") return null;
-  return { order: found, events: await listEvents(id) };
+  const [events, webhookAt] = await Promise.all([
+    listEvents(id),
+    getStripeWebhookAt(id),
+  ]);
+  return { order: found, events, webhookAt };
 }

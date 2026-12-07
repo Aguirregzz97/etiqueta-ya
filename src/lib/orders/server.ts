@@ -351,3 +351,37 @@ export async function isDesignFileOrdered(designFileId: string) {
     .limit(1);
   return rows.length > 0;
 }
+
+/** The Checkout Session started for this order, if any. */
+export async function getStripeSessionId(
+  orderId: string,
+): Promise<string | null> {
+  if (!idSchema.safeParse(orderId).success) return null;
+  const [row] = await getDb()
+    .select({ id: order.stripeSessionId })
+    .from(order)
+    .where(eq(order.id, orderId))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+/** Records that a verified Stripe webhook for this order arrived. */
+export async function markStripeWebhookSeen(orderId: string): Promise<void> {
+  if (!idSchema.safeParse(orderId).success) return;
+  await getDb()
+    .update(order)
+    .set({ stripeWebhookAt: new Date() })
+    .where(eq(order.id, orderId));
+}
+
+export async function getStripeWebhookAt(
+  orderId: string,
+): Promise<Date | null> {
+  if (!idSchema.safeParse(orderId).success) return null;
+  const [row] = await getDb()
+    .select({ at: order.stripeWebhookAt })
+    .from(order)
+    .where(eq(order.id, orderId))
+    .limit(1);
+  return row?.at ?? null;
+}

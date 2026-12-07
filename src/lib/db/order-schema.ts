@@ -40,6 +40,12 @@ export const order = pgTable(
     stripePaymentIntentId: text("stripe_payment_intent_id"),
     /** The shop email was sent. */
     notifiedAt: timestamp("notified_at"),
+    /**
+     * When a verified Stripe webhook for this order last arrived. The order
+     * page can also confirm a payment, so a paid order without it means the
+     * webhook isn't reaching us.
+     */
+    stripeWebhookAt: timestamp("stripe_webhook_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     paidAt: timestamp("paid_at"),
   },
