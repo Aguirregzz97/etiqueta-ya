@@ -12,7 +12,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CartLineImage } from "@/components/cart/cart-line-image";
 import { OrderStatusPanel } from "@/components/admin/order-status-panel";
-import { PrintFiles } from "@/components/admin/print-files";
+import { PrintFiles, hasPrintWork } from "@/components/admin/print-files";
 import { ResendButton } from "@/components/admin/resend-button";
 import { staffStepDetails } from "@/components/admin/staff-step-details";
 import { OrderTimeline } from "@/components/orders/order-timeline";
@@ -195,67 +195,66 @@ export default async function AdminOrderPage({
                       true,
                     );
                 return (
-                  <li
-                    key={line.position}
-                    className="flex gap-4 py-4 first:pt-0 last:pb-0"
-                  >
-                    {line.designFileId ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked route
-                      <img
-                        src={`/api/design-files/${line.designFileId}/thumbnail`}
-                        alt=""
-                        loading="lazy"
-                        className="bg-muted size-20 shrink-0 rounded-xl border object-contain"
-                      />
-                    ) : image ? (
-                      <CartLineImage
-                        image={image}
-                        laserLayouts={settings.laser.formats}
-                        className="rounded-xl"
-                      />
-                    ) : (
-                      <div
-                        aria-hidden
-                        className="bg-muted size-20 shrink-0 rounded-xl border"
-                      />
-                    )}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <p className="font-medium">{line.title}</p>
-                        <p className="font-medium tabular-nums">
-                          {formatCentavos(line.unitCentavos * line.quantity)}
-                        </p>
-                      </div>
-                      <p className="text-muted-foreground text-sm">
-                        {line.details.join(" · ")}
-                      </p>
-                      <p className="text-muted-foreground text-sm">
-                        {line.quantity} × {formatCentavos(line.unitCentavos)}
-                      </p>
+                  <li key={line.position} className="py-4 first:pt-0 last:pb-0">
+                    <div className="flex gap-4">
                       {line.designFileId ? (
-                        <a
-                          href={`/api/design-files/${line.designFileId}`}
-                          className="text-brand-ink inline-flex items-center gap-1 pt-1 text-sm font-medium hover:underline"
-                        >
-                          <DownloadIcon className="size-4" aria-hidden />
-                          Descargar diseño
-                        </a>
-                      ) : null}
-                      <PrintFiles
-                        orderId={order.id}
-                        position={line.position}
-                        kind={line.kind}
-                        config={configByCartLine.get(line.cartLineId)}
-                        printSpec={
-                          paidLines.find(
-                            (l) => l.cartLineId === line.cartLineId,
-                          )?.printSpec
-                        }
-                        digital={settings.digital}
-                        laser={settings.laser}
-                        quantity={line.quantity}
-                      />
+                        // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked route
+                        <img
+                          src={`/api/design-files/${line.designFileId}/thumbnail`}
+                          alt=""
+                          loading="lazy"
+                          className="bg-muted size-20 shrink-0 rounded-xl border object-contain"
+                        />
+                      ) : image ? (
+                        <CartLineImage
+                          image={image}
+                          laserLayouts={settings.laser.formats}
+                          className="rounded-xl"
+                        />
+                      ) : (
+                        <div
+                          aria-hidden
+                          className="bg-muted size-20 shrink-0 rounded-xl border"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <p className="font-medium">{line.title}</p>
+                          <p className="font-medium tabular-nums">
+                            {formatCentavos(line.unitCentavos * line.quantity)}
+                          </p>
+                        </div>
+                        <p className="text-muted-foreground text-sm">
+                          {line.details.join(" · ")}
+                        </p>
+                        <p className="text-muted-foreground text-sm">
+                          {line.quantity} × {formatCentavos(line.unitCentavos)}
+                        </p>
+                        {line.designFileId && !hasPrintWork(line.kind) ? (
+                          <a
+                            href={`/api/design-files/${line.designFileId}`}
+                            className="text-brand-ink inline-flex items-center gap-1 pt-1 text-sm font-medium hover:underline"
+                          >
+                            <DownloadIcon className="size-4" aria-hidden />
+                            Descargar diseño
+                          </a>
+                        ) : null}
+                      </div>
                     </div>
+                    <PrintFiles
+                      orderId={order.id}
+                      position={line.position}
+                      kind={line.kind}
+                      config={configByCartLine.get(line.cartLineId)}
+                      printSpec={
+                        paidLines.find((l) => l.cartLineId === line.cartLineId)
+                          ?.printSpec
+                      }
+                      digital={settings.digital}
+                      laser={settings.laser}
+                      quantity={line.quantity}
+                      designFileId={line.designFileId}
+                    />
                   </li>
                 );
               })}

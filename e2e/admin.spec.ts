@@ -323,8 +323,14 @@ test.describe("with the staging database", () => {
 
     await page.goto(`/admin/pedidos/${seeded.orderId}`);
     const box = page.getByTestId("print-files-0");
-    await expect(box).toContainText("Archivos de impresión");
-    await expect(box).toContainText(/Imprime \d+ planillas/);
+    await expect(
+      box.getByRole("region", { name: "Archivos de impresión" }),
+    ).toContainText("Planilla (PDF)");
+    await expect(
+      box.getByRole("region", { name: "Diseño del cliente" }),
+    ).toContainText("logo.pdf");
+    await expect(box).toContainText(/Imprime\s*\d+ planillas/);
+    await expect(box).toContainText("A color");
     // A seeded line has no frozen planilla, like orders from before it.
     await expect(box).toContainText("usa los ajustes actuales");
 
@@ -383,10 +389,14 @@ test.describe("with the staging database", () => {
 
     await page.goto(`/admin/pedidos/${seeded.orderId}`);
     const box = page.getByTestId("print-files-0");
-    await expect(box).toContainText("Hoja (PDF)");
-    await expect(box).toContainText(
-      /Imprime \d+ hojas \(2 × \d+\) de 30 por hoja/,
-    );
+    await expect(
+      box.getByRole("region", { name: "Archivos de impresión" }),
+    ).toContainText("Hoja (PDF)");
+    await expect(
+      box.getByRole("region", { name: "Diseño del cliente" }),
+    ).toContainText("logo.png");
+    await expect(box).toContainText(/Imprime\s*\d+ hojas\(2 × \d+\)/);
+    await expect(box).toContainText("30 por hoja");
     await expect(box).toContainText("Blanco y negro");
     await expect(box).toContainText("Imprime al 100 %");
 
