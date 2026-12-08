@@ -1,7 +1,6 @@
 "use client";
 
 import { useId } from "react";
-import { artBox, artPath } from "@/lib/configurator/margin";
 import { shapePath } from "@/lib/configurator/shape-path";
 import { SHEET_IN, type SheetLayout } from "@/lib/configurator/sheet-layout";
 import type { LabelConfig } from "@/lib/configurator/types";
@@ -49,9 +48,6 @@ export function SheetPreview({
         <clipPath id={id("clip")}>
           <path d={labelPath} />
         </clipPath>
-        <clipPath id={id("art")}>
-          <path d={artPath(config.shape, w, h, config.marginIn)} />
-        </clipPath>
         <linearGradient id={id("sample")} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" style={{ stopColor: "var(--brand)" }} />
           <stop offset="1" style={{ stopColor: "var(--brand-2)" }} />
@@ -63,15 +59,16 @@ export function SheetPreview({
         <g id={id("label")}>
           <g clipPath={`url(#${id("clip")})`}>
             <rect width={w} height={h} fill={BASE_FILLS[look.base]} />
-            <g clipPath={`url(#${id("art")})`}>
-              <g filter={`url(#${id("material")})`}>
-                <DesignLayer
-                  shape={config.shape}
-                  asset={asset}
-                  {...artBox(w, h, config.marginIn)}
-                  sampleFill={`url(#${id("sample")})`}
-                />
-              </g>
+            <g filter={`url(#${id("material")})`}>
+              <DesignLayer
+                shape={config.shape}
+                asset={asset}
+                x={0}
+                y={0}
+                w={w}
+                h={h}
+                sampleFill={`url(#${id("sample")})`}
+              />
             </g>
           </g>
           {showGuides ? (

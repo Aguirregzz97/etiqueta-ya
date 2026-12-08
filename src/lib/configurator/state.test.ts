@@ -6,7 +6,6 @@ import {
   designSizeTarget,
   initialState,
 } from "./state";
-import { fromUnit } from "./units";
 
 const image = (
   extra: Partial<Extract<DesignAsset, { kind: "image" }>> = {},
@@ -175,68 +174,6 @@ describe("configuratorReducer", () => {
       loadingFile: false,
       fileError: "unsupported",
     });
-  });
-
-  it("sets a margin preset", () => {
-    const s = configuratorReducer(initialState, {
-      type: "setMargin",
-      marginIn: 0.125,
-    });
-    expect(s.config.marginIn).toBe(0.125);
-  });
-
-  it("lowers the margin when the label becomes too small for it", () => {
-    const wide = configuratorReducer(initialState, {
-      type: "setMargin",
-      marginIn: 0.25,
-    });
-    const s = configuratorReducer(wide, {
-      type: "setSize",
-      widthIn: 0.6,
-      heightIn: 3,
-    });
-    expect(s.config.marginIn).toBe(0.125);
-  });
-
-  it("re-fits the margin when switching to a circle", () => {
-    const thin = configuratorReducer(
-      configuratorReducer(initialState, {
-        type: "setSize",
-        widthIn: 3,
-        heightIn: 0.6,
-      }),
-      { type: "setMargin", marginIn: 0.25 },
-    );
-    const s = configuratorReducer(thin, { type: "setShape", shape: "circle" });
-    expect(s.config.marginIn).toBeLessThanOrEqual(0.125);
-  });
-
-  it("lowers the margin when a loaded file's size is too small for it", () => {
-    const quarter = configuratorReducer(initialState, {
-      type: "setMargin",
-      marginIn: 0.25,
-    });
-    const s = configuratorReducer(quarter, {
-      type: "assetLoaded",
-      asset: image({
-        format: "pdf",
-        physicalSizeIn: { width: 0.6, height: 3 },
-      }),
-    });
-    expect(s.config.marginIn).toBe(0.125);
-  });
-
-  it("keeps a 1/4 margin at the boundary for a size entered in cm", () => {
-    const quarter = configuratorReducer(initialState, {
-      type: "setMargin",
-      marginIn: 0.25,
-    });
-    const s = configuratorReducer(quarter, {
-      type: "setSize",
-      widthIn: fromUnit(1.905, "cm"),
-      heightIn: 3,
-    });
-    expect(s.config.marginIn).toBe(0.25);
   });
 });
 

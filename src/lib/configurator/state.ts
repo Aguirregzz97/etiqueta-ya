@@ -1,7 +1,6 @@
 import type { FileError } from "@/lib/design-file/check-file";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { DEFAULT_CONFIG } from "./options";
-import { fitMargin } from "./margin";
 import type {
   LabelConfig,
   LaminateId,
@@ -28,7 +27,6 @@ export type ConfiguratorAction =
   | { type: "setWidth"; widthIn: number }
   | { type: "setHeight"; heightIn: number }
   | { type: "setSize"; widthIn: number; heightIn: number }
-  | { type: "setMargin"; marginIn: number }
   | { type: "setUnit"; unit: Unit }
   | { type: "setLabels"; labels: number }
   | { type: "toggleGuides" }
@@ -62,11 +60,7 @@ function withSize(
           heightIn: Math.min(size.widthIn, size.heightIn),
         }
       : { widthIn: size.widthIn, heightIn: size.heightIn };
-  return {
-    ...config,
-    ...final,
-    marginIn: fitMargin(config.marginIn, final.widthIn, final.heightIn),
-  };
+  return { ...config, ...final };
 }
 
 /**
@@ -129,14 +123,6 @@ export function configuratorReducer(
       return {
         ...state,
         config: withSize(config, action.widthIn, action.heightIn, "width"),
-      };
-    case "setMargin":
-      return {
-        ...state,
-        config: {
-          ...config,
-          marginIn: fitMargin(action.marginIn, config.widthIn, config.heightIn),
-        },
       };
     case "setUnit":
       return { ...state, config: { ...config, unit: action.unit } };

@@ -521,7 +521,6 @@ export function LaserDesigner({
               loading={loadingFile}
               widthIn={format.labelWidthIn}
               heightIn={format.labelHeightIn}
-              marginIn={0}
               fit={fit}
               onFile={(f) => void onFile(f)}
             />

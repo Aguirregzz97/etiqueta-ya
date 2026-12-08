@@ -79,7 +79,6 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
       material: "satin-gloss",
       widthIn: format.labelWidthIn,
       heightIn: format.labelHeightIn,
-      marginIn: 0,
       badge,
     };
     return {

@@ -165,18 +165,13 @@ test("quantity chips are whole-sheet amounts for the size", async ({
   );
 });
 
-test("the margin shrinks to fit small labels", async ({ page }) => {
+test("there is no margin choice", async ({ page }) => {
   await openConfigurator(page);
-  const quarter = page.getByRole("button", { name: "1/4 in", exact: true });
-  await quarter.click();
-  await expect(quarter).toHaveAttribute("aria-pressed", "true");
-  const width = page.getByLabel("Ancho (in)");
-  await width.fill("0.6");
-  await width.press("Enter");
-  await expect(quarter).toBeDisabled();
+  await expect(page.getByLabel("Ancho (in)")).toBeVisible();
+  await expect(page.getByText("Margen", { exact: true })).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "1/8 in", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("button", { name: "1/4 in", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("leaving a size field unedited keeps the exact size", async ({ page }) => {

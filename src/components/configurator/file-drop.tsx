@@ -26,7 +26,6 @@ interface FileDropProps {
   loading: boolean;
   widthIn: number;
   heightIn: number;
-  marginIn: number;
   /** How the artwork sits in the label (digital: always "cover"). */
   fit?: ArtFit;
   onFile: (file: File) => void;
@@ -38,7 +37,6 @@ export function FileDrop({
   loading,
   widthIn,
   heightIn,
-  marginIn,
   fit = "cover",
   onFile,
 }: FileDropProps) {
@@ -185,12 +183,11 @@ export function FileDrop({
           </p>
         ) : null}
         {asset?.kind === "image" &&
-        isLowResolution(asset, widthIn, heightIn, marginIn, fit) ? (
+        isLowResolution(asset, widthIn, heightIn, fit) ? (
           <LowResolutionNote
             image={asset}
             widthIn={widthIn}
             heightIn={heightIn}
-            marginIn={marginIn}
             fit={fit}
           />
         ) : null}
@@ -204,23 +201,15 @@ function LowResolutionNote({
   image,
   widthIn,
   heightIn,
-  marginIn,
   fit,
 }: {
   image: { widthPx: number; heightPx: number };
   widthIn: number;
   heightIn: number;
-  marginIn: number;
   fit: ArtFit;
 }) {
   // In the image's own proportion, so the numbers fit the file they have.
-  const { widthPx, heightPx } = minPixelsFor(
-    image,
-    widthIn,
-    heightIn,
-    marginIn,
-    fit,
-  );
+  const { widthPx, heightPx } = minPixelsFor(image, widthIn, heightIn, fit);
   const n = (v: number) => v.toLocaleString("es-MX");
   return (
     <p

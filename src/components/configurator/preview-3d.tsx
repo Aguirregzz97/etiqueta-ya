@@ -155,10 +155,10 @@ export default function Preview3D({
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const { material, shape, widthIn, heightIn, marginIn } = config;
+  const { material, shape, widthIn, heightIn } = config;
   useEffect(() => {
     let cancelled = false;
-    renderLabelTexture({ material, shape, widthIn, heightIn, marginIn }, asset)
+    renderLabelTexture({ material, shape, widthIn, heightIn }, asset)
       .then((canvas) => {
         if (cancelled) return;
         const created = new THREE.CanvasTexture(canvas);
@@ -177,7 +177,7 @@ export default function Preview3D({
     return () => {
       cancelled = true;
     };
-  }, [material, shape, widthIn, heightIn, marginIn, asset]);
+  }, [material, shape, widthIn, heightIn, asset]);
 
   const textureRef = useRef<THREE.CanvasTexture | null>(null);
   useEffect(() => {

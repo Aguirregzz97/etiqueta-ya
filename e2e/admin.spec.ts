@@ -307,7 +307,6 @@ test.describe("with the staging database", () => {
           shape: "rounded",
           widthIn: 3,
           heightIn: 2,
-          marginIn: 0,
           unit: "in",
           labels: 500,
           // No design_file row: the PDF gets "place by hand" placeholders.

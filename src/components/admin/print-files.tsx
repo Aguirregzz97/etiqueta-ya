@@ -134,7 +134,7 @@ export function PrintFiles({
   const line = parsed.data;
   const { digital, frozen } = digitalForLine(current, printSpec);
   const layout = printLayout(line, digital);
-  const bleedIn = line.marginIn > 0 ? 0 : digital.bleedMm / 25.4;
+  const bleedIn = digital.bleedMm / 25.4;
   const format = line.design.format;
   const designBox = designOf(designFileId, {
     id: "designFileId" in line.design ? line.design.designFileId : null,

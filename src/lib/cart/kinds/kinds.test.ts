@@ -28,7 +28,6 @@ const labelConfig = {
   shape: "rounded",
   widthIn: 3,
   heightIn: 2,
-  marginIn: 0.0625,
   unit: "in",
   labels: 1008,
   design: {
@@ -401,7 +400,6 @@ describe("digital-label with a design file", () => {
       material: labelConfig.material,
       widthIn: labelConfig.widthIn,
       heightIn: labelConfig.heightIn,
-      marginIn: labelConfig.marginIn,
       badge: "PDF",
     });
   });

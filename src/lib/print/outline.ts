@@ -43,7 +43,7 @@ export function labelOutline(
   h: number,
   grow = 0,
   step = MAX_STEP_IN,
-  /** Rounded labels' corner radius (the margin inset uses a smaller one). */
+  /** Rounded labels' corner radius (laser formats pass their own). */
   radius = ROUNDED_CORNER_RADIUS_IN,
 ): Point[] {
   const g = grow;

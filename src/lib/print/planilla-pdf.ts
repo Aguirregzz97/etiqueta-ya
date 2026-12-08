@@ -10,7 +10,6 @@ import {
   popGraphicsState,
   pushGraphicsState,
 } from "pdf-lib";
-import { ROUNDED_CORNER_RADIUS_IN } from "@/lib/configurator/options";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { MARK, arrowIn, markCentersIn } from "./frame";
@@ -23,7 +22,7 @@ export {
   type Art,
 } from "./design-art";
 import type { PrintLayout } from "./line-layout";
-import { labelOutline, type Point } from "./outline";
+import { labelOutline } from "./outline";
 
 const PT_PER_IN = 72;
 const MM = 1 / 25.4;
@@ -37,8 +36,8 @@ export async function buildPlanillaPdf({
   design,
 }: {
   layout: PrintLayout;
-  config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn" | "marginIn">;
-  /** Artwork past the cut line, when the label has no margin. */
+  config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn">;
+  /** Artwork past the cut line. */
   bleedIn: number;
   design: { format: DesignFormat; bytes: Uint8Array } | null;
 }): Promise<Uint8Array> {
@@ -51,24 +50,10 @@ export async function buildPlanillaPdf({
   const art = await designArt(doc, design);
   const font = await doc.embedFont(StandardFonts.Helvetica);
 
-  const { shape, widthIn: w, heightIn: h, marginIn: m } = config;
-  // With a margin the label's edge is unprinted: nothing to bleed.
-  const bleed = m > 0 ? 0 : bleedIn;
-  const clipPts =
-    m > 0
-      ? labelOutline(
-          shape,
-          w - 2 * m,
-          h - 2 * m,
-          0,
-          undefined,
-          Math.max(0, ROUNDED_CORNER_RADIUS_IN - m),
-        ).map(([x, y]): Point => [x + m, y + m])
-      : labelOutline(shape, w, h, bleed);
-  const box =
-    m > 0
-      ? { x: m, y: m, w: w - 2 * m, h: h - 2 * m }
-      : { x: -bleed, y: -bleed, w: w + 2 * bleed, h: h + 2 * bleed };
+  const { shape, widthIn: w, heightIn: h } = config;
+  const bleed = bleedIn;
+  const clipPts = labelOutline(shape, w, h, bleed);
+  const box = { x: -bleed, y: -bleed, w: w + 2 * bleed, h: h + 2 * bleed };
 
   for (const p of layout.placements) {
     const left = layout.origin.ox + p.x;

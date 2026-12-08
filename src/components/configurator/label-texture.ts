@@ -1,4 +1,3 @@
-import { artBox, artPath } from "@/lib/configurator/margin";
 import { shapePath } from "@/lib/configurator/shape-path";
 import type { LabelConfig, MaterialId } from "@/lib/configurator/types";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -20,10 +19,7 @@ function loadHtmlImage(src: string): Promise<HTMLImageElement> {
 }
 
 export async function renderLabelTexture(
-  config: Pick<
-    LabelConfig,
-    "material" | "shape" | "widthIn" | "heightIn" | "marginIn"
-  >,
+  config: Pick<LabelConfig, "material" | "shape" | "widthIn" | "heightIn">,
   asset: DesignAsset | null,
 ): Promise<HTMLCanvasElement> {
   const { widthIn: w, heightIn: h } = config;
@@ -38,10 +34,8 @@ export async function renderLabelTexture(
   ctx.fillStyle = MATERIAL_COLORS[config.material];
   ctx.fillRect(0, 0, w, h);
 
-  // The artwork sits inside the margin; the border stays the material colour.
-  const box = artBox(w, h, config.marginIn);
+  const box = { x: 0, y: 0, w, h };
   ctx.save();
-  ctx.clip(new Path2D(artPath(config.shape, w, h, config.marginIn)));
   const cx = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
 

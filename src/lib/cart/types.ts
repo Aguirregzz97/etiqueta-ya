@@ -52,7 +52,6 @@ export type LineImage =
       material: MaterialId;
       widthIn: number;
       heightIn: number;
-      marginIn: number;
       badge: string;
     }
   | { kind: "catalog"; slug: string; variantId: string };

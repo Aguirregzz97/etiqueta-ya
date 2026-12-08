@@ -5,7 +5,6 @@ import { ProductArtwork } from "@/components/catalog/product-artwork";
 import { PRODUCTS } from "@/lib/catalog/products";
 import type { LineImage } from "@/lib/cart/types";
 import { MATERIAL_COLORS } from "@/components/configurator/label-texture";
-import { artBox, artPath } from "@/lib/configurator/margin";
 import { shapePath } from "@/lib/configurator/shape-path";
 import type { LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
@@ -102,8 +101,8 @@ function LabelArt({
 }) {
   const clipId = `art-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [failed, setFailed] = useState(false);
-  const { widthIn: w, heightIn: h, marginIn: m } = image;
-  const box = artBox(w, h, m);
+  const { widthIn: w, heightIn: h } = image;
+  const box = { x: 0, y: 0, w, h };
   const pad = 0.02 * Math.max(w, h);
   return (
     <svg
@@ -112,7 +111,7 @@ function LabelArt({
     >
       <defs>
         <clipPath id={clipId}>
-          <path d={artPath(image.shape, w, h, m)} />
+          <path d={shapePath(image.shape, w, h)} />
         </clipPath>
       </defs>
       <path

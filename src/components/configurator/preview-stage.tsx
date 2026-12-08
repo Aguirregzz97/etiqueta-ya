@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 import type { LabelConfig } from "@/lib/configurator/types";
-import { artBox, artPath } from "@/lib/configurator/margin";
 import { shapePath } from "@/lib/configurator/shape-path";
 import { formatLength } from "@/lib/configurator/units";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -61,9 +60,6 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
         <clipPath id={id("clip")}>
           <path d={labelPath} />
         </clipPath>
-        <clipPath id={id("art")}>
-          <path d={artPath(config.shape, w, h, config.marginIn, x, y)} />
-        </clipPath>
         <linearGradient id={id("shine")} x1="0" y1="0" x2="1" y2="0.35">
           <stop offset="0.42" stopColor="#fff" stopOpacity="0" />
           <stop offset="0.5" stopColor="#fff" stopOpacity="0.55" />
@@ -100,15 +96,16 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
 
       <g clipPath={`url(#${id("clip")})`}>
         <rect x={x} y={y} width={w} height={h} fill={BASE_FILLS[look.base]} />
-        <g clipPath={`url(#${id("art")})`}>
-          <g filter={`url(#${id("material")})`}>
-            <DesignLayer
-              shape={config.shape}
-              asset={asset}
-              {...artBox(w, h, config.marginIn, x, y)}
-              sampleFill={`url(#${id("sample")})`}
-            />
-          </g>
+        <g filter={`url(#${id("material")})`}>
+          <DesignLayer
+            shape={config.shape}
+            asset={asset}
+            x={x}
+            y={y}
+            w={w}
+            h={h}
+            sampleFill={`url(#${id("sample")})`}
+          />
         </g>
         {look.grain ? (
           <rect

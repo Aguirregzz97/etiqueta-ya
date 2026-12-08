@@ -52,18 +52,16 @@ describe("resolution", () => {
   });
 
   it("computes effective DPI against the art box, using the tighter side", () => {
-    expect(effectiveDpi(600, 600, 3, 3, 0)).toBe(200);
-    expect(effectiveDpi(600, 150, 3, 2, 0)).toBe(75);
-    expect(effectiveDpi(600, 600, 3, 3, 0.25)).toBe(240);
+    expect(effectiveDpi(600, 600, 3, 3)).toBe(200);
+    expect(effectiveDpi(600, 150, 3, 2)).toBe(75);
   });
 
   it("flags raster images below 150 DPI only", () => {
-    expect(isLowResolution(png(300), 3, 3, 0)).toBe(true);
-    expect(isLowResolution(png(600), 3, 3, 0)).toBe(false);
-    expect(isLowResolution(png(450), 3, 3, 0.25)).toBe(false);
-    expect(isLowResolution(png(10), 3, 3, 0)).toBe(true);
-    expect(isLowResolution({ ...png(10), format: "svg" }, 3, 3, 0)).toBe(false);
-    expect(isLowResolution(null, 3, 3, 0)).toBe(false);
+    expect(isLowResolution(png(300), 3, 3)).toBe(true);
+    expect(isLowResolution(png(600), 3, 3)).toBe(false);
+    expect(isLowResolution(png(10), 3, 3)).toBe(true);
+    expect(isLowResolution({ ...png(10), format: "svg" }, 3, 3)).toBe(false);
+    expect(isLowResolution(null, 3, 3)).toBe(false);
     expect(
       isLowResolution(
         {
@@ -74,14 +72,13 @@ describe("resolution", () => {
         },
         3,
         3,
-        0,
       ),
     ).toBe(false);
   });
 
   it("flags a cropped aspect ratio: 600x150 px on 3x2 is 75 DPI", () => {
     const wide = png(600, 150);
-    expect(isLowResolution(wide, 3, 2, 0)).toBe(true);
+    expect(isLowResolution(wide, 3, 2)).toBe(true);
   });
 });
 
@@ -97,25 +94,20 @@ describe("minPixelsFor", () => {
     }) as const;
 
   it("is the label's artwork area at 150 dpi for an image of its shape", () => {
-    expect(minPixelsFor(image(850, 1100), 8.5, 11, 0)).toEqual({
+    expect(minPixelsFor(image(850, 1100), 8.5, 11)).toEqual({
       widthPx: 1275,
       heightPx: 1650,
-    });
-    // A margin shrinks the area the image has to cover.
-    expect(minPixelsFor(image(250, 150), 3, 2, 0.25)).toEqual({
-      widthPx: 375,
-      heightPx: 225,
     });
   });
 
   it("follows the image's own shape and the fit", () => {
     // A square image on a letter sheet: filling it ("cover") needs more
     // pixels than showing it whole ("contain").
-    expect(minPixelsFor(image(100, 100), 8.5, 11, 0, "cover")).toEqual({
+    expect(minPixelsFor(image(100, 100), 8.5, 11, "cover")).toEqual({
       widthPx: 1650,
       heightPx: 1650,
     });
-    expect(minPixelsFor(image(100, 100), 8.5, 11, 0, "contain")).toEqual({
+    expect(minPixelsFor(image(100, 100), 8.5, 11, "contain")).toEqual({
       widthPx: 1275,
       heightPx: 1275,
     });
@@ -123,26 +115,18 @@ describe("minPixelsFor", () => {
 
   it("is exactly where the warning stops", () => {
     for (const fit of ["cover", "contain"] as const) {
-      const { widthPx, heightPx } = minPixelsFor(
-        image(100, 100),
-        8.5,
-        11,
-        0,
-        fit,
-      );
-      expect(isLowResolution(image(widthPx, heightPx), 8.5, 11, 0, fit)).toBe(
+      const { widthPx, heightPx } = minPixelsFor(image(100, 100), 8.5, 11, fit);
+      expect(isLowResolution(image(widthPx, heightPx), 8.5, 11, fit)).toBe(
         false,
       );
       expect(
-        isLowResolution(image(widthPx - 2, heightPx - 2), 8.5, 11, 0, fit),
+        isLowResolution(image(widthPx - 2, heightPx - 2), 8.5, 11, fit),
       ).toBe(true);
     }
   });
 
   it("lets a contained 1275 × 1275 image print a letter sheet", () => {
-    expect(isLowResolution(image(1275, 1275), 8.5, 11, 0, "contain")).toBe(
-      false,
-    );
-    expect(isLowResolution(image(1275, 1275), 8.5, 11, 0, "cover")).toBe(true);
+    expect(isLowResolution(image(1275, 1275), 8.5, 11, "contain")).toBe(false);
+    expect(isLowResolution(image(1275, 1275), 8.5, 11, "cover")).toBe(true);
   });
 });

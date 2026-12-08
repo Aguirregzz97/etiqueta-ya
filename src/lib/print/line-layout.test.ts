@@ -8,7 +8,6 @@ const config = {
   shape: "rounded" as const,
   widthIn: 3,
   heightIn: 2,
-  marginIn: 0,
   labels: 500,
 };
 

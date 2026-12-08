@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { marginLabel } from "@/lib/configurator/margin";
 import {
   LAMINATES,
   MATERIALS,
@@ -17,7 +16,6 @@ import { designSizeTarget } from "@/lib/configurator/state";
 import { formatLength } from "@/lib/configurator/units";
 import { ChoiceGroup } from "./choice-group";
 import { FileDrop } from "./file-drop";
-import { MarginPicker } from "./margin-picker";
 import { QuantityInput } from "./quantity-input";
 import { SizePicker } from "./size-picker";
 import { StepCard, type StepStatus } from "./step-card";
@@ -105,11 +103,6 @@ export function OptionsPanel({
     return glow(el);
   }, [state.asset]);
 
-  const margin =
-    config.marginIn > 0
-      ? ` · margen ${marginLabel(config.marginIn, config.unit)}`
-      : "";
-
   return (
     <div className="space-y-4">
       <StepCard step={1} title="Tu diseño" status={status(1)}>
@@ -119,7 +112,6 @@ export function OptionsPanel({
           loading={state.loadingFile}
           widthIn={config.widthIn}
           heightIn={config.heightIn}
-          marginIn={config.marginIn}
           onFile={onFile}
         />
       </StepCard>
@@ -150,7 +142,7 @@ export function OptionsPanel({
         step={3}
         title="Forma y tamaño"
         status={status(3)}
-        summary={`${findChoice(SHAPES, config.shape).label} · ${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}${margin}`}
+        summary={`${findChoice(SHAPES, config.shape).label} · ${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`}
         {...interactions(3)}
       >
         <ChoiceGroup
@@ -165,7 +157,6 @@ export function OptionsPanel({
           designSize={designSizeTarget(state)}
           dispatch={dispatch}
         />
-        <MarginPicker config={config} dispatch={dispatch} />
       </StepCard>
       <StepCard
         step={4}

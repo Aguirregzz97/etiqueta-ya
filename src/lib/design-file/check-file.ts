@@ -1,5 +1,4 @@
 import { MAX_FILE_BYTES, MIN_PRINT_DPI } from "@/lib/configurator/options";
-import { artBox } from "@/lib/configurator/margin";
 import type { DesignAsset, DesignFormat } from "./types";
 
 const FORMATS_BY_EXTENSION = new Map<string, DesignFormat>([
@@ -59,10 +58,9 @@ export function effectiveDpi(
   heightPx: number,
   widthIn: number,
   heightIn: number,
-  marginIn: number,
   fit: ArtFit = "cover",
 ): number {
-  const art = artBox(widthIn, heightIn, marginIn);
+  const art = { w: widthIn, h: heightIn };
   return widthPx / printedSizeIn(widthPx, heightPx, art, fit).w;
 }
 
@@ -74,10 +72,9 @@ export function minPixelsFor(
   asset: { widthPx: number; heightPx: number },
   widthIn: number,
   heightIn: number,
-  marginIn: number,
   fit: ArtFit = "cover",
 ): { widthPx: number; heightPx: number } {
-  const art = artBox(widthIn, heightIn, marginIn);
+  const art = { w: widthIn, h: heightIn };
   const size = printedSizeIn(asset.widthPx, asset.heightPx, art, fit);
   return {
     widthPx: Math.ceil(size.w * MIN_PRINT_DPI - 1e-9),
@@ -89,20 +86,12 @@ export function isLowResolution(
   asset: DesignAsset | null,
   widthIn: number,
   heightIn: number,
-  marginIn: number,
   fit: ArtFit = "cover",
 ): boolean {
   if (asset?.kind !== "image") return false;
   if (asset.format !== "png" && asset.format !== "jpg") return false;
   return (
-    effectiveDpi(
-      asset.widthPx,
-      asset.heightPx,
-      widthIn,
-      heightIn,
-      marginIn,
-      fit,
-    ) <
+    effectiveDpi(asset.widthPx, asset.heightPx, widthIn, heightIn, fit) <
     MIN_PRINT_DPI - 1e-9
   );
 }

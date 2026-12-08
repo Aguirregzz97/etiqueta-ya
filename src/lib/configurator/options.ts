@@ -83,12 +83,6 @@ export const SIZE_PRESETS_IN: readonly { widthIn: number; heightIn: number }[] =
 
 export const ROUNDED_CORNER_RADIUS_IN = 0.125;
 
-/** Unprinted border presets between the artwork and the label edge, inches. */
-export const MARGIN_PRESETS_IN: readonly number[] = [0, 1 / 16, 1 / 8, 1 / 4];
-
-/** A margin must leave at least this much artwork on the label's short side. */
-export const MIN_ART_IN = 0.25;
-
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 export const MIN_PRINT_DPI = 150;
@@ -99,7 +93,6 @@ export const DEFAULT_CONFIG: LabelConfig = {
   shape: "rounded",
   widthIn: 3,
   heightIn: 2,
-  marginIn: 0,
   unit: "in",
   labels: 1000,
 };

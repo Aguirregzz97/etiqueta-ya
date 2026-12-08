@@ -111,7 +111,6 @@ const labelFields = {
   shape: z.enum(["rectangle", "rounded", "circle", "oval"] satisfies ShapeId[]),
   widthIn: lengthIn,
   heightIn: lengthIn,
-  marginIn: z.number().min(0).max(1),
   unit: z.enum(["in", "cm"] satisfies Unit[]),
   labels: z.number().int().min(1).max(MAX_LABELS),
 };
@@ -133,7 +132,6 @@ export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
           material: config.material,
           widthIn: config.widthIn,
           heightIn: config.heightIn,
-          marginIn: config.marginIn,
           badge: design.format.toUpperCase(),
         }
       : design.thumbnail
