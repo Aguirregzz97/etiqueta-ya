@@ -18,6 +18,7 @@ import {
 import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
 import { FileDrop } from "@/components/configurator/file-drop";
 import { StepCard, type StepStatus } from "@/components/configurator/step-card";
+import { Zoomable, designKey } from "@/components/configurator/zoomable";
 import { LabelKindIntro } from "@/components/site/label-kind-intro";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { Button } from "@/components/ui/button";
@@ -367,32 +368,44 @@ export function LaserDesigner({
       <div className="relative flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-2xl lg:border">
         <div className="contents" inert={loadingEdit}>
           <div className="bg-muted/30 relative h-[45vh] min-h-72 overflow-hidden rounded-2xl border bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px] lg:h-auto lg:min-h-0 lg:flex-1 lg:rounded-none lg:border-0">
-            <div className="absolute inset-x-6 top-16 bottom-14 lg:inset-x-12 lg:top-20 lg:bottom-16">
-              {view === "sheet" ? (
-                <FittedSheet
-                  asset={asset}
-                  format={format}
-                  fit={fit}
-                  measures={measures}
-                  className="size-full"
-                />
-              ) : measures ? (
-                <MeasuredLabel
-                  asset={asset}
-                  format={format}
-                  fit={fit}
-                  className="size-full"
-                />
-              ) : (
-                <FittedLabel
-                  asset={asset}
-                  format={format}
-                  fit={fit}
-                  className="size-full"
-                  labelClassName="shadow-md"
-                />
-              )}
-            </div>
+            {view === "sheet" ? (
+              // Like the digital planilla: zoom and pan the whole sheet.
+              <Zoomable
+                resetKey={`${designKey(asset)}|${format.id}|${fit}|${measures}`}
+              >
+                {(zoom) => (
+                  <div className="absolute inset-x-6 top-16 bottom-14 lg:inset-x-12 lg:top-20 lg:bottom-16">
+                    <FittedSheet
+                      asset={asset}
+                      format={format}
+                      fit={fit}
+                      measures={measures}
+                      zoom={zoom}
+                      className="size-full"
+                    />
+                  </div>
+                )}
+              </Zoomable>
+            ) : (
+              <div className="absolute inset-x-6 top-16 bottom-14 lg:inset-x-12 lg:top-20 lg:bottom-16">
+                {measures ? (
+                  <MeasuredLabel
+                    asset={asset}
+                    format={format}
+                    fit={fit}
+                    className="size-full"
+                  />
+                ) : (
+                  <FittedLabel
+                    asset={asset}
+                    format={format}
+                    fit={fit}
+                    className="size-full"
+                    labelClassName="shadow-md"
+                  />
+                )}
+              </div>
+            )}
             <div
               role="group"
               aria-label="Vista previa"

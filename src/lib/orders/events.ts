@@ -1,10 +1,10 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { orderEvent, user } from "@/lib/db/schema";
 import type { Shipment } from "@/lib/shipping/delivery";
-import { isStage, sendsEmail, type EventKind, type Stage } from "./stages";
+import { emailTracked, isStage, type EventKind, type Stage } from "./stages";
 
 const idSchema = z.uuid();
 
@@ -50,6 +50,7 @@ export async function getEvent(eventId: string) {
       kind: orderEvent.kind,
       stage: orderEvent.stage,
       emailSentAt: orderEvent.emailSentAt,
+      emailError: orderEvent.emailError,
     })
     .from(orderEvent)
     .where(eq(orderEvent.id, eventId))
@@ -65,7 +66,7 @@ export async function getEvent(eventId: string) {
  */
 export async function isResendableEvent(eventId: string): Promise<boolean> {
   const event = await getEvent(eventId);
-  if (!event || !sendsEmail(event.kind)) return false;
+  if (!event || !emailTracked(event)) return false;
   if (event.kind === "paid") return true;
   const [latest] = await getDb()
     .select({ id: orderEvent.id })
@@ -162,4 +163,27 @@ export async function recordEventEmailError(
     .update(orderEvent)
     .set({ emailError: error.slice(0, 200) })
     .where(and(eq(orderEvent.id, eventId), isNull(orderEvent.emailSentAt)));
+}
+
+/**
+ * Whether the customer already got a refund email for this order (another
+ * refund event's): marking a refund again must not send a second one.
+ */
+export async function refundEmailSent(
+  orderId: string,
+  exceptEventId: string,
+): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ id: orderEvent.id })
+    .from(orderEvent)
+    .where(
+      and(
+        eq(orderEvent.orderId, orderId),
+        eq(orderEvent.kind, "refund"),
+        isNotNull(orderEvent.emailSentAt),
+        ne(orderEvent.id, exceptEventId),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }

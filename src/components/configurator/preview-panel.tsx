@@ -22,6 +22,7 @@ import type { SheetLayout } from "@/lib/configurator/sheet-layout";
 import { cn } from "@/lib/utils";
 import { PreviewStage } from "./preview-stage";
 import { SheetPreview } from "./sheet-preview";
+import { Zoomable, designKey } from "./zoomable";
 import { isWebGLAvailable } from "./webgl";
 
 const Preview3D = dynamic(() => import("./preview-3d"), {
@@ -73,12 +74,20 @@ export function PreviewPanel({
           showGuides={state.showGuides}
         />
       ) : (
-        <SheetPreview
-          config={config}
-          asset={state.asset}
-          layout={layout}
-          showGuides={state.showGuides}
-        />
+        <Zoomable
+          // A new design or layout starts again at 100 %.
+          resetKey={`${designKey(state.asset)}|${config.shape}|${config.widthIn}|${config.heightIn}`}
+        >
+          {(zoom) => (
+            <SheetPreview
+              config={config}
+              asset={state.asset}
+              layout={layout}
+              showGuides={state.showGuides}
+              zoom={zoom}
+            />
+          )}
+        </Zoomable>
       )}
       <div
         role="group"

@@ -220,6 +220,7 @@ export function SheetArt({
   style,
   testId = "laser-sheet",
   measures = false,
+  zoom = 1,
 }: {
   asset: DesignAsset | null;
   format: LaserFormat;
@@ -230,6 +231,8 @@ export function SheetArt({
   testId?: string | null;
   /** The sheet's and one label's width and height around the sheet. */
   measures?: boolean;
+  /** A Zoomable's zoom: the design copy is drawn this much larger. */
+  zoom?: number;
 }) {
   const pad = measures ? SHEET_PAD : { top: 0, right: 0, bottom: 0, left: 0 };
   const viewW = LETTER_IN.width + pad.left + pad.right;
@@ -246,7 +249,7 @@ export function SheetArt({
   // How big the image is drawn in one label, in device pixels, so the sheet
   // gets a copy shrunk to about that size (sharp text, no moiré).
   const [ref, sheetPx] = useWidth<SVGSVGElement>();
-  const pxPerIn = (sheetPx / viewW) * useDevicePixelRatio();
+  const pxPerIn = (sheetPx / viewW) * useDevicePixelRatio() * zoom;
   const art = useSharpSrc(
     image?.src ?? null,
     neededImagePx(image, w, h, pxPerIn, fit),
@@ -414,6 +417,7 @@ export function FittedSheet(props: {
   fit: FitMode;
   className?: string;
   measures?: boolean;
+  zoom?: number;
 }) {
   const { className, ...rest } = props;
   const pad = props.measures

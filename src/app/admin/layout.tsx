@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/admin/staff";
 
 export const metadata: Metadata = {
-  title: "Panel · EtiquetaYa",
-  robots: { index: false },
+  title: "Panel",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";

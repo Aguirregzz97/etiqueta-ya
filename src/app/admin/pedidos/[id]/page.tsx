@@ -28,7 +28,7 @@ import { timeAgo, whatsAppLink } from "@/lib/orders/format";
 import {
   nextStage,
   stageLabel,
-  sendsEmail,
+  emailTracked,
   undoTarget,
   type EventKind,
 } from "@/lib/orders/stages";
@@ -91,6 +91,13 @@ export default async function AdminOrderPage({
     ? `https://dashboard.stripe.com/${stripeTestMode() ? "test/" : ""}payments/${encodeURIComponent(order.stripePaymentIntentId)}`
     : null;
   const products = order.lines.reduce((sum, l) => sum + l.quantity, 0);
+  // A refunded order's latest refund, when its customer email is tracked.
+  const lastRefund =
+    order.stage === "refunded"
+      ? events.findLast((e) => e.kind === "refund")
+      : undefined;
+  const refundEvent =
+    lastRefund && emailTracked(lastRefund) ? lastRefund : null;
 
   return (
     <>
@@ -168,6 +175,7 @@ export default async function AdminOrderPage({
             next={nextStage(order.stage)}
             fulfillment={order.fulfillment}
             previous={previous}
+            refundEmailed={Boolean(refundEvent?.emailSentAt)}
           >
             <div className="border-t pt-5">
               <OrderTimeline steps={steps} details={staffStepDetails} />
@@ -186,6 +194,27 @@ export default async function AdminOrderPage({
                 </span>
               )}
             </div>
+            {refundEvent ? (
+              <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs">
+                <span>Correo de reembolso</span>
+                {refundEvent.emailSentAt ? (
+                  <span>Enviado</span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <span className="text-destructive">
+                      No enviado
+                      {refundEvent.emailError
+                        ? ` (${refundEvent.emailError})`
+                        : ""}
+                    </span>
+                    <ResendButton
+                      target={{ eventId: refundEvent.id }}
+                      label="Reenviar correo de reembolso"
+                    />
+                  </span>
+                )}
+              </div>
+            ) : null}
           </OrderStatusPanel>
         </aside>
 
@@ -409,7 +438,7 @@ export default async function AdminOrderPage({
                     <span className="text-muted-foreground">
                       {" · "}
                       {event.byName ?? "Sistema"}
-                      {sendsEmail(event.kind)
+                      {emailTracked(event)
                         ? event.emailSentAt
                           ? " · correo enviado"
                           : ` · correo no enviado${event.emailError ? ` (${event.emailError})` : ""}`

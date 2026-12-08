@@ -19,6 +19,8 @@ interface SheetPreviewProps {
   asset: DesignAsset | null;
   layout: SheetLayout;
   showGuides: boolean;
+  /** The Zoomable's zoom: the design copy is drawn this much larger. */
+  zoom?: number;
 }
 
 const MARGIN_IN = 0.8;
@@ -29,6 +31,7 @@ export function SheetPreview({
   asset,
   layout,
   showGuides,
+  zoom = 1,
 }: SheetPreviewProps) {
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, "");
   const id = (name: string) => `${uid}-${name}`;
@@ -51,7 +54,8 @@ export function SheetPreview({
   const [ref, svgSize] = useSize<SVGSVGElement>();
   const pxPerIn =
     Math.min(svgSize.width / viewW, svgSize.height / viewH) *
-    useDevicePixelRatio();
+    useDevicePixelRatio() *
+    zoom;
   const image = asset?.kind === "image" ? asset : null;
   const sharpSrc = useSharpSrc(
     image?.src ?? null,

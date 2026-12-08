@@ -442,3 +442,70 @@ test("the planilla draws a copy of the design shrunk to its labels", async ({
   }, href);
   expect(longSide).toBeLessThanOrEqual(128);
 });
+
+test("the planilla zooms and gets sharper up close", async ({ page }) => {
+  await openConfigurator(page);
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 3000;
+    c.height = 2000;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#234";
+    x.fillRect(0, 0, 3000, 2000);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await upload(page, {
+    name: "grande.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(b64, "base64"),
+  });
+  await expect(
+    page.getByTestId("preview-stage").locator("image"),
+  ).toHaveAttribute("href", /^blob:/);
+  const width = page.getByLabel("Ancho (in)");
+  await width.fill("1.5");
+  await width.press("Enter");
+  await page.getByRole("button", { name: "Planilla", exact: true }).click();
+  const size = async () => {
+    const href = await page
+      .getByTestId("sheet-preview")
+      .locator("image")
+      .getAttribute("href");
+    return page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src!;
+      await img.decode();
+      return Math.max(img.naturalWidth, img.naturalHeight);
+    }, href);
+  };
+  // Wait for the shrunk copy (the 3000 px original shows until it's made).
+  await expect.poll(size).toBeLessThan(3000);
+  const before = await size();
+  await expect(page.getByRole("button", { name: "Alejar" })).toBeDisabled();
+  const zoomIn = page.getByRole("button", { name: "Acercar" });
+  const level = page.getByRole("button", { name: "Restablecer zoom" });
+  // 50 % per step: 150 %, then on to 400 % (where + stops).
+  await zoomIn.click();
+  await expect(level).toHaveText("150 %");
+  for (let i = 0; i < 5; i++) await zoomIn.click();
+  await expect(level).toHaveText("400 %");
+  await expect(zoomIn).toBeDisabled();
+  await expect(page.getByTestId("zoom-layer")).toHaveAttribute(
+    "style",
+    /scale\(4\)/,
+  );
+  await expect.poll(size).toBeGreaterThan(before);
+  await page.getByRole("button", { name: "Restablecer zoom" }).click();
+  await expect(page.getByTestId("zoom-layer")).toHaveAttribute(
+    "style",
+    /scale\(1\)/,
+  );
+
+  // A trackpad pinch: many tiny Ctrl + wheel events move one step, not all.
+  const box = await page.getByTestId("zoom-layer").boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -10);
+  await page.keyboard.up("Control");
+  await expect(level).toHaveText("150 %");
+});

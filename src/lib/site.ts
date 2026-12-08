@@ -42,3 +42,7 @@ export const CONTACT: { email: string | null; whatsapp: string | null } = {
   email: "aguirregzz97@gmail.com",
   whatsapp: "+52 81 1022 3215",
 };
+
+/** The site's one-line description (search results and shares). */
+export const SITE_DESCRIPTION =
+  "Etiquetas para productos y en hoja carta con tu diseño, impresas en Monterrey y enviadas a todo México.";

@@ -332,3 +332,44 @@ test("the Tienda explains which printer each product is for", async ({
     page.getByText("Para impresoras láser y de tinta"),
   ).toBeVisible();
 });
+
+test("search engines: robots, sitemap, noindex and titles", async ({
+  page,
+  request,
+}) => {
+  // Outside production nothing is indexed.
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /");
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("/etiquetas-para-productos");
+  expect(sitemap).toContain("/hojas-laser");
+  await page.goto("/carrito");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await page.goto("/etiquetas-en-hoja");
+  await expect(page).toHaveTitle("Etiquetas en hoja carta · EtiquetaYa");
+  await page.goto("/");
+  await expect(page).toHaveTitle(
+    "EtiquetaYa · Etiquetas personalizadas en Monterrey",
+  );
+});
+
+test("pages share a generated image", async ({ page, request }) => {
+  for (const path of ["/", "/etiquetas-para-productos", "/hojas-laser"]) {
+    await page.goto(path);
+    const og = await page
+      .locator('meta[property="og:image"]')
+      .getAttribute("content");
+    expect(og).toContain("opengraph-image");
+    const url = new URL(og!);
+    const res = await request.get(url.pathname + url.search);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+  }
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
+});

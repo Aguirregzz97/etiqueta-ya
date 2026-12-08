@@ -46,6 +46,7 @@ export function OrderStatusPanel({
   next,
   previous,
   fulfillment,
+  refundEmailed = false,
   children,
 }: {
   orderId: string;
@@ -54,6 +55,8 @@ export function OrderStatusPanel({
   /** Where "go back" lands (null when there is nowhere to go). */
   previous: Stage | null;
   fulfillment: Fulfillment;
+  /** The customer already got this order's refund email. */
+  refundEmailed?: boolean;
   /** The timeline and email rows, rendered on the server. */
   children: React.ReactNode;
 }) {
@@ -88,12 +91,19 @@ export function OrderStatusPanel({
     const target = previous;
     run(
       () => undoOrder(orderId, from),
-      () => ({
-        tone: "ok",
-        text: target
-          ? `Regresado a ${label(target)}. No se envió correo.`
-          : "Cambio deshecho.",
-      }),
+      () =>
+        from === "refunded" && refundEmailed
+          ? {
+              tone: "warn",
+              // The refund email can't be taken back: say so.
+              text: `Se quitó el reembolso${target ? ` (regresó a ${label(target)})` : ""}. El cliente ya recibió el correo del reembolso: avísale del cambio.`,
+            }
+          : {
+              tone: "ok",
+              text: target
+                ? `Regresado a ${label(target)}. No se envió correo.`
+                : "Cambio deshecho.",
+            },
     );
   }
 
@@ -101,10 +111,13 @@ export function OrderStatusPanel({
     setRefundOpen(false);
     run(
       () => refundOrder(orderId, stage),
-      () => ({
-        tone: "ok",
-        text: "Marcado como reembolsado.",
-        undo: { orderId, from: "refunded", doneText: "Se quitó el reembolso." },
+      (emailFailed) => ({
+        tone: emailFailed ? "warn" : "ok",
+        // No "Deshacer": the email already went out. The confirmation
+        // dialog is the safeguard; ⋯ → "Quitar reembolso" still exists.
+        text: emailFailed
+          ? "Marcado como reembolsado. El correo al cliente no se envió."
+          : "Marcado como reembolsado. Le avisamos al cliente por correo.",
       }),
     );
   }
@@ -213,8 +226,8 @@ export function OrderStatusPanel({
           <DialogHeader>
             <DialogTitle>¿Marcar como reembolsado?</DialogTitle>
             <DialogDescription>
-              Haz el reembolso en Stripe; aquí solo se registra. No se envía
-              correo (Stripe le manda su recibo al cliente).
+              Haz el reembolso en Stripe; aquí se registra y le avisamos al
+              cliente por correo (Stripe también le manda su recibo).
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

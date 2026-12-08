@@ -33,8 +33,8 @@ import { cn } from "@/lib/utils";
 import { orderLabel, type OrderStatus } from "@/lib/orders/types";
 
 export const metadata: Metadata = {
-  title: "Tu pedido · EtiquetaYa",
-  robots: { index: false },
+  title: "Tu pedido",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";

@@ -19,10 +19,10 @@ import { addressLines } from "@/lib/shipping/delivery";
 import type { Stage } from "./stages";
 import { orderLabel, type OrderRecord } from "./types";
 
-export type EmailStage = Exclude<Stage, "refunded">;
+export type EmailStage = Stage;
 
 const COPY: Record<
-  EmailStage,
+  Exclude<Stage, "refunded">,
   { subject: (label: string) => string; heading: string; message: string }
 > = {
   new: {
@@ -77,13 +77,23 @@ export function renderCustomerEmail(
             ? "Recibimos tu pago. Ya tenemos tu diseño y empezamos a prepararlo."
             : "Recibimos tu pago y empezamos a preparar tu pedido.",
         }
-      : stage === "ready" && shipped
+      : stage === "refunded"
         ? {
-            subject: (l: string) => `Tu pedido ${l} va en camino`,
-            heading: "Tu pedido va en camino",
-            message: "Lo enviamos a la dirección que nos diste.",
+            subject: (l: string) => `Reembolsamos tu pedido ${l}`,
+            heading: "Reembolsamos tu pedido",
+            // No amount: refunds can be partial (Stripe's receipt has it).
+            message:
+              "Te hicimos el reembolso. Puede tardar de 5 a 10 días hábiles en verse en tu tarjeta.",
           }
-        : COPY[stage];
+        : stage === "ready" && shipped
+          ? {
+              subject: (l: string) => `Tu pedido ${l} va en camino`,
+              heading: "Tu pedido va en camino",
+              message: "Lo enviamos a la dirección que nos diste.",
+            }
+          : COPY[stage];
+  // A refund isn't a step of the order's progress.
+  const track = stage !== "refunded";
   const tracking =
     stage === "ready" && shipped
       ? [
@@ -152,7 +162,7 @@ export function renderCustomerEmail(
     body: `<div style="font-family:${FONT};font-size:21px;line-height:28px;font-weight:700;color:${C.text}">${escapeHtml(copy.heading)}</div>
 <p style="${body};margin:8px 0 0">${escapeHtml(copy.message)}</p>
 ${tracking.length ? `<p style="${body};margin:8px 0 0">${tracking.map(escapeHtml).join("<br>")}</p>` : ""}
-${progressBar(stage, order.fulfillment)}
+${track ? progressBar(stage, order.fulfillment) : ""}
 ${nextBox}
 ${summary}
 ${button(orderUrl, "Ver mi pedido")}`,
@@ -163,8 +173,7 @@ ${button(orderUrl, "Ver mi pedido")}`,
     "",
     copy.message,
     ...tracking,
-    "",
-    progressText(stage, order.fulfillment),
+    ...(track ? ["", progressText(stage, order.fulfillment)] : []),
     ...(next ? ["", `¿Qué sigue? ${next}`] : []),
     ...(withLines
       ? [

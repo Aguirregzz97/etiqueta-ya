@@ -262,7 +262,7 @@ queue.
   when the shape differs does it ask "Que se vea completo" or "Que llene la
   etiqueta". The preview shows the sheet, or one label enlarged ("Una etiqueta"). A template link for the selected format (PDF from
   `/api/laser/plantilla/<id>`, which also serves `?tipo=png`) sits under the
-  cards; a hidden fit choice counts as "contain". Sheets draw a copy of the design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`, measured by `sharp-src.ts`); the digital planilla (`sheet-preview.tsx`) does the same, so small labels keep fine text and barcodes legible. "Guía de
+  cards; a hidden fit choice counts as "contain". Sheets draw a copy of the design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`, measured by `sharp-src.ts`); the digital planilla (`sheet-preview.tsx`) does the same, so small labels keep fine text and barcodes legible. The planilla view zooms (100 % to 400 % in 50 % steps: buttons, Ctrl/⌘ + wheel, pinch) and pans by dragging (`zoomable.tsx`, pure math in `src/lib/configurator/zoom.ts`); the design copy follows the zoom, and a new design, size or shape resets it. The laser designer's "Hoja" view uses the same `Zoomable` (reset by a new design, format, fit or "Medidas"); "Una etiqueta" has no zoom. "Guía de
   tamaños" (also "¿Cómo ajusto mi diseño?" in the fit box) opens a dialog
   (`size-guide-dialog.tsx`, text in `src/lib/laser/size-guide.ts`) that explains the
   label's shape, compares the design and lists every format's size in in, cm
@@ -282,7 +282,11 @@ queue.
   ~2 más con envío), design thumbnails on label lines, a contact footer from
   `CONTACT` and `replyTo` = `CONTACT.email`. Thumbnails load from
   `/api/pedidos/[id]/lineas/[posicion]/miniatura?t=<order token>` (the "Ver
-  mi pedido" token; paid orders only, 404 otherwise). Staff can see every
+  mi pedido" token; paid orders only, 404 otherwise), always as a PNG of at
+  most 128 px made with `sharp` (classic Outlook can't show the stored
+  WebP). Marking an order "Reembolsado" emails the customer too
+  ("Reembolsamos tu pedido" and "5 a 10 días hábiles", no amount since refunds can be partial;
+  `sendsEmail("refund")`; a refund marked again doesn't email twice). A refund's email is tracked (status, resend, board badge) only when it has a sent time or an error, so refunds from before refund emails show none (`emailTracked`). The toast after a refund has no undo; removing one from ⋯ warns that the customer was already emailed. Undo events never email. Staff can see every
   email of an order, rendered and unsent, at `/admin/pedidos/[id]/correos`
   ("Vista previa de correos").
 - **Print files** (`src/lib/print/`). Each digital-label line of a paid order
@@ -325,6 +329,15 @@ queue.
   (2 × 10)"). Checkout freezes the laser line's format layout and minimum sheets in
   the same `print_spec` (`laserPrintSpecOf`). Both builders share
   `design-art.ts` (embedding, clip, fit, placeholder).
+- **Search and sharing.** `metadataBase` comes from `src/lib/site-url.ts`
+  (production: `VERCEL_PROJECT_PRODUCTION_URL`, so it follows the
+  production domain; previews: `VERCEL_URL`). Titles use the template
+  "‹page› · EtiquetaYa" (pages set only their own name). Every public page
+  has an `opengraph-image.tsx` drawn by `src/lib/og/card.tsx` (`next/og`,
+  1200 × 630; products through `src/lib/og/product.ts`). `robots.ts` lets
+  search engines in only when `VERCEL_ENV` is production; `sitemap.ts` lists
+  home, both label pages, the Tienda and its products; cart, account, order
+  and admin pages are `noindex`.
 - **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the per-job charges and minimum sheets (digital, laser), the laser sheet costs (bw, color), the blank laser sheet cost and pack size (Tienda), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
 - **Blank laser sheets** (`/hojas-laser`) are sold in packs ("Paquete de 100
   hojas", `sellingUnitOf`) at the same price per sheet in every format: Tienda

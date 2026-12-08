@@ -131,7 +131,7 @@ test.describe("with the staging database", () => {
     ).toBeVisible();
   });
 
-  test("email thumbnails need the order's token", async ({ request }) => {
+  test("email thumbnails need the order's token", async ({ page, request }) => {
     const seeded = await seedPaidOrder();
     created.orderIds.push(seeded.orderId);
     const url = `/api/pedidos/${seeded.orderId}/lineas/0/miniatura`;
@@ -143,13 +143,24 @@ test.describe("with the staging database", () => {
     const t = signOrderToken(seeded.orderId, process.env.BETTER_AUTH_SECRET!);
     expect((await request.get(`${url}?t=${t}`)).status()).toBe(404);
 
-    // With a design: the thumbnail, for whoever has the token.
-    const png =
-      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-    created.designFileIds.push(await attachDesignFile(seeded.orderId, 0, png));
+    // With a design: the thumbnail, for whoever has the token, as a PNG
+    // even when stored as WebP (classic Outlook can't show WebP).
+    await page.goto("/");
+    const webp = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 400;
+      c.height = 200;
+      const x = c.getContext("2d")!;
+      x.fillStyle = "#0b3d91";
+      x.fillRect(0, 0, 400, 200);
+      return c.toDataURL("image/webp");
+    });
+    expect(webp).toMatch(/^data:image\/webp/);
+    created.designFileIds.push(await attachDesignFile(seeded.orderId, 0, webp));
     const ok = await request.get(`${url}?t=${t}`);
     expect(ok.status()).toBe(200);
     expect(ok.headers()["content-type"]).toBe("image/png");
+    expect((await ok.body()).subarray(1, 4).toString()).toBe("PNG");
     expect((await request.get(url)).status()).toBe(404);
   });
 
@@ -188,6 +199,46 @@ test.describe("with the staging database", () => {
     );
     expect(res.status()).toBe(404);
     await other.close();
+  });
+
+  test("marking a refund tells the customer by email", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder();
+    created.orderIds.push(seeded.orderId);
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    await page.getByRole("button", { name: "Más acciones" }).click();
+    await page
+      .getByRole("menuitem", { name: /Marcar como reembolsado/ })
+      .click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "le avisamos al cliente por correo",
+    );
+    await page.getByRole("button", { name: "Marcar reembolsado" }).click();
+    await expect(
+      page.getByText(
+        "Marcado como reembolsado. Le avisamos al cliente por correo.",
+      ),
+    ).toBeVisible();
+    // The email went out: nothing to undo from the toast.
+    await expect(page.getByRole("button", { name: "Deshacer" })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText("Correo de reembolso")).toBeVisible();
+    // Taking the refund back warns that the customer already knows.
+    await page.getByRole("button", { name: "Más acciones" }).click();
+    await page.getByRole("menuitem", { name: /Quitar reembolso/ }).click();
+    await expect(
+      page.getByText(/El cliente ya recibió el correo del reembolso/),
+    ).toBeVisible();
+    await page.goto(`/admin/pedidos/${seeded.orderId}/correos`);
+    await expect(
+      page
+        .frameLocator('iframe[title="Al cliente · Reembolso"]')
+        .getByText("Reembolsamos tu pedido"),
+    ).toBeVisible();
   });
 
   test("cards drag to the next column and back, never two columns away", async ({

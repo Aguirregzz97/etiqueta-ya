@@ -10,7 +10,7 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 export function productMetadata(slug: ProductSlug): Metadata {
   const product = getProduct(slug);
   return {
-    title: `${product.name} · EtiquetaYa`,
+    title: product.name,
     description: product.tagline,
   };
 }

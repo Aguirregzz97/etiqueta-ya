@@ -10,8 +10,8 @@ import { MY_ORDERS_LIMIT } from "@/lib/orders/reorder";
 import { listOrdersForUser } from "@/lib/orders/server";
 
 export const metadata: Metadata = {
-  title: "Mi cuenta · EtiquetaYa",
-  robots: { index: false },
+  title: "Mi cuenta",
+  robots: { index: false, follow: false },
 };
 
 export default async function AccountPage() {

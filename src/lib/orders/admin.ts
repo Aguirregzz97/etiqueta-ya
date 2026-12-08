@@ -37,7 +37,10 @@ const emailProblemColumn = sql<boolean>`(${order.notifiedAt} is null
       and e.email_sent_at is null)
   or exists (
     select 1 from ${orderEvent} e
-    where e.order_id = "order"."id" and e.kind = 'advance'
+    where e.order_id = "order"."id"
+      and (e.kind = 'advance'
+        -- Refunds marked before refund emails existed recorded nothing.
+        or (e.kind = 'refund' and e.email_error is not null))
       and e.email_sent_at is null
       and not exists (
         select 1 from ${orderEvent} n

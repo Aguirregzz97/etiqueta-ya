@@ -8,7 +8,7 @@ import { previewEmails } from "@/lib/orders/email-preview";
 import { orderLabel } from "@/lib/orders/types";
 import { siteOrigin } from "@/lib/stripe/server";
 
-export const metadata: Metadata = { title: "Correos del pedido · EtiquetaYa" };
+export const metadata: Metadata = { title: "Correos del pedido" };
 
 /** Every email of an order, rendered as sent. Staff only; sends nothing. */
 export default async function OrderEmailsPage({

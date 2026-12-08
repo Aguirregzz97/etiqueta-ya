@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  emailTracked,
   MAIN_STAGES,
   STAGES,
   STAGE_LABEL,
@@ -46,11 +47,34 @@ describe("canRefund", () => {
 });
 
 describe("sendsEmail", () => {
-  it("only paid and advance events email the customer", () => {
+  it("paid, advance and refund events email the customer", () => {
     expect(sendsEmail("paid")).toBe(true);
     expect(sendsEmail("advance")).toBe(true);
     expect(sendsEmail("undo")).toBe(false);
-    expect(sendsEmail("refund")).toBe(false);
+    expect(sendsEmail("refund")).toBe(true);
+  });
+});
+
+describe("emailTracked", () => {
+  it("tracks refund emails only when this code recorded one", () => {
+    const at = new Date();
+    // Refunds from before refund emails: nothing recorded, no status.
+    expect(
+      emailTracked({ kind: "refund", emailSentAt: null, emailError: null }),
+    ).toBe(false);
+    expect(
+      emailTracked({ kind: "refund", emailSentAt: at, emailError: null }),
+    ).toBe(true);
+    expect(
+      emailTracked({ kind: "refund", emailSentAt: null, emailError: "x" }),
+    ).toBe(true);
+    // Stage emails are always tracked; undos never email.
+    expect(
+      emailTracked({ kind: "advance", emailSentAt: null, emailError: null }),
+    ).toBe(true);
+    expect(
+      emailTracked({ kind: "undo", emailSentAt: null, emailError: null }),
+    ).toBe(false);
   });
 });
 

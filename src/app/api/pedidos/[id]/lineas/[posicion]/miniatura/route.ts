@@ -1,9 +1,13 @@
 // The design thumbnail of a paid order's line, for emails: email clients
 // can't sign in, so the order's link token (the one in "Ver mi pedido")
-// stands in. Anything else is 404.
+// stands in. Anything else is 404. Always a PNG (classic Outlook can't show
+// the WebP thumbnails are stored as), at most 128 px for sharp 64 px images.
+import sharp from "sharp";
 import { parseImageDataUrl } from "@/lib/design-files/data-url";
 import { verifyOrderToken } from "@/lib/orders/order-token";
 import { getLineThumbnail } from "@/lib/orders/server";
+
+export const runtime = "nodejs";
 
 const notFound = () => new Response(null, { status: 404 });
 
@@ -25,9 +29,13 @@ export async function GET(
     const thumbnail = await getLineThumbnail(id, Number(posicion));
     const image = thumbnail ? parseImageDataUrl(thumbnail) : null;
     if (!image) return notFound();
-    return new Response(image.bytes, {
+    const png = await sharp(image.bytes)
+      .resize(128, 128, { fit: "inside", withoutEnlargement: true })
+      .png()
+      .toBuffer();
+    return new Response(new Uint8Array(png), {
       headers: {
-        "Content-Type": image.contentType,
+        "Content-Type": "image/png",
         "Cache-Control": "public, max-age=86400",
         "X-Content-Type-Options": "nosniff",
       },

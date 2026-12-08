@@ -145,6 +145,20 @@ describe("renderCustomerEmail", () => {
     expect(text).toContain("Preparamos tu pedido");
   });
 
+  it("tells the customer about a refund", () => {
+    const { subject, html, text } = renderCustomerEmail(
+      order,
+      "refunded",
+      opts,
+    );
+    expect(subject).toBe("Reembolsamos tu pedido EY-1042");
+    // Refunds can be partial: the amount is Stripe's receipt's job.
+    expect(text).not.toContain("$1,234.00");
+    expect(text).toContain("5 a 10 días hábiles");
+    expect(html).not.toContain("Recibido");
+    expect(html).toContain("Ver mi pedido");
+  });
+
   it("ends with how to reach the shop", () => {
     const { html, text } = renderCustomerEmail(order, "in_production", opts);
     expect(html).toContain("mailto:hola@etiquetaya.mx");

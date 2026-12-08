@@ -131,7 +131,7 @@ export async function sendShopEmail(
 }
 
 /**
- * Sends the customer email for a paid/advance event once. True when it was
+ * Sends the customer email for a paid/advance/refund event once. True when it was
  * sent now or already; false (error stored on the event) otherwise.
  */
 export async function sendStageEmail(
@@ -139,7 +139,7 @@ export async function sendStageEmail(
   origin: string,
 ): Promise<boolean> {
   const event = await getEvent(eventId);
-  if (!event || !sendsEmail(event.kind) || event.stage === "refunded") {
+  if (!event || !sendsEmail(event.kind)) {
     return false;
   }
   if (event.emailSentAt) return true;

@@ -60,9 +60,28 @@ export function canRefund(stage: Stage): boolean {
   return stage !== "refunded";
 }
 
+/**
+ * Whether this event's customer email is tracked (sent, failed, resend).
+ * A refund counts only when this code recorded something for it (sent, or
+ * an error): refunds marked before refund emails existed have neither, so
+ * they show no email status and can't be resent.
+ */
+export function emailTracked(event: {
+  kind: EventKind;
+  emailSentAt: Date | null;
+  emailError: string | null;
+}): boolean {
+  if (!sendsEmail(event.kind)) return false;
+  return (
+    event.kind !== "refund" ||
+    event.emailSentAt !== null ||
+    event.emailError !== null
+  );
+}
+
 /** Whether an event of this kind emails the customer. */
 export function sendsEmail(kind: EventKind): boolean {
-  return kind === "paid" || kind === "advance";
+  return kind === "paid" || kind === "advance" || kind === "refund";
 }
 
 /** A stage's name for this order: shipped orders are "Enviado" when ready. */

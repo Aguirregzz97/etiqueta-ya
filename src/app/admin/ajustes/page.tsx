@@ -11,7 +11,7 @@ import {
   type SettingsVersion,
 } from "@/lib/settings/server";
 
-export const metadata: Metadata = { title: "Ajustes · Panel · EtiquetaYa" };
+export const metadata: Metadata = { title: "Ajustes · Panel" };
 
 const HISTORY_LIMIT = 50;
 

@@ -6,7 +6,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaff } from "@/lib/admin/staff";
 import { siteOrigin } from "@/lib/stripe/server";
-import { isResendableEvent, latestRefundFrom, moveStage } from "./events";
+import {
+  isResendableEvent,
+  latestRefundFrom,
+  moveStage,
+  markEventEmailed,
+  refundEmailSent,
+} from "./events";
 import { sendShopEmail, sendStageEmail } from "./notify";
 import { getOrder } from "./server";
 import type { Shipment } from "@/lib/shipping/delivery";
@@ -57,7 +63,19 @@ async function move(
   });
   revalidate(orderId);
   if (!eventId) return { ok: false, reason: "stale" };
-  if (kind !== "advance") return { ok: true };
+  // Advances and refunds email the customer; undos don't. A refund marked
+  // again (after a "Quitar reembolso") doesn't email a second time.
+  if (kind !== "advance" && kind !== "refund") return { ok: true };
+  if (kind === "refund" && (await refundEmailSent(orderId, eventId))) {
+    // The customer already has it: record this one as covered. The refund
+    // itself is saved, so a failed write here mustn't show as an error.
+    try {
+      await markEventEmailed(eventId);
+    } catch (error) {
+      console.error("orders: repeated refund not marked emailed:", error);
+    }
+    return { ok: true };
+  }
   const sent = await sendStageEmail(eventId, await siteOrigin());
   return sent ? { ok: true } : { ok: false, reason: "email" };
 }

@@ -23,6 +23,7 @@ const CUSTOMER: { stage: EmailStage; name: (shipped: boolean) => string }[] = [
       shipped ? "Al cliente · Va en camino" : "Al cliente · Listo",
   },
   { stage: "delivered", name: () => "Al cliente · Entregado" },
+  { stage: "refunded", name: () => "Al cliente · Reembolso" },
 ];
 
 export async function previewEmails(

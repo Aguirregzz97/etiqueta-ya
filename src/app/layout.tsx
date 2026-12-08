@@ -1,3 +1,5 @@
+import { SITE_DESCRIPTION } from "@/lib/site";
+import { siteUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
 import { Archivo, Geist_Mono } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
@@ -22,9 +24,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EtiquetaYa",
-  description:
-    "Etiquetas personalizadas impresas y cortadas en Monterrey. Sube tu diseño, elige material y acabado.",
+  metadataBase: new URL(siteUrl()),
+  title: {
+    default: "EtiquetaYa · Etiquetas personalizadas en Monterrey",
+    template: "%s · EtiquetaYa",
+  },
+  description: SITE_DESCRIPTION,
+  openGraph: { type: "website", locale: "es_MX", siteName: "EtiquetaYa" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

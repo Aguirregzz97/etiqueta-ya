@@ -4,8 +4,8 @@ import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
-  title: "Carrito · EtiquetaYa",
-  robots: { index: false },
+  title: "Carrito",
+  robots: { index: false, follow: false },
 };
 
 // Per request, like the configurator: label prices follow the current rate.

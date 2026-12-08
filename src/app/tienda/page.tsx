@@ -11,7 +11,7 @@ import { getProduct } from "@/lib/catalog/products";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Tienda · EtiquetaYa",
+  title: "Imprime tus etiquetas tú mismo",
   description:
     "Hojas de etiquetas para tu impresora láser, impresoras de etiquetas, rollos, ribbons y DinLabel.",
 };

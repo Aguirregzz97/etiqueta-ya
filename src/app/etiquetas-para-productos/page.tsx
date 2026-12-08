@@ -8,7 +8,7 @@ import { labelKind } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
-  title: `${labelKind("digital").name} · EtiquetaYa`,
+  title: labelKind("digital").name,
   description: labelKind("digital").promise,
 };
 
