@@ -4,6 +4,12 @@ import { useId } from "react";
 import { shapePath } from "@/lib/configurator/shape-path";
 import { SHEET_IN, type SheetLayout } from "@/lib/configurator/sheet-layout";
 import type { LabelConfig } from "@/lib/configurator/types";
+import {
+  neededImagePx,
+  useDevicePixelRatio,
+  useSharpSrc,
+  useSize,
+} from "@/lib/design-file/sharp-src";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { BASE_FILLS, MATERIAL_LOOKS } from "./material-looks";
 import { DesignLayer } from "./preview-stage";
@@ -35,10 +41,27 @@ export function SheetPreview({
   const { widthIn: w, heightIn: h } = config;
   const look = MATERIAL_LOOKS[config.material];
   const labelPath = shapePath(config.shape, w, h);
+  // Many small labels: draw a copy of the design shrunk to one label's size
+  // on screen, so fine text stays legible (the browser's own shrink skips
+  // pixels). The design covers the label, like the label view.
+  const viewW = sheetW + MARGIN_IN * 2;
+  const viewH = sheetH + MARGIN_IN * 2;
+  // The SVG fills its panel and letterboxes the sheet: the drawn scale is
+  // the tighter of the two sides, not the element's width.
+  const [ref, svgSize] = useSize<SVGSVGElement>();
+  const pxPerIn =
+    Math.min(svgSize.width / viewW, svgSize.height / viewH) *
+    useDevicePixelRatio();
+  const image = asset?.kind === "image" ? asset : null;
+  const sharpSrc = useSharpSrc(
+    image?.src ?? null,
+    neededImagePx(image, w, h, pxPerIn, "cover"),
+  );
 
   return (
     <svg
-      viewBox={`0 0 ${sheetW + MARGIN_IN * 2} ${sheetH + MARGIN_IN * 2}`}
+      ref={ref}
+      viewBox={`0 0 ${viewW} ${viewH}`}
       className="h-full w-full select-none"
       role="img"
       aria-label={`Planilla tabloide de 11 × 17 in con ${layout.perSheet} etiquetas`}
@@ -68,6 +91,7 @@ export function SheetPreview({
                 w={w}
                 h={h}
                 sampleFill={`url(#${id("sample")})`}
+                imageSrc={sharpSrc}
               />
             </g>
           </g>

@@ -221,6 +221,8 @@ interface DesignLayerProps {
   w: number;
   h: number;
   sampleFill: string;
+  /** A shrunk copy of the image for small drawings (the planilla). */
+  imageSrc?: string | null;
 }
 
 // Shrinks a font so the text (approx. 0.6em per character) fits maxWidth.
@@ -236,6 +238,7 @@ export function DesignLayer({
   w,
   h,
   sampleFill,
+  imageSrc,
 }: DesignLayerProps) {
   const s = Math.min(w, h);
   const round = shape === "circle" || shape === "oval";
@@ -307,7 +310,7 @@ export function DesignLayer({
   }
   return (
     <image
-      href={asset.src}
+      href={imageSrc ?? asset.src}
       x={x}
       y={y}
       width={w}

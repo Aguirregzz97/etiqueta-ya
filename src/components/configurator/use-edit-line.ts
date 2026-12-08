@@ -1,5 +1,6 @@
 "use client";
 
+import { revokeDesignAsset } from "@/lib/design-file/downscale";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/cart/cart-provider";
 import {
@@ -80,7 +81,7 @@ export function useEditLine(
         );
         if (cancelled) {
           // Unmounted while loading: release the preview, touch nothing.
-          if (asset.kind === "image") URL.revokeObjectURL(asset.src);
+          revokeDesignAsset(asset);
           return;
         }
         finished = true;

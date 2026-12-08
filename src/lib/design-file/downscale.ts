@@ -1,7 +1,10 @@
 // Smaller copies of a design for previews that draw it many times at a few
-// dozen pixels (the laser sheets). Browsers shrink an <image> in SVG with a
+// dozen pixels (the laser sheets and the digital planilla, through
+// sharp-src.ts). Browsers shrink an <image> in SVG with a
 // cheap filter that skips pixels, so fine text and barcodes turn to noise;
 // a copy shrunk in halving steps keeps them. Browser only.
+
+import type { DesignAsset } from "./types";
 
 /** The sizes we make, by the image's longest side in pixels. */
 export const PREVIEW_LEVELS = [64, 128, 256, 512, 1024] as const;
@@ -110,4 +113,14 @@ export function releaseDownscaled(src: string): void {
       if (url) URL.revokeObjectURL(url);
     });
   }
+}
+
+/**
+ * Frees a design preview: its shrunk copies, then its own object URL. Every
+ * designer releases a replaced or abandoned preview through this.
+ */
+export function revokeDesignAsset(asset: DesignAsset | null): void {
+  if (asset?.kind !== "image") return;
+  releaseDownscaled(asset.src);
+  URL.revokeObjectURL(asset.src);
 }

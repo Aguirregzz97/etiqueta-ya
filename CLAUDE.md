@@ -262,8 +262,7 @@ queue.
   when the shape differs does it ask "Que se vea completo" or "Que llene la
   etiqueta". The preview shows the sheet, or one label enlarged ("Una etiqueta"). A template link for the selected format (PDF from
   `/api/laser/plantilla/<id>`, which also serves `?tipo=png`) sits under the
-  cards; a hidden fit choice counts as "contain". Sheets draw a copy of the
-  design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`). "Guía de
+  cards; a hidden fit choice counts as "contain". Sheets draw a copy of the design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`, measured by `sharp-src.ts`); the digital planilla (`sheet-preview.tsx`) does the same, so small labels keep fine text and barcodes legible. "Guía de
   tamaños" (also "¿Cómo ajusto mi diseño?" in the fit box) opens a dialog
   (`size-guide-dialog.tsx`, text in `src/lib/laser/size-guide.ts`) that explains the
   label's shape, compares the design and lists every format's size in in, cm

@@ -26,7 +26,7 @@ import { LASER_PRINT_TEXT } from "@/lib/cart/kinds/laser-label";
 import { MAX_LINES } from "@/lib/cart/types";
 import { formatPrice } from "@/lib/catalog/products";
 import { checkFile, type FileError } from "@/lib/design-file/check-file";
-import { releaseDownscaled } from "@/lib/design-file/downscale";
+import { revokeDesignAsset } from "@/lib/design-file/downscale";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { uploadDesignFile } from "@/lib/design-files/upload";
@@ -76,11 +76,7 @@ const count = (n: number) => n.toLocaleString("es-MX");
 const sizeText = (f: LaserFormat) =>
   formatSize(f.labelWidthIn, f.labelHeightIn);
 
-function revoke(asset: DesignAsset | null) {
-  if (asset?.kind !== "image") return;
-  releaseDownscaled(asset.src);
-  URL.revokeObjectURL(asset.src);
-}
+const revoke = revokeDesignAsset;
 
 function formatById(
   formats: readonly LaserFormat[],

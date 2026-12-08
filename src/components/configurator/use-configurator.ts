@@ -1,5 +1,6 @@
 "use client";
 
+import { revokeDesignAsset } from "@/lib/design-file/downscale";
 import {
   useCallback,
   useEffect,
@@ -16,9 +17,7 @@ import { checkFile } from "@/lib/design-file/check-file";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
 
-function revoke(asset: DesignAsset | null) {
-  if (asset?.kind === "image") URL.revokeObjectURL(asset.src);
-}
+const revoke = revokeDesignAsset;
 
 export function useConfigurator(mxnPerUsd: number, digital: DigitalSettings) {
   const [state, dispatch] = useReducer(configuratorReducer, initialState);

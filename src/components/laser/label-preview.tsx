@@ -1,14 +1,12 @@
 "use client";
 
+import { useId, type CSSProperties } from "react";
 import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-} from "react";
-import { downscaledUrl, previewLevel } from "@/lib/design-file/downscale";
+  neededImagePx,
+  useDevicePixelRatio,
+  useSharpSrc,
+  useWidth,
+} from "@/lib/design-file/sharp-src";
 import type { DesignAsset } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
 import {
@@ -103,84 +101,6 @@ export function FittedLabel({
       />
     </div>
   );
-}
-
-/**
- * `src`, or a copy shrunk for drawing at `neededPx` (the image's longest side
- * on screen, in device pixels): the original until the copy is ready.
- */
-function useSharpSrc(src: string | null, neededPx: number): string | null {
-  const level = src ? previewLevel(neededPx) : null;
-  const [made, setMade] = useState<{ key: string; url: string | null }>();
-  const key = `${src}@${level}`;
-  useEffect(() => {
-    if (!src || level === null) return;
-    let live = true;
-    void downscaledUrl(src, level).then((url) => {
-      if (live) setMade({ key, url });
-    });
-    return () => {
-      live = false;
-    };
-  }, [src, level, key]);
-  return made?.key === key && made.url ? made.url : src;
-}
-
-function subscribeDpr(onChange: () => void) {
-  // Zoom or another screen changes the ratio; re-subscribe at each value.
-  let query: MediaQueryList | null = null;
-  const listen = () => {
-    query?.removeEventListener("change", listen);
-    query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-    query.addEventListener("change", listen);
-    onChange();
-  };
-  query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-  query.addEventListener("change", listen);
-  return () => query?.removeEventListener("change", listen);
-}
-
-/** Device pixels per CSS pixel, kept current across zoom and screens. */
-function useDevicePixelRatio(): number {
-  return useSyncExternalStore(
-    subscribeDpr,
-    () => window.devicePixelRatio || 1,
-    () => 1,
-  );
-}
-
-/** The element's width in CSS pixels (0 until measured). */
-function useWidth<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
-
-/**
- * The longest side, in device pixels, that an image is drawn at inside a
- * w × h label at `pxPerIn` (0 when unknown).
- */
-function neededImagePx(
-  image: { widthPx: number; heightPx: number } | null,
-  w: number,
-  h: number,
-  pxPerIn: number,
-  fit: FitMode,
-): number {
-  if (!image || image.widthPx <= 0 || image.heightPx <= 0) return 0;
-  const sx = (w * pxPerIn) / image.widthPx;
-  const sy = (h * pxPerIn) / image.heightPx;
-  const scale = fit === "cover" ? Math.max(sx, sy) : Math.min(sx, sy);
-  return Math.max(image.widthPx, image.heightPx) * scale;
 }
 
 /** Room around the sheet for its measures, in inches. */

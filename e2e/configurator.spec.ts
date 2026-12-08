@@ -401,3 +401,44 @@ test("the size goes back to the design's own size", async ({ page }) => {
   await expect(page.getByLabel(/^Alto/)).toHaveValue("2");
   await expect(reset).toHaveCount(0);
 });
+
+test("the planilla draws a copy of the design shrunk to its labels", async ({
+  page,
+}) => {
+  await openConfigurator(page);
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1500;
+    c.height = 1000;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#123";
+    x.fillRect(0, 0, 1500, 1000);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await upload(page, {
+    name: "grande.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(b64, "base64"),
+  });
+  const labelImage = page.getByTestId("preview-stage").locator("image");
+  await expect(labelImage).toHaveAttribute("href", /^blob:/);
+  const original = await labelImage.getAttribute("href");
+  const width = page.getByLabel("Ancho (in)");
+  await width.fill("1.5");
+  await width.press("Enter");
+  await page.getByRole("button", { name: "Planilla", exact: true }).click();
+  const sheetImage = page.getByTestId("sheet-preview").locator("image");
+  // Small labels: not the full-size original, a shrunk copy.
+  await expect(sheetImage).not.toHaveAttribute("href", original!);
+  await expect(sheetImage).toHaveAttribute("href", /^blob:/);
+  // Sized to one label as drawn (about 40 px here), not the panel's width:
+  // the 64 or 128 px level, never a bigger copy the browser shrinks again.
+  const href = await sheetImage.getAttribute("href");
+  const longSide = await page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src!;
+    await img.decode();
+    return Math.max(img.naturalWidth, img.naturalHeight);
+  }, href);
+  expect(longSide).toBeLessThanOrEqual(128);
+});
