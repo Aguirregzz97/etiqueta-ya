@@ -1,6 +1,17 @@
-/** Builds a valid PDF with filled rectangle pages, so no binary fixture is committed. */
-export function makePdf(widthPt: number, heightPt: number, pages = 1): Buffer {
-  const content = `1 0.4 0.2 rg 0 0 ${widthPt} ${heightPt} re f`;
+/**
+ * Builds a valid PDF with filled rectangle pages, so no binary fixture is
+ * committed. `transparent`: only a small black bar on an unpainted page, like
+ * PDFs that draw no background (e.g. ReportLab).
+ */
+export function makePdf(
+  widthPt: number,
+  heightPt: number,
+  pages = 1,
+  { transparent = false }: { transparent?: boolean } = {},
+): Buffer {
+  const content = transparent
+    ? `0 0 0 rg 0 0 ${widthPt / 4} ${heightPt / 4} re f`
+    : `1 0.4 0.2 rg 0 0 ${widthPt} ${heightPt} re f`;
   const pageIds = Array.from({ length: pages }, (_, i) => 4 + i);
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",

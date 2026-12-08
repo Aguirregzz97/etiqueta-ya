@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import {
   ACCEPT_ATTR,
   isLowResolution,
+  minPixelsFor,
+  type ArtFit,
   type FileError,
 } from "@/lib/design-file/check-file";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -25,6 +27,8 @@ interface FileDropProps {
   widthIn: number;
   heightIn: number;
   marginIn: number;
+  /** How the artwork sits in the label (digital: always "cover"). */
+  fit?: ArtFit;
   onFile: (file: File) => void;
 }
 
@@ -35,6 +39,7 @@ export function FileDrop({
   widthIn,
   heightIn,
   marginIn,
+  fit = "cover",
   onFile,
 }: FileDropProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -179,13 +184,54 @@ export function FileDrop({
             Tu PDF tiene varias páginas; usamos la primera.
           </p>
         ) : null}
-        {isLowResolution(asset, widthIn, heightIn, marginIn) ? (
-          <p className="text-amber-700 dark:text-amber-400">
-            Tu imagen puede verse pixelada a este tamaño. Usa una imagen más
-            grande o un PDF.
-          </p>
+        {asset?.kind === "image" &&
+        isLowResolution(asset, widthIn, heightIn, marginIn, fit) ? (
+          <LowResolutionNote
+            image={asset}
+            widthIn={widthIn}
+            heightIn={heightIn}
+            marginIn={marginIn}
+            fit={fit}
+          />
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** Pixelation warning with the size that would print sharp enough. */
+function LowResolutionNote({
+  image,
+  widthIn,
+  heightIn,
+  marginIn,
+  fit,
+}: {
+  image: { widthPx: number; heightPx: number };
+  widthIn: number;
+  heightIn: number;
+  marginIn: number;
+  fit: ArtFit;
+}) {
+  // In the image's own proportion, so the numbers fit the file they have.
+  const { widthPx, heightPx } = minPixelsFor(
+    image,
+    widthIn,
+    heightIn,
+    marginIn,
+    fit,
+  );
+  const n = (v: number) => v.toLocaleString("es-MX");
+  return (
+    <p
+      className="text-amber-700 dark:text-amber-400"
+      data-testid="low-resolution"
+    >
+      Tu imagen puede verse pixelada a este tamaño. Usa una imagen de al menos{" "}
+      <strong className="tabular-nums">
+        {n(widthPx)} × {n(heightPx)} px
+      </strong>{" "}
+      o un PDF.
+    </p>
   );
 }

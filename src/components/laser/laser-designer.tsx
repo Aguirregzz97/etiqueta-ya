@@ -133,10 +133,13 @@ export function LaserDesigner({
   const [formatId, setFormatId] = useState<LaserFormatId>(
     initialFormatId ?? "50",
   );
-  // Once the customer (or the URL, or a reopened line) picks a format, an
-  // upload no longer switches it to the best match. A ref, so a pick made
-  // while a file is still loading wins over that load.
-  const formatPicked = useRef(Boolean(initialFormatId || sourceProp));
+  // A format choice belongs to one design. "next": picked with no design on
+  // screen or while a file loads (or given by the URL), so the next design
+  // that loads keeps it; null: the next design gets its best format. A
+  // design whose shape we can't measure leaves it for the one after.
+  const formatPickedFor = useRef<"next" | null>(
+    initialFormatId ? "next" : null,
+  );
   // What the customer picked; only used while the fit question is shown.
   const [fitChoice, setFit] = useState<FitMode>("contain");
   const [guideOpen, setGuideOpen] = useState(false);
@@ -176,6 +179,8 @@ export function LaserDesigner({
 
   const restore = useCallback((s: LaserSource) => {
     latestUpload.current++; // cancel any in-flight load
+    // The reopened line's format is its design's; a new design re-picks.
+    formatPickedFor.current = null;
     setFile(s.file);
     setAsset(s.asset);
     setFileError(null);
@@ -255,21 +260,33 @@ export function LaserDesigner({
     setFile(next);
     setFeedback({ kind: "idle" });
     const nextRatio = designRatioOf(nextAsset);
-    if (!formatPicked.current && nextRatio !== null) {
-      setFormatId(bestFormatId(nextRatio));
+    if (nextRatio !== null) {
+      if (formatPickedFor.current !== "next") {
+        const best = bestFormatId(nextRatio);
+        setFormatId(best);
+        writeFormatParam(best);
+      }
+      formatPickedFor.current = null;
     }
   };
 
-  const selectFormat = (id: LaserFormatId) => {
-    setFormatId(id);
-    formatPicked.current = true;
-    setFeedback({ kind: "idle" });
+  /** Keeps ?formato= in step with the format on screen. */
+  const writeFormatParam = (id: LaserFormatId) => {
     // Keep any other query params (e.g. ?editar=, utm_*).
     const params = new URLSearchParams(window.location.search);
     params.set("formato", id);
     // History API only: router.replace would re-render this dynamic page on
     // the server (and could re-read the exchange rate) on every click.
     window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
+  };
+
+  const selectFormat = (id: LaserFormatId) => {
+    setFormatId(id);
+    // With a design on screen (and none loading) the pick is that design's;
+    // otherwise it waits for the next design to load.
+    formatPickedFor.current = asset && !loadingFile ? null : "next";
+    setFeedback({ kind: "idle" });
+    writeFormatParam(id);
   };
 
   const addToCart = async () => {
@@ -505,6 +522,7 @@ export function LaserDesigner({
               widthIn={format.labelWidthIn}
               heightIn={format.labelHeightIn}
               marginIn={0}
+              fit={fit}
               onFile={(f) => void onFile(f)}
             />
           </StepCard>

@@ -31,9 +31,21 @@ export async function loadPdf(
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(viewport.width);
     canvas.height = Math.round(viewport.height);
-    // Transparent background so clear BOPP can show the product behind the art.
-    await page.render({ canvas, viewport, background: "rgba(0,0,0,0)" })
-      .promise;
+    // Transparent background so clear BOPP can show the product behind the
+    // art. pdf.js needs our own context for that: given a canvas, it opens one
+    // with `alpha: false`, which starts opaque black, so a PDF that paints no
+    // background (ReportLab, some exports) came out solid black. Passing only
+    // `canvasContext` makes it draw here, on the main thread (its worker path
+    // is the opaque one).
+    const canvasContext = canvas.getContext("2d", { alpha: true });
+    if (!canvasContext) throw new Error("no 2d context");
+    await page.render({
+      // null, not the canvas: pdf.js only uses canvasContext without one.
+      canvas: null,
+      canvasContext,
+      viewport,
+      background: "rgba(0,0,0,0)",
+    }).promise;
 
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(

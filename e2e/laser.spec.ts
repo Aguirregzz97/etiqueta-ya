@@ -216,3 +216,144 @@ test("the preview shows the sheet's and the label's measures", async ({
   await expect(measure("8½″")).toHaveCount(1);
   await expect(measure("5½″")).toHaveCount(1);
 });
+
+test("a PDF with no background stays transparent, not black", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("file-input").setInputFiles({
+    name: "sin-fondo.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144, 1, { transparent: true }),
+  });
+  await expect(page.getByTestId("file-card")).toBeVisible();
+  // The preview image the loader made: mostly see-through, a little black.
+  const pixels = await page.evaluate(async () => {
+    const img = document.querySelector(
+      '[data-testid="file-card"] img',
+    ) as HTMLImageElement;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let clear = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 10) clear++;
+    return clear / (d.length / 4);
+  });
+  // The bar covers 1/16 of the page; the rest must stay transparent.
+  expect(pixels).toBeGreaterThan(0.9);
+});
+
+test("a new design gets its best format again, even after picking one", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser");
+  await page.waitForLoadState("networkidle");
+  const input = page.getByTestId("file-input");
+  const checked = (id: string) =>
+    expect(page.getByTestId(`laser-format-${id}`)).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  await input.setInputFiles({
+    name: "tres-dos.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("tres-dos.pdf");
+  await checked("50");
+  // The customer picks another format for this design…
+  await page.getByTestId("laser-format-30").click();
+  await checked("30");
+  // …then switches to a long, thin design: it fits 80 por hoja best.
+  await input.setInputFiles({
+    name: "largo.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(252, 72),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("largo.pdf");
+  await checked("80");
+  // The link follows, so a reload or a shared URL opens the same format.
+  await expect(page).toHaveURL(/formato=80/);
+});
+
+test("a format picked before uploading still applies to the first design", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("laser-format-30").click();
+  await page.getByTestId("file-input").setInputFiles({
+    name: "tres-dos.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("tres-dos.pdf");
+  await expect(page.getByTestId("laser-format-30")).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
+test("a format from the link applies to the first design", async ({ page }) => {
+  await page.goto("/etiquetas-laser?formato=30");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("file-input").setInputFiles({
+    name: "tres-dos.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("tres-dos.pdf");
+  await expect(page.getByTestId("laser-format-30")).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
+test("the pixelation warning says how big the image should be", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser?formato=1");
+  await page.waitForLoadState("networkidle");
+  // 1×1 red PNG: far too small for a full letter sheet.
+  await page.getByTestId("file-input").setInputFiles({
+    name: "chica.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  // Square image shown whole on 8½ × 11″: its width sets the size.
+  await expect(page.getByTestId("low-resolution")).toContainText(
+    "Usa una imagen de al menos 1,275 × 1,275 px o un PDF.",
+  );
+});
+
+test("a file without a preview doesn't use up the link's format", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-laser?formato=30");
+  await page.waitForLoadState("networkidle");
+  const input = page.getByTestId("file-input");
+  await input.setInputFiles({
+    name: "logo.cdr",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("not really a cdr"),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("logo.cdr");
+  await input.setInputFiles({
+    name: "tres-dos.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("tres-dos.pdf");
+  await expect(page.getByTestId("laser-format-30")).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { checkFile, effectiveDpi, isLowResolution } from "./check-file";
+import {
+  checkFile,
+  effectiveDpi,
+  isLowResolution,
+  minPixelsFor,
+} from "./check-file";
 import type { DesignAsset } from "./types";
 
 const MB = 1024 * 1024;
@@ -77,5 +82,67 @@ describe("resolution", () => {
   it("flags a cropped aspect ratio: 600x150 px on 3x2 is 75 DPI", () => {
     const wide = png(600, 150);
     expect(isLowResolution(wide, 3, 2, 0)).toBe(true);
+  });
+});
+
+describe("minPixelsFor", () => {
+  const image = (w: number, h: number) =>
+    ({
+      kind: "image",
+      fileName: "a.png",
+      format: "png",
+      src: "blob:x",
+      widthPx: w,
+      heightPx: h,
+    }) as const;
+
+  it("is the label's artwork area at 150 dpi for an image of its shape", () => {
+    expect(minPixelsFor(image(850, 1100), 8.5, 11, 0)).toEqual({
+      widthPx: 1275,
+      heightPx: 1650,
+    });
+    // A margin shrinks the area the image has to cover.
+    expect(minPixelsFor(image(250, 150), 3, 2, 0.25)).toEqual({
+      widthPx: 375,
+      heightPx: 225,
+    });
+  });
+
+  it("follows the image's own shape and the fit", () => {
+    // A square image on a letter sheet: filling it ("cover") needs more
+    // pixels than showing it whole ("contain").
+    expect(minPixelsFor(image(100, 100), 8.5, 11, 0, "cover")).toEqual({
+      widthPx: 1650,
+      heightPx: 1650,
+    });
+    expect(minPixelsFor(image(100, 100), 8.5, 11, 0, "contain")).toEqual({
+      widthPx: 1275,
+      heightPx: 1275,
+    });
+  });
+
+  it("is exactly where the warning stops", () => {
+    for (const fit of ["cover", "contain"] as const) {
+      const { widthPx, heightPx } = minPixelsFor(
+        image(100, 100),
+        8.5,
+        11,
+        0,
+        fit,
+      );
+      expect(isLowResolution(image(widthPx, heightPx), 8.5, 11, 0, fit)).toBe(
+        false,
+      );
+      expect(
+        isLowResolution(image(widthPx - 2, heightPx - 2), 8.5, 11, 0, fit),
+      ).toBe(true);
+    }
+  });
+
+  it("lets a contained 1275 × 1275 image print a letter sheet", () => {
+    expect(isLowResolution(image(1275, 1275), 8.5, 11, 0, "contain")).toBe(
+      false,
+    );
+    expect(isLowResolution(image(1275, 1275), 8.5, 11, 0, "cover")).toBe(true);
   });
 });
