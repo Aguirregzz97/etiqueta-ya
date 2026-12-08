@@ -4,6 +4,7 @@ import {
   BOARD_STAGES,
   ageTone,
   groupForBoard,
+  dropAction,
   isBoardStage,
   stageAge,
 } from "./board";
@@ -114,5 +115,19 @@ describe("stageAge", () => {
     const since = ago(AGE_THRESHOLDS.new.late - 1);
     expect(ageTone("new", since, now)).toBe("warn");
     expect(stageAge(since, now)).toBe("hace 1 día");
+  });
+});
+
+describe("dropAction", () => {
+  it("moves forward to the next column and back to the previous one", () => {
+    expect(dropAction("new", "in_production")).toBe("advance");
+    expect(dropAction("in_production", "ready")).toBe("advance");
+    expect(dropAction("in_production", "new")).toBe("back");
+    expect(dropAction("ready", "in_production")).toBe("back");
+  });
+  it("refuses skipping a column, or staying put", () => {
+    expect(dropAction("new", "ready")).toBeNull();
+    expect(dropAction("ready", "new")).toBeNull();
+    expect(dropAction("new", "new")).toBeNull();
   });
 });

@@ -95,3 +95,20 @@ export function groupForBoard<T extends { stage: Stage; stageSince: Date }>(
     };
   });
 }
+
+/**
+ * What dropping a card from one column onto another does: "advance" to the
+ * next column (like its button), "back" to the previous one (like "Regresar"
+ * on the order page), and nothing for any other column, so a drop never
+ * skips a stage (that would email the customer twice at once).
+ */
+export function dropAction(
+  from: BoardStage,
+  to: BoardStage,
+): "advance" | "back" | null {
+  const i = BOARD_STAGES.indexOf(from);
+  const j = BOARD_STAGES.indexOf(to);
+  if (j === i + 1) return "advance";
+  if (j === i - 1) return "back";
+  return null;
+}

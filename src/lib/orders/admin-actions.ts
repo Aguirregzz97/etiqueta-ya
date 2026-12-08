@@ -25,7 +25,7 @@ function revalidate(orderId: string) {
 async function move(
   orderIdRaw: unknown,
   expectedRaw: unknown,
-  kind: "advance" | "undo" | "refund",
+  kind: "advance" | "undo" | "redo" | "refund",
   shipment?: Shipment,
 ): Promise<AdminActionResult> {
   const staff = await requireStaff();
@@ -37,7 +37,7 @@ async function move(
   const { orderId, expected } = parsed.data;
 
   let to: Stage | null;
-  if (kind === "advance") to = nextStage(expected);
+  if (kind === "advance" || kind === "redo") to = nextStage(expected);
   else if (kind === "refund") to = canRefund(expected) ? "refunded" : null;
   else
     to = undoTarget(
@@ -50,7 +50,8 @@ async function move(
     orderId,
     from: expected,
     to,
-    kind,
+    // A redo takes back a step back: in the history it's one more "Regresó a".
+    kind: kind === "redo" ? "undo" : kind,
     byUserId: staff.userId,
     shipment,
   });
@@ -81,6 +82,11 @@ export async function advanceOrder(
 
 export async function undoOrder(orderId: unknown, expected: unknown) {
   return move(orderId, expected, "undo");
+}
+
+/** Forward one step with no customer email: undoes moving a card back. */
+export async function redoOrder(orderId: unknown, expected: unknown) {
+  return move(orderId, expected, "redo");
 }
 
 export async function refundOrder(orderId: unknown, expected: unknown) {

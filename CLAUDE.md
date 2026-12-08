@@ -373,7 +373,11 @@ queue.
 
 - **Admin panel** (`/admin/pedidos`: one header with search and tabs — "En curso" is a board
   of open orders (Nuevo, En producción, Listo / Enviado; oldest first,
-  age badges from `src/lib/orders/board.ts`, a next-step button with undo),
+  age badges from `src/lib/orders/board.ts`, a next-step button with undo;
+  cards also drag to the next column, same as the button, or back to the
+  previous one, same as "Regresar" but with an undo that moves it forward
+  again without an email (`redoOrder`), never two columns away: `dropAction`;
+  native HTML5 drag, only with a fine pointer so phones don't drag),
   "Entregados" and "Reembolsados" are lists (`?etapa=`), and a search lists
   matches across all stages; plus
   `/admin/pedidos/[id]` detail, actions, history) for `role` staff/owner;

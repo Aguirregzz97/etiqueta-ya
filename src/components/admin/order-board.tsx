@@ -12,7 +12,12 @@ import { formatCentavos } from "@/lib/orders/email";
 import { stageLabel } from "@/lib/orders/stages";
 import { orderLabel } from "@/lib/orders/types";
 import { cn } from "@/lib/utils";
-import { AdvanceButton, BoardActions } from "./board-actions";
+import {
+  AdvanceButton,
+  BoardActions,
+  DraggableCard,
+  DropColumn,
+} from "./board-actions";
 
 const TONE_CLASS: Record<AgeTone, string> = {
   ok: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -38,10 +43,11 @@ export function OrderBoard({
     <BoardActions>
       <div className="grid items-start gap-4 md:grid-cols-3">
         {columns.map((column) => (
-          <section
+          <DropColumn
             key={column.stage}
-            aria-label={BOARD_COLUMN_LABEL[column.stage]}
-            data-testid={`board-column-${column.stage}`}
+            stage={column.stage}
+            label={BOARD_COLUMN_LABEL[column.stage]}
+            testId={`board-column-${column.stage}`}
             className="bg-muted/50 space-y-3 rounded-2xl p-3"
           >
             <h2 className="flex items-center justify-between px-1 text-sm font-semibold">
@@ -59,13 +65,18 @@ export function OrderBoard({
                 {column.cards.map((row) => {
                   const tone = ageTone(column.stage, row.stageSince, now);
                   return (
-                    <li
+                    <DraggableCard
                       key={row.id}
-                      data-testid={`board-card-${row.number}`}
+                      orderId={row.id}
+                      stage={column.stage}
+                      fulfillment={row.fulfillment}
+                      testId={`board-card-${row.number}`}
                       className="bg-card hover:border-foreground/20 relative rounded-xl border p-3 shadow-xs transition-colors"
                     >
                       <Link
                         href={`/admin/pedidos/${row.id}`}
+                        // The card drags, not the link's URL.
+                        draggable={false}
                         className="font-medium after:absolute after:inset-0 after:rounded-xl"
                       >
                         {orderLabel(row.number)} ·{" "}
@@ -102,7 +113,7 @@ export function OrderBoard({
                         stage={column.stage}
                         fulfillment={row.fulfillment}
                       />
-                    </li>
+                    </DraggableCard>
                   );
                 })}
               </ul>
@@ -113,7 +124,7 @@ export function OrderBoard({
                 {column.total}. Busca un pedido para encontrar los demás.
               </p>
             ) : null}
-          </section>
+          </DropColumn>
         ))}
       </div>
     </BoardActions>

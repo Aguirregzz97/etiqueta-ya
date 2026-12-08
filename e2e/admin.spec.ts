@@ -121,6 +121,62 @@ test.describe("with the staging database", () => {
     ).toBeVisible();
   });
 
+  test("cards drag to the next column and back, never two columns away", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder({
+      paidAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
+    });
+    created.orderIds.push(seeded.orderId);
+
+    await page.goto("/admin/pedidos");
+    const column = (stage: string) => page.getByTestId(`board-column-${stage}`);
+    const card = (stage: string) =>
+      column(stage).getByTestId(`board-card-${seeded.number}`);
+    // Near the heading: other tests' orders can make a column tall enough
+    // that its middle sits under the toast.
+    const top = { targetPosition: { x: 40, y: 20 } };
+    // Cards drag once hydrated and while no change is in flight.
+    const ready = (stage: string) =>
+      expect(card(stage)).toHaveAttribute("draggable", "true");
+    await expect(card("new")).toBeVisible();
+
+    // Two columns away: that column doesn't take the card, and nothing
+    // changes on the server (checked after a reload).
+    await ready("new");
+    await card("new").hover();
+    await page.mouse.down();
+    await column("ready").hover({ position: top.targetPosition });
+    await expect(column("in_production")).toHaveAttribute("data-drop", "");
+    await expect(column("ready")).not.toHaveAttribute("data-drop");
+    await page.mouse.up();
+    await page.reload();
+    await expect(card("new")).toBeVisible();
+    await expect(card("ready")).toHaveCount(0);
+
+    // Next column: moved, with the usual email toast.
+    await ready("new");
+    await card("new").dragTo(column("in_production"), top);
+    await expect(card("in_production")).toBeVisible();
+    await expect(
+      page.getByText("Le avisamos al cliente por correo"),
+    ).toBeVisible();
+
+    // Back: no email, and its undo moves it forward again, still no email.
+    await ready("in_production");
+    await card("in_production").dragTo(column("new"), top);
+    await expect(card("new")).toBeVisible();
+    await expect(page.getByText("No se envió correo")).toBeVisible();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(card("in_production")).toBeVisible();
+    await expect(
+      page.getByText("Cambio deshecho. No se envió correo."),
+    ).toBeVisible();
+  });
+
   test("one header switches between the board, the finished lists and search", async ({
     context,
     page,

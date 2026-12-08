@@ -4,7 +4,11 @@ import { CheckCircle2Icon, CircleAlertIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { undoOrder, type AdminActionResult } from "@/lib/orders/admin-actions";
+import {
+  redoOrder,
+  undoOrder,
+  type AdminActionResult,
+} from "@/lib/orders/admin-actions";
 import { stageLabel, type Stage } from "@/lib/orders/stages";
 import type { Fulfillment } from "@/lib/shipping/delivery";
 import { cn } from "@/lib/utils";
@@ -23,8 +27,11 @@ const TOAST_MS = 10_000;
 export interface StageToastState {
   tone: "ok" | "warn" | "error";
   text: string;
-  /** Undo the change that produced this toast (moves the order back from `from`). */
-  undo?: { orderId: string; from: Stage; doneText: string };
+  /**
+   * Undo the change that produced this toast: moves the order back from
+   * `from`, or with `forward` (a step back being undone) forward, no email.
+   */
+  undo?: { orderId: string; from: Stage; doneText: string; forward?: boolean };
 }
 
 /** What staff see after moving an order forward (the status card and the board). */
@@ -92,7 +99,10 @@ export function useStageToast() {
     const target = toast?.undo;
     if (!target) return;
     run(
-      () => undoOrder(target.orderId, target.from),
+      () =>
+        target.forward
+          ? redoOrder(target.orderId, target.from)
+          : undoOrder(target.orderId, target.from),
       () => ({ tone: "ok", text: target.doneText }),
     );
   }

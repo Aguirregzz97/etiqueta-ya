@@ -1,21 +1,57 @@
 "use client";
 
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { advanceOrder } from "@/lib/orders/admin-actions";
-import type { BoardStage } from "@/lib/orders/board";
-import { nextActionLabel, nextStage } from "@/lib/orders/stages";
+import { advanceOrder, undoOrder } from "@/lib/orders/admin-actions";
+import { BOARD_STAGES, dropAction, type BoardStage } from "@/lib/orders/board";
+import { nextActionLabel, nextStage, stageLabel } from "@/lib/orders/stages";
 import type { Fulfillment } from "@/lib/shipping/delivery";
 import { ShipDialog } from "./ship-dialog";
 import { StageToast, advancedToast, useStageToast } from "./stage-toast";
 
+/** The card being dragged, while a drag is on. */
+interface Dragged {
+  orderId: string;
+  stage: BoardStage;
+  fulfillment: Fulfillment;
+}
+
 interface BoardActionsValue {
   pending: boolean;
+  /** A mouse or trackpad: phones would start drags on a long press. */
+  canDrag: boolean;
   advance(orderId: string, stage: BoardStage, fulfillment: Fulfillment): void;
+  dragged: Dragged | null;
+  setDragged(card: Dragged | null): void;
+  /** Drops the dragged card on a column (advance, back, or nothing). */
+  dropOn(to: BoardStage): void;
 }
 
 const Ctx = createContext<BoardActionsValue | null>(null);
+
+const FINE_POINTER = "(pointer: fine)";
+
+function useFinePointer(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(FINE_POINTER);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(FINE_POINTER).matches,
+    () => false,
+  );
+}
 
 /**
  * Owns the board's undo toast and the "Marcar como enviado" dialog. They live
@@ -28,6 +64,8 @@ export function BoardActions({ children }: { children: React.ReactNode }) {
     orderId: string;
     stage: BoardStage;
   } | null>(null);
+  const [dragged, setDragged] = useState<Dragged | null>(null);
+  const canDrag = useFinePointer();
 
   function advance(
     orderId: string,
@@ -47,8 +85,41 @@ export function BoardActions({ children }: { children: React.ReactNode }) {
     );
   }
 
+  /** Like "Regresar a …" on the order page: no email, but with an undo. */
+  function back(orderId: string, stage: BoardStage, fulfillment: Fulfillment) {
+    const to = BOARD_STAGES[BOARD_STAGES.indexOf(stage) - 1];
+    if (!to) return;
+    run(
+      () => undoOrder(orderId, stage),
+      () => ({
+        tone: "ok",
+        text: `Regresado a ${stageLabel(to, fulfillment)}. No se envió correo.`,
+        // Forward again without a second email to the customer.
+        undo: {
+          orderId,
+          from: to,
+          forward: true,
+          doneText: "Cambio deshecho. No se envió correo.",
+        },
+      }),
+    );
+  }
+
+  function dropOn(to: BoardStage) {
+    const card = dragged;
+    setDragged(null);
+    if (!card || pending) return;
+    const action = dropAction(card.stage, to);
+    if (action === "advance")
+      advance(card.orderId, card.stage, card.fulfillment);
+    else if (action === "back")
+      back(card.orderId, card.stage, card.fulfillment);
+  }
+
   return (
-    <Ctx.Provider value={{ pending, advance }}>
+    <Ctx.Provider
+      value={{ pending, canDrag, advance, dragged, setDragged, dropOn }}
+    >
       {children}
       <ShipDialog
         // A fresh form for each order, never the last one's guía.
@@ -107,5 +178,126 @@ export function AdvanceButton({
         <ArrowRightIcon data-icon="inline-end" />
       )}
     </Button>
+  );
+}
+
+function useBoard() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("Board pieces need a BoardActions parent");
+  return ctx;
+}
+
+/** A card that can be dragged to the next or previous column. */
+export function DraggableCard({
+  orderId,
+  stage,
+  fulfillment,
+  testId,
+  className,
+  children,
+}: {
+  orderId: string;
+  stage: BoardStage;
+  fulfillment: Fulfillment;
+  testId: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { dragged, setDragged, pending, canDrag } = useBoard();
+  const lifted = dragged?.orderId === orderId;
+  // A press on the button is a click, even if the mouse slips a little.
+  const onButton = useRef(false);
+  // A refresh can move the card to another column mid-drag; the old element
+  // never gets its dragend, so let go of the drag when it unmounts.
+  const liftedNow = useRef(lifted);
+  useEffect(() => {
+    liftedNow.current = lifted;
+  });
+  useEffect(
+    () => () => {
+      if (liftedNow.current) setDragged(null);
+    },
+    [setDragged],
+  );
+  return (
+    <li
+      draggable={canDrag && !pending}
+      data-testid={testId}
+      onPointerDown={(e) => {
+        onButton.current =
+          e.target instanceof Element && e.target.closest("button") !== null;
+      }}
+      onDragStart={(e) => {
+        if (onButton.current) {
+          e.preventDefault();
+          return;
+        }
+        e.dataTransfer.effectAllowed = "move";
+        // Firefox only starts a drag that carries some data.
+        e.dataTransfer.setData("text/plain", orderId);
+        setDragged({ orderId, stage, fulfillment });
+      }}
+      onDragEnd={() => setDragged(null)}
+      className={cn(
+        canDrag && "cursor-grab active:cursor-grabbing",
+        lifted && "opacity-50",
+        className,
+      )}
+    >
+      {children}
+    </li>
+  );
+}
+
+/** A column that takes the dragged card when it's one step away. */
+export function DropColumn({
+  stage,
+  label,
+  testId,
+  className,
+  children,
+}: {
+  stage: BoardStage;
+  label: string;
+  testId: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { dragged, dropOn } = useBoard();
+  const [over, setOver] = useState(false);
+  const accepts = dragged !== null && dropAction(dragged.stage, stage) !== null;
+  return (
+    <section
+      aria-label={label}
+      data-testid={testId}
+      data-drop={accepts ? "" : undefined}
+      onDragOver={(e) => {
+        if (!accepts) return;
+        // Allowing the drop is what preventDefault means here.
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        // Moving between the column's own cards and heading isn't leaving.
+        const into = e.relatedTarget;
+        if (into instanceof Node && e.currentTarget.contains(into)) return;
+        setOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        if (accepts) dropOn(stage);
+      }}
+      className={cn(
+        "transition-colors",
+        // Where the card can go: dashed outline; under the pointer: solid.
+        accepts && "outline-brand/50 outline-2 outline-offset-2 outline-dashed",
+        accepts && over && "bg-brand/10 outline-brand outline-solid",
+        className,
+      )}
+    >
+      {children}
+    </section>
   );
 }
