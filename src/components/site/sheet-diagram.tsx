@@ -30,7 +30,7 @@ export function SheetDiagram({
       <rect
         width={LETTER_IN.width}
         height={LETTER_IN.height}
-        className="fill-card stroke-border"
+        className="fill-paper stroke-paper-foreground/15"
         strokeWidth={1}
         vectorEffect="non-scaling-stroke"
       />

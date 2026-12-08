@@ -45,7 +45,8 @@ export function OrderTimeline({
               aria-hidden
               className={cn(
                 "relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-                step.state === "done" && "bg-brand border-brand text-white",
+                step.state === "done" &&
+                  "bg-primary border-primary text-primary-foreground",
                 step.state === "current" &&
                   "border-brand bg-background ring-brand/20 ring-4",
                 step.state === "todo" && "border-border bg-background",

@@ -43,7 +43,7 @@ export function KindStepArt({
             width="24"
             height="34"
             rx="1.5"
-            className="fill-background"
+            className="fill-paper stroke-paper-foreground/40"
             {...common}
           />
           {[0, 1, 2, 3].map((r) =>
@@ -83,7 +83,7 @@ export function KindStepArt({
             width="24"
             height="34"
             rx="1.5"
-            className="fill-background"
+            className="fill-paper stroke-paper-foreground/40"
             {...common}
           />
           {[0, 1, 2, 3, 4, 5].map((r) =>
@@ -118,7 +118,7 @@ export function KindStepArt({
             width="24"
             height="16"
             rx="1"
-            className="fill-background"
+            className="fill-paper stroke-paper-foreground/40"
             {...common}
           />
           <rect
@@ -127,7 +127,7 @@ export function KindStepArt({
             width="24"
             height="10"
             rx="1"
-            className="fill-background"
+            className="fill-paper stroke-paper-foreground/40"
             {...common}
           />
         </>

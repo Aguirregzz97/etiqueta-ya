@@ -46,7 +46,7 @@ export function StepCard({
           aria-hidden
           className={cn(
             "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-300",
-            status === "done" && "bg-brand text-white",
+            status === "done" && "bg-primary text-primary-foreground",
             status === "active" &&
               "bg-brand/15 text-brand-ink ring-brand/30 ring-2",
             status === "idle" && "bg-muted text-muted-foreground",

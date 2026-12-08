@@ -99,27 +99,30 @@
 }
 
 .dark {
-  --brand: oklch(0.7 0.15 265);
-  --brand-2: oklch(0.78 0.11 225);
-  --brand-ink: oklch(0.78 0.12 265);
-  --background: oklch(0.2 0.018 258);
-  --foreground: oklch(0.96 0.006 258);
-  --card: oklch(0.24 0.018 258);
-  --card-foreground: oklch(0.96 0.006 258);
-  --popover: oklch(0.25 0.018 258);
-  --popover-foreground: oklch(0.96 0.006 258);
-  --primary: oklch(0.66 0.17 265);
-  --primary-foreground: oklch(0.2 0.024 258);
-  --secondary: oklch(0.29 0.018 258);
-  --secondary-foreground: oklch(0.96 0.006 258);
-  --muted: oklch(0.29 0.018 258);
-  --muted-foreground: oklch(0.72 0.018 258);
-  --accent: oklch(0.31 0.024 258);
-  --accent-foreground: oklch(0.96 0.006 258);
+  /* Neutral charcoal: near-black surfaces with a trace of blue, each layer
+     one clear step lighter; the brand blue is the only strong color. */
+  --brand: oklch(0.66 0.19 265);
+  --brand-2: oklch(0.78 0.12 225);
+  --brand-ink: oklch(0.77 0.13 265);
+  --background: oklch(0.165 0.005 260);
+  --foreground: oklch(0.97 0.003 260);
+  --card: oklch(0.205 0.006 260);
+  --card-foreground: oklch(0.97 0.003 260);
+  --popover: oklch(0.225 0.006 260);
+  --popover-foreground: oklch(0.97 0.003 260);
+  /* Vivid blue with white text, like light mode (not a pale periwinkle). */
+  --primary: oklch(0.57 0.2 265);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.255 0.006 260);
+  --secondary-foreground: oklch(0.97 0.003 260);
+  --muted: oklch(0.255 0.006 260);
+  --muted-foreground: oklch(0.72 0.01 260);
+  --accent: oklch(0.28 0.008 260);
+  --accent-foreground: oklch(0.97 0.003 260);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.62 0.15 265);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.62 0.17 265);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -277,6 +280,12 @@
 .theme-icon-moon {
   opacity: 0;
   transform: rotate(90deg) scale(0);
+}
+/* Blue text on the near-black background: the button blue is too dark to
+   read (about 4.3:1), so text-primary (the vendored link variants) uses the
+   link blue in dark mode. */
+.dark .text-primary {
+  color: var(--brand-ink);
 }
 .dark .theme-icon-sun {
   opacity: 0;

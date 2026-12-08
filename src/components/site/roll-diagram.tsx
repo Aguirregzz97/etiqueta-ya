@@ -35,7 +35,7 @@ export function RollDiagram({
         width={226}
         height={64}
         rx={3}
-        className="fill-card stroke-border"
+        className="fill-paper stroke-paper-foreground/15"
         strokeWidth={1.5}
       />
       {labels.map((x, i) => (
@@ -55,21 +55,21 @@ export function RollDiagram({
         cx={64}
         cy={90}
         r={56}
-        className="fill-card stroke-border"
+        className="fill-paper stroke-paper-foreground/15"
         strokeWidth={1.5}
       />
       <circle
         cx={64}
         cy={90}
         r={46}
-        className="stroke-border fill-none"
+        className="stroke-paper-foreground/15 fill-none"
         strokeWidth={1}
       />
       <circle
         cx={64}
         cy={90}
         r={18}
-        className="fill-muted stroke-border"
+        className="fill-paper-foreground/10 stroke-paper-foreground/15"
         strokeWidth={1.5}
       />
       <text

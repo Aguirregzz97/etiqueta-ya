@@ -91,7 +91,7 @@ export function UserMenu() {
             className="size-8 rounded-full"
           />
         ) : (
-          <span className="bg-brand flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white">
+          <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-xs font-semibold">
             {initials(name) || <UserIcon className="size-4" />}
           </span>
         )}

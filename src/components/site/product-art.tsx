@@ -106,7 +106,7 @@ export function ProductArt({
           cx={120}
           cy={75}
           r={19}
-          className="fill-card stroke-brand/60"
+          className="fill-paper stroke-brand/60"
           strokeWidth={2}
         />
         <circle cx={120} cy={75} r={7} className="fill-brand/30" />
@@ -129,7 +129,7 @@ export function ProductArt({
             width={68}
             height={43}
             rx={3}
-            className="fill-muted stroke-border"
+            className="fill-paper stroke-paper-foreground/15"
             strokeWidth={1.5}
           />
           <rect
@@ -138,7 +138,7 @@ export function ProductArt({
             width={56}
             height={34}
             rx={5}
-            className="fill-card stroke-brand"
+            className="fill-paper stroke-brand"
             strokeWidth={2}
           />
           {[0, 4, 7, 12, 15, 20, 24, 27, 32, 36].map((x, i) => (
@@ -148,7 +148,7 @@ export function ProductArt({
               y={135}
               width={i % 3 === 0 ? 3 : 1.5}
               height={17}
-              className="fill-foreground/80"
+              className="fill-paper-foreground/80"
             />
           ))}
           <rect
@@ -157,7 +157,7 @@ export function ProductArt({
             width={24}
             height={3}
             rx={1.5}
-            className="fill-muted-foreground/40"
+            className="fill-paper-foreground/30"
           />
         </g>
         <rect
