@@ -18,7 +18,7 @@ import {
 import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
 import { FileDrop } from "@/components/configurator/file-drop";
 import { StepCard, type StepStatus } from "@/components/configurator/step-card";
-import { PageIntro } from "@/components/site/page-intro";
+import { LabelKindIntro } from "@/components/site/label-kind-intro";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { Button } from "@/components/ui/button";
 import type { DesignFileRef } from "@/lib/cart/kinds/digital-label";
@@ -362,11 +362,10 @@ export function LaserDesigner({
 
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:gap-8 lg:p-8">
-      <PageIntro
+      <LabelKindIntro
         className="lg:col-start-2"
-        title="Etiquetas láser personalizadas"
-        text="Sube tu diseño, elige el tamaño y lo imprimimos en hojas carta, en blanco y negro o a color."
-        local
+        kind="laser"
+        compact={sourceProp !== undefined}
       />
 
       <div className="relative flex flex-col lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100svh-var(--header-h)-4rem)] lg:overflow-hidden lg:rounded-2xl lg:border">
@@ -496,7 +495,7 @@ export function LaserDesigner({
               ? "No pudimos cargar el diseño de este pedido."
               : "No encontramos este diseño en tu carrito."}{" "}
             <Link
-              href="/etiquetas-laser"
+              href="/etiquetas-en-hoja"
               className="font-medium underline underline-offset-4"
             >
               Empezar un diseño nuevo

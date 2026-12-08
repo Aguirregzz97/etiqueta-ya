@@ -49,7 +49,7 @@ test.describe("with the staging database", () => {
     versionSnapshot ??= await maxSettingsVersionId();
 
     const priceOf = async () => {
-      await page.goto("/etiquetas-laser?formato=50");
+      await page.goto("/etiquetas-en-hoja?formato=50");
       await page.waitForLoadState("networkidle");
       // Prices show once there's a design.
       await page.getByTestId("file-input").setInputFiles({

@@ -4,17 +4,17 @@ import { LaserDesigner } from "@/components/laser/laser-designer";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { findLaserFormat } from "@/lib/laser/formats";
 import { showInternalCosts } from "@/lib/internal-costs";
+import { labelKind } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
-  title: "Etiquetas láser personalizadas · EtiquetaYa",
-  description:
-    "Sube tu diseño y lo imprimimos en hojas carta, en 5 tamaños, a color o en blanco y negro.",
+  title: `${labelKind("laser").name} · EtiquetaYa`,
+  description: labelKind("laser").promise,
 };
 
 export const dynamic = "force-dynamic";
 
-export default async function EtiquetasLaserPage({
+export default async function EtiquetasEnHojaPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

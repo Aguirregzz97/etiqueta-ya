@@ -24,7 +24,7 @@ test("a guest adds a product and manages it in the cart", async ({ page }) => {
   await expect(page).toHaveURL(/\/carrito$/);
   const line = page.getByTestId("cart-line");
   await expect(line).toHaveCount(1);
-  await expect(line).toContainText("Hojas de etiquetas láser");
+  await expect(line).toContainText("Hojas de etiquetas para tu impresora");
   await expect(line).not.toContainText("Precio por confirmar");
   await expect(line.getByTestId("line-quantity")).toHaveText("2");
 

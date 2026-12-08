@@ -52,7 +52,7 @@ export default async function AccountPage() {
           <div className="bg-card space-y-3 rounded-2xl border p-6 text-center">
             <p className="text-muted-foreground">Aún no tienes pedidos.</p>
             <Link
-              href="/etiquetas-digitales"
+              href="/etiquetas-para-productos"
               className={buttonVariants({ variant: "outline" })}
             >
               Diseña tus etiquetas

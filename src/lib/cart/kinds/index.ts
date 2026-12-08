@@ -25,8 +25,8 @@ export const KINDS: Record<ItemKind, KindModule<unknown>> = {
 
 /** Where "Editar" reopens a line, for kinds the designer can edit. */
 export const KIND_EDIT_PATH: Partial<Record<ItemKind, string>> = {
-  "digital-label": "/etiquetas-digitales",
-  "laser-label": "/etiquetas-laser",
+  "digital-label": "/etiquetas-para-productos",
+  "laser-label": "/etiquetas-en-hoja",
 };
 
 const quantity = z.number().int().min(1).max(MAX_QUANTITY);

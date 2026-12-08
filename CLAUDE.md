@@ -7,7 +7,9 @@ Guidance for Claude Code (and other coding agents) working in this repository.
 EtiquetaYa (etiquetaya.com) — a label print shop in Monterrey, Nuevo León,
 Mexico. Two product lines:
 
-1. **Custom label configurator (the core of the site).** Customer uploads a
+1. **Custom label configurator (the core of the site)**, shown to customers
+   as "Etiquetas para productos" (`/etiquetas-para-productos`; internally
+   "digital"). Customer uploads a
    design (PDF, AI, CDR, PNG — typically exported from Canva, Illustrator or
    CorelDRAW), picks material, lamination, size and shape, and sees a live
    preview that updates on every change. Orders are printed on a digital
@@ -22,8 +24,17 @@ Mexico. Two product lines:
    laser label sheets (1, 2, 30, 50, 80, 84 per sheet; packs whose size is an
    admin setting, 100 sheets by default).
 
-Custom **laser labels** (`/etiquetas-laser`) sit between the two: printed
-by us on letter sheets, in six formats, black and white or color.
+Custom **laser labels**, shown as "Etiquetas en hoja carta"
+(`/etiquetas-en-hoja`; internally "laser"), sit between the two: printed by
+us on letter sheets, in six formats, black and white or color.
+
+Customers pick by use, not technology: every customer-facing word about the
+two custom labels (names, uses with icons, the three "how it's made" steps,
+the link to the other kind, the home FAQ) lives in `src/lib/label-kinds.ts`.
+The old paths `/etiquetas-digitales` and `/etiquetas-laser` redirect there
+(`next.config.ts`, query kept, so old `?editar=` / `?pedido=` links work).
+Paid orders keep their frozen line titles; admin and Ajustes add a staff hint
+("Para productos (digital)", "En hoja carta (láser)").
 
 Started from the `nextjs-ts-shadcn-template` boilerplate; the database, auth,
 cart, design-file storage and Stripe checkout now exist.
@@ -51,8 +62,8 @@ cart, design-file storage and Stripe checkout now exist.
   tear-resistant.
 - **Thermal transfer (térmica de transferencia)** — ribbon-based printing on
   the compact printers; the blank rolls are for these.
-- **Etiqueta láser (por hoja)** — blank sheets for an ordinary office laser
-  printer, sold by labels-per-sheet layout.
+- **Etiqueta láser (por hoja)** — blank sheets for an ordinary home or
+  office printer (laser or inkjet), sold by labels-per-sheet layout.
 - **Suaje / corte** — die / cut. Here cutting is done by laser, so no custom die is needed.
 
 ## Stack & versions
@@ -90,11 +101,11 @@ pnpm auth:set-role <email> <role>  # customer|staff|owner (DB that DATABASE_URL 
 ```
 
 With `ENV=local` in `.env.local`, `pnpm dev` shows an internal "Desglose de
-costos · solo local" panel on `/etiquetas-digitales`, `/etiquetas-laser` and
+costos · solo local" panel on `/etiquetas-para-productos`, `/etiquetas-en-hoja` and
 the Tienda product pages (`showInternalCosts()` in `src/lib/internal-costs.ts`;
 shared panel `src/components/pricing/internal-breakdown.tsx`).
 
-`/etiquetas-digitales` converts USD costs to MXN with Banxico's FIX rate. Put
+`/etiquetas-para-productos` converts USD costs to MXN with Banxico's FIX rate. Put
 `BANXICO_TOKEN=<token>` in `.env.local` (free token:
 https://www.banxico.org.mx/SieAPIRest/service/v1/token). Without it the page
 uses `FALLBACK_MXN_PER_USD` from `pricing-config.ts`.
@@ -202,12 +213,12 @@ queue.
   `src/lib/configurator/state.ts`, also set when a cart line is restored);
   once the size differs, "Usar el tamaño de mi diseño (…)" puts it back.
 - **Editing from the cart.** "Editar" links to
-  `/etiquetas-digitales?editar=<lineId>`. The configurator then shows "Editando
+  `/etiquetas-para-productos?editar=<lineId>`. The configurator then shows "Editando
   un producto de tu carrito" and the button "Actualizar carrito", which replaces
   that same line (`replaceCartItem`) and returns to `/carrito`. Laser lines do
-  the same at `/etiquetas-laser?editar=<lineId>`; each kind's editor path is in
+  the same at `/etiquetas-en-hoja?editar=<lineId>`; each kind's editor path is in
   `KIND_EDIT_PATH` (`src/lib/cart/kinds/index.ts`).
-- **Laser labels** (`/etiquetas-laser`, `src/components/laser/`). Six
+- **Laser labels** (`/etiquetas-en-hoja`, `src/components/laser/`). Six
   formats in `src/lib/laser/formats.ts`, id = labels per sheet, always in the
   order `1, 2, 30, 50, 80, 84`: `1` (2537, 8.5 × 11 in), `2` (2539, 8.5 × 5.5),
   `30` (0530, 2.625 × 1), `50` (5030, 1.5 × 1), `80` (2538, 1.75 × 0.5),
@@ -403,7 +414,7 @@ queue.
   canceled checkouts stay hidden. "Pedir de nuevo" (on each product of `/pedido/[id]`, and on each "Mis
   pedidos" row; only for whoever placed the order) reopens a custom label in
   the configurator with the same options and design
-  (`/etiquetas-digitales?pedido=<id>&linea=<n>`, or `/etiquetas-laser?pedido=<id>&linea=<n>`
+  (`/etiquetas-para-productos?pedido=<id>&linea=<n>`, or `/etiquetas-en-hoja?pedido=<id>&linea=<n>`
   for laser labels, loaded by `getReorderLine`), where the customer can change it and add it to the cart
   as a new line; catalog products open their page on the same variant
   (`src/lib/orders/reorder.ts`). Signing in
@@ -498,13 +509,13 @@ ordinary project source, not a dependency.
 
 ```
 src/app/            # App Router routes, layout, globals.css (Tailwind + theme tokens + motion)
-  page.tsx                 # home: hero with the CutSheet planilla (cut lines trace on load), digital vs láser columns with a row-by-row comparison, how it works, Tienda strip (ShopCard compact), trust line
-  tienda/                  # /tienda: store grid of ProductTile with category filters (?categoria=laser|termica) from src/lib/catalog/groups.ts
-  etiquetas-digitales/     # custom digital label configurator (/configurador redirects here)
-  etiquetas-laser/         # custom laser label designer (src/components/laser/)
+  page.tsx                 # home: "¿Para qué es tu etiqueta?" with one KindCard per kind, "¿Cuál es la diferencia?" (steps + table), how it works, Tienda strip (ShopCard compact), FAQ, trust line
+  tienda/                  # /tienda: "Imprime tus etiquetas tú mismo", two printer cards (home/office laser vs label printer, with hints) that filter the ProductTile grid (?categoria=laser|termica) from src/lib/catalog/groups.ts
+  etiquetas-para-productos/  # "Etiquetas para productos": the digital configurator (/configurador and /etiquetas-digitales redirect here)
+  etiquetas-en-hoja/       # "Etiquetas en hoja carta": the laser designer (src/components/laser/; /etiquetas-laser redirects here)
   hojas-laser/ rollos-termicos/ impresoras/ software/ ribbons/   # catalog product pages (ribbons: placeholder, price null, "Medidas y tipo por confirmar")
 src/components/ui/  # shadcn-generated primitives (vendored)
-src/components/site/       # header, footer, illustrations (sheet, roll, hero), cut-sheet.tsx (home hero), page-intro.tsx (shared title block of Tienda and both designers)
+src/components/site/       # header, footer, illustrations (sheet, roll), cut-sheet.tsx (planilla on the home productos card), page-intro.tsx (Tienda's title block), label-kind-intro.tsx (top of both label pages: promise, uses, link to the other kind), kind-card.tsx (home cards), kind-step-art.tsx (step drawings on the home page), faq.tsx
 src/components/catalog/    # shared product page; product-tile.tsx (/tienda grid); shop-card.tsx (ShopCard, `compact` on the homepage)
 src/components/configurator/  # digital configurator
 src/lib/configurator/  # label catalog, sheet layout, pricing (pure, unit-tested)
@@ -513,7 +524,8 @@ src/lib/pricing/    # list-price → sale-price conversion for laser lines (list
 src/components/laser/  # laser designer, format picker, label preview
 src/app/api/laser/plantilla/[formato]/  # blank template download (PDF, or ?tipo=png)
 src/lib/catalog/    # catalog products, variants and prices (null = "Precio por confirmar"); groups.ts = Tienda categories (a new product must be added to a group, or it won't show on /tienda; groups.test.ts checks)
-src/lib/site.ts     # flat NAV_LINKS, CREATE_LABEL_OPTIONS ("Crear etiqueta" menu: digital or láser, with LabelKindIcon), contact info
+src/lib/site.ts     # flat NAV_LINKS (label links built from label-kinds.ts), CREATE_LABEL_OPTIONS ("Crear etiqueta" menu, with LabelKindIcon), contact info
+src/lib/label-kinds.ts  # every customer-facing word about the two custom labels (names, uses, steps, FAQ); rendered by LabelKindIntro, KindCard, Faq in src/components/site/
 src/lib/fx/         # Banxico exchange rate (server-only)
 src/lib/db/         # Drizzle client (getDb) and schema (server-only)
 src/lib/auth/       # Better Auth config, server/client helpers, roles

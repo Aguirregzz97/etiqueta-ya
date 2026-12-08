@@ -5,7 +5,7 @@ import { makePdf } from "./fixtures/make-pdf";
 test.skip(!!process.env.CI, "Needs Blob and Stripe test keys (local only).");
 
 test("a guest pays for a custom label on Stripe", async ({ page }) => {
-  await page.goto("/etiquetas-digitales");
+  await page.goto("/etiquetas-para-productos");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "pagar.pdf",

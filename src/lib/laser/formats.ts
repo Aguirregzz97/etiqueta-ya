@@ -1,5 +1,5 @@
 // US Letter laser label sheets. The single source of truth for label sizes,
-// used by /hojas-laser, /etiquetas-laser and the laser configurator.
+// used by /hojas-laser, /etiquetas-en-hoja and the laser configurator.
 
 import type { LaserSettings } from "@/lib/settings/schema";
 

@@ -28,7 +28,7 @@ describe("PRODUCTS", () => {
 
   it("lists ribbons as a placeholder until the owner sends details", () => {
     const ribbons = getProduct("ribbons");
-    expect(ribbons.name).toBe("Ribbons para impresoras térmicas");
+    expect(ribbons.name).toBe("Ribbons para impresora de etiquetas");
     expect(ribbons.art).toBe("ribbon");
     expect(ribbons.variants).toHaveLength(1);
     expect(ribbons.variants[0]).toMatchObject({

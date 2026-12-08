@@ -1,3 +1,4 @@
+import { labelKind } from "@/lib/label-kinds";
 import { z } from "zod";
 import {
   LAMINATES,
@@ -144,7 +145,7 @@ export const digitalLabelKind: KindModule<DigitalLabelConfig> = {
             badge: design.format.toUpperCase(),
           };
     return {
-      title: "Etiquetas digitales personalizadas",
+      title: labelKind("digital").name,
       image,
       details: [
         `${findChoice(MATERIALS, config.material).label} · ${findChoice(LAMINATES, config.laminate).label}`,

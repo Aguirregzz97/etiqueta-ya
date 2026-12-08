@@ -3,14 +3,17 @@ import { expect, test } from "@playwright/test";
 test("the Tienda lists every standalone product", async ({ page }) => {
   await page.goto("/tienda");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Tienda" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Imprime tus etiquetas tú mismo",
+    }),
   ).toBeVisible();
   const main = page.getByRole("main");
   for (const [href, name] of [
-    ["/hojas-laser", "Hojas de etiquetas láser"],
-    ["/rollos-termicos", "Rollos de etiquetas térmicas"],
-    ["/ribbons", "Ribbons para impresoras térmicas"],
-    ["/impresoras", "Impresoras térmicas"],
+    ["/hojas-laser", "Hojas de etiquetas para tu impresora"],
+    ["/rollos-termicos", "Rollos para impresora de etiquetas"],
+    ["/ribbons", "Ribbons para impresora de etiquetas"],
+    ["/impresoras", "Impresoras de etiquetas"],
     ["/software", "DinLabel"],
   ] as const) {
     const card = main.locator(`a[href="${href}"]`);
@@ -21,42 +24,50 @@ test("the Tienda lists every standalone product", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Ribbons para impresoras térmicas",
+      name: "Ribbons para impresora de etiquetas",
     }),
   ).toBeVisible();
 });
 
-test("the hero explains the two kinds of label", async ({ page }) => {
+test("the hero asks what the label is for and leads to each kind", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: "Tus etiquetas, con tu diseño",
-    }),
+    page.getByRole("heading", { level: 1, name: "¿Para qué es tu etiqueta?" }),
   ).toBeVisible();
   const main = page.getByRole("main");
   await expect(
-    main.getByRole("heading", { level: 3, name: "Etiqueta digital" }),
+    main.getByRole("heading", { level: 2, name: "Etiquetas para productos" }),
   ).toBeVisible();
-  await expect(
-    main.getByText("La más económica", { exact: true }),
-  ).toBeVisible();
-  // Each kind is linked from the hero and from its column.
-  await expect(
-    main.getByRole("link", { name: "Crear etiqueta digital" }),
-  ).toHaveCount(2);
+  await expect(main.getByText("Refri y congelador").first()).toBeVisible();
+  await expect(main.getByText("Códigos de barras").first()).toBeVisible();
   await main
-    .getByRole("link", { name: "Crear etiqueta digital" })
+    .getByRole("link", { name: "Crear etiqueta para producto" })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/etiquetas-digitales$/);
+  await expect(page).toHaveURL(/\/etiquetas-para-productos$/);
   await page.goto("/");
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Crear etiqueta láser" })
+    .getByRole("link", { name: "Crear etiqueta en hoja" })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/etiquetas-laser$/);
+  await expect(page).toHaveURL(/\/etiquetas-en-hoja$/);
+});
+
+test("the difference table and the FAQ answer the basics", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { name: "¿Cuál es la diferencia?" }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("cell", { name: /Sí, en BOPP con laminado/ }),
+  ).toBeVisible();
+  const faq = main.getByRole("region", { name: "Preguntas frecuentes" });
+  await faq.getByText("¿Cuánto tardan?").click();
+  await expect(faq.getByText(/Listas en 3 días hábiles/)).toBeVisible();
 });
 
 test("the homepage links to the Tienda", async ({ page }) => {
@@ -102,12 +113,15 @@ test("the Tienda filters by printer type", async ({ page }) => {
   await expect(tiles).toHaveCount(5);
   await main
     .getByRole("navigation", { name: "Categorías" })
-    .getByRole("link", { name: /Para impresora térmica/ })
+    .getByRole("link", { name: /Con una impresora de etiquetas/ })
     .click();
   await expect(page).toHaveURL(/\/tienda\?categoria=termica$/);
   await expect(tiles).toHaveCount(4);
   await expect(main.locator('a[href="/hojas-laser"]')).toHaveCount(0);
-  await main.getByRole("link", { name: /Para impresora láser/ }).click();
+  await main
+    .getByRole("navigation", { name: "Categorías" })
+    .getByRole("link", { name: /Con tu impresora de casa/ })
+    .click();
   await expect(page).toHaveURL(/\/tienda\?categoria=laser$/);
   await expect(tiles).toHaveCount(2);
   await expect(main.locator('a[href="/software"]')).toHaveCount(1);

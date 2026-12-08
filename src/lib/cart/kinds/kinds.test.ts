@@ -271,7 +271,7 @@ describe("digital-label kind", () => {
 
   it("describes options, size, count and file", () => {
     const d = describeItem(label);
-    expect(d.title).toBe("Etiquetas digitales personalizadas");
+    expect(d.title).toBe("Etiquetas para productos");
     // No link until saved designs can reopen the file (no blank configurator).
     expect(d.href).toBeUndefined();
     expect(d.details.join(" | ")).toContain("1,008 etiquetas");

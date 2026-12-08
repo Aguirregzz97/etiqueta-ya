@@ -13,6 +13,7 @@ import { notFound } from "next/navigation";
 import { CartLineImage } from "@/components/cart/cart-line-image";
 import { OrderStatusPanel } from "@/components/admin/order-status-panel";
 import { PrintFiles, hasPrintWork } from "@/components/admin/print-files";
+import { labelKind, labelKindOfItem } from "@/lib/label-kinds";
 import { ResendButton } from "@/components/admin/resend-button";
 import { staffStepDetails } from "@/components/admin/staff-step-details";
 import { OrderTimeline } from "@/components/orders/order-timeline";
@@ -219,7 +220,10 @@ export default async function AdminOrderPage({
                       )}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <p className="font-medium">{line.title}</p>
+                          <p className="font-medium">
+                            {line.title}
+                            {staffHintOf(line.kind)}
+                          </p>
                           <p className="font-medium tabular-nums">
                             {formatCentavos(line.unitCentavos * line.quantity)}
                           </p>
@@ -417,4 +421,15 @@ export default async function AdminOrderPage({
       </div>
     </>
   );
+}
+
+/** " (digital)" / " (láser)" after a custom label's title, for staff. */
+function staffHintOf(itemKind: string) {
+  const kind = labelKindOfItem(itemKind);
+  return kind ? (
+    <span className="text-muted-foreground font-normal">
+      {" "}
+      ({labelKind(kind).staffHint})
+    </span>
+  ) : null;
 }

@@ -238,7 +238,7 @@ export function Configurator({
               ? "No pudimos cargar el diseño de este pedido."
               : "No encontramos este diseño en tu carrito."}{" "}
             <Link
-              href="/etiquetas-digitales"
+              href="/etiquetas-para-productos"
               className="font-medium underline underline-offset-4"
             >
               Empezar un diseño nuevo

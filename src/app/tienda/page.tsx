@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PrinterIcon, ReceiptTextIcon } from "lucide-react";
 import Link from "next/link";
 import type { SearchParams } from "@/components/catalog/product-route";
 import { ProductTile } from "@/components/catalog/product-tile";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Tienda · EtiquetaYa",
   description:
-    "Hojas de etiquetas, impresoras térmicas, rollos, ribbons y el software DinLabel para imprimir etiquetas en tu negocio.",
+    "Hojas de etiquetas para tu impresora láser, impresoras de etiquetas, rollos, ribbons y DinLabel.",
 };
 
 export const dynamic = "force-dynamic";
@@ -45,10 +46,47 @@ export default async function TiendaPage({
   ];
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-12 lg:px-8 lg:py-16">
-      <PageIntro
-        title="Tienda"
-        text="Impresoras, rollos, hojas y software para imprimir tus propias etiquetas en tu negocio."
-      />
+      <div className="space-y-3">
+        <PageIntro
+          title="Imprime tus etiquetas tú mismo"
+          text="Hojas, impresoras y rollos para imprimir tus propias etiquetas."
+        />
+        <p className="text-muted-foreground">
+          ¿Prefieres que nosotros las imprimamos?{" "}
+          <Link href="/" className="text-brand-ink font-medium hover:underline">
+            Crea tu etiqueta →
+          </Link>
+        </p>
+      </div>
+      {/* Which printer: each card is also its filter. */}
+      <ul className="grid gap-4 md:grid-cols-2">
+        {SHOP_GROUPS.map((g) => {
+          const Icon = g.id === "laser" ? PrinterIcon : ReceiptTextIcon;
+          const current = active?.id === g.id;
+          return (
+            <li key={g.id}>
+              <Link
+                href={`/tienda?categoria=${g.id}`}
+                scroll={false}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "bg-card hover:border-foreground/20 block h-full space-y-2 rounded-2xl border p-5 transition-colors",
+                  current && "border-brand ring-brand/30 ring-2",
+                )}
+              >
+                <Icon className="text-brand-ink size-6" aria-hidden />
+                <span className="block text-lg font-semibold">{g.title}</span>
+                <span className="text-muted-foreground block text-pretty">
+                  {g.text}
+                </span>
+                <span className="bg-muted/60 block rounded-lg px-3 py-2 text-sm">
+                  {g.hint}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
       <nav aria-label="Categorías" className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-2">
           {filters.map((f) => {
@@ -85,9 +123,6 @@ export default async function TiendaPage({
           })}
         </ul>
       </nav>
-      {active ? (
-        <p className="text-muted-foreground -mt-2 text-pretty">{active.text}</p>
-      ) : null}
       <h2 className="sr-only">{active ? active.title : "Productos"}</h2>
       <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-5">
         {(active ? active.slugs : allShopSlugs()).map((slug) => (

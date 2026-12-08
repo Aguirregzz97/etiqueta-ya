@@ -26,7 +26,7 @@ describe("reorderHref", () => {
         config: label,
         position: 2,
       }),
-    ).toBe(`/etiquetas-digitales?pedido=${orderId}&linea=2`);
+    ).toBe(`/etiquetas-para-productos?pedido=${orderId}&linea=2`);
   });
 
   it("can't reopen a label with an old-format or broken design", () => {
@@ -96,6 +96,6 @@ describe("reorderHref", () => {
         },
         position: 1,
       }),
-    ).toBe(`/etiquetas-laser?pedido=${orderId}&linea=1`);
+    ).toBe(`/etiquetas-en-hoja?pedido=${orderId}&linea=1`);
   });
 });

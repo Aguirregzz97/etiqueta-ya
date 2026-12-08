@@ -19,7 +19,7 @@ export function configuratorReorderHref(orderId: string, position: number) {
     pedido: orderId,
     linea: String(position),
   });
-  return `/etiquetas-digitales?${params}`;
+  return `/etiquetas-para-productos?${params}`;
 }
 
 /** Null when the product can't be ordered again (e.g. no longer offered). */
@@ -37,7 +37,7 @@ export function reorderHref(
       pedido: orderId,
       linea: String(line.position),
     });
-    return `/etiquetas-laser?${params}`;
+    return `/etiquetas-en-hoja?${params}`;
   }
   if (kind === "digital-label") {
     // Only current-format designs (an uploaded file) can reopen in the

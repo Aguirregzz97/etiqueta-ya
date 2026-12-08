@@ -1,3 +1,4 @@
+import { staffLabel } from "@/lib/label-kinds";
 import {
   DownloadIcon,
   FileImageIcon,
@@ -197,7 +198,7 @@ export function PrintFiles({
       {!marksClear(layout, bleedIn) ? (
         <Notice tone="error">
           Los márgenes de la planilla tocan las marcas de registro: revisa
-          Ajustes → Etiqueta digital.
+          Ajustes → {staffLabel("digital")}.
         </Notice>
       ) : null}
     </Work>

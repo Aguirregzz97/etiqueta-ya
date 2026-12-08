@@ -43,7 +43,7 @@ describe("laser-label kind", () => {
 
   it("describes the line for the cart, emails and the panel", () => {
     const d = describeItem({ kind: "laser-label", config });
-    expect(d.title).toBe("Etiquetas láser personalizadas");
+    expect(d.title).toBe("Etiquetas en hoja carta");
     expect(d.details).toEqual([
       "Chica · 1½ × 1″ · 50 por hoja",
       "Blanco y negro · Completo, con bordes",

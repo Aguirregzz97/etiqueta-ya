@@ -9,7 +9,7 @@ test.skip(
 test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "logo-3x2.pdf",
@@ -59,12 +59,12 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
 
   await page.goto("/carrito");
   const line = page.getByTestId("cart-line");
-  await expect(line).toContainText("Etiquetas láser personalizadas");
+  await expect(line).toContainText("Etiquetas en hoja carta");
   await expect(line).toContainText("A color");
   await expect(line).toContainText("2,050 etiquetas (41 hojas)");
 
   await line.getByRole("link", { name: "Editar" }).click();
-  await expect(page).toHaveURL(/\/etiquetas-laser\?editar=/);
+  await expect(page).toHaveURL(/\/etiquetas-en-hoja\?editar=/);
   await expect(page.getByTestId("laser-format-50")).toHaveAttribute(
     "aria-checked",
     "true",
@@ -75,7 +75,7 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
 test("a square design on a wide label offers whole or filled", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser?formato=30");
+  await page.goto("/etiquetas-en-hoja?formato=30");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "cuadrado.pdf",
@@ -95,7 +95,7 @@ test("a square design on a wide label offers whole or filled", async ({
 });
 
 test("a file without a preview still shows on the sheet", async ({ page }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "logo.cdr",
@@ -111,7 +111,7 @@ test("a file without a preview still shows on the sheet", async ({ page }) => {
 test("the designer speaks in sheets and shapes, not ratios", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await page.waitForLoadState("networkidle");
   // The template is the selected format's, before and after uploading.
   await expect(page.getByTestId("template-link")).toContainText("1½ × 1″");
@@ -149,7 +149,7 @@ test("the designer speaks in sheets and shapes, not ratios", async ({
 test("the size guide explains shapes and the exact size of every format", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "logo-3x2.pdf",
@@ -185,7 +185,7 @@ test("the size guide explains shapes and the exact size of every format", async 
 test("the preview shows the sheet's and the label's measures", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser?formato=30");
+  await page.goto("/etiquetas-en-hoja?formato=30");
   await page.waitForLoadState("networkidle");
   const measures = page.getByTestId("measures");
   const measure = (label: string) =>
@@ -220,7 +220,7 @@ test("the preview shows the sheet's and the label's measures", async ({
 test("a PDF with no background stays transparent, not black", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "sin-fondo.pdf",
@@ -251,7 +251,7 @@ test("a PDF with no background stays transparent, not black", async ({
 test("a new design gets its best format again, even after picking one", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await page.waitForLoadState("networkidle");
   const input = page.getByTestId("file-input");
   const checked = (id: string) =>
@@ -284,7 +284,7 @@ test("a new design gets its best format again, even after picking one", async ({
 test("a format picked before uploading still applies to the first design", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("laser-format-30").click();
   await page.getByTestId("file-input").setInputFiles({
@@ -300,7 +300,7 @@ test("a format picked before uploading still applies to the first design", async
 });
 
 test("a format from the link applies to the first design", async ({ page }) => {
-  await page.goto("/etiquetas-laser?formato=30");
+  await page.goto("/etiquetas-en-hoja?formato=30");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "tres-dos.pdf",
@@ -317,7 +317,7 @@ test("a format from the link applies to the first design", async ({ page }) => {
 test("the pixelation warning says how big the image should be", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser?formato=1");
+  await page.goto("/etiquetas-en-hoja?formato=1");
   await page.waitForLoadState("networkidle");
   // 1×1 red PNG: far too small for a full letter sheet.
   await page.getByTestId("file-input").setInputFiles({
@@ -337,7 +337,7 @@ test("the pixelation warning says how big the image should be", async ({
 test("a file without a preview doesn't use up the link's format", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser?formato=30");
+  await page.goto("/etiquetas-en-hoja?formato=30");
   await page.waitForLoadState("networkidle");
   const input = page.getByTestId("file-input");
   await input.setInputFiles({

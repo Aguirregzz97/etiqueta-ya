@@ -12,7 +12,7 @@ test("a guest edits a custom label from the cart", async ({
   browser,
 }) => {
   const baseURL = test.info().project.use.baseURL;
-  await page.goto("/etiquetas-digitales");
+  await page.goto("/etiquetas-para-productos");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("file-input").setInputFiles({
     name: "editar.pdf",

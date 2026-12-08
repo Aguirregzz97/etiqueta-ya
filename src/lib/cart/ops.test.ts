@@ -190,9 +190,7 @@ describe("cartCount / cartTotals", () => {
     expect(totals.unavailableCount).toBe(0);
     expect(totals.lines[1].lineTotal).toBe(totals.lines[1].unitPrice);
     expect(totals.subtotal).toBe(totals.lines[1].lineTotal);
-    expect(totals.lines[1].description.title).toBe(
-      "Etiquetas digitales personalizadas",
-    );
+    expect(totals.lines[1].description.title).toBe("Etiquetas para productos");
   });
 
   it("splits the total into products, job charges and IVA", () => {

@@ -82,7 +82,7 @@ test.describe("Pedir de nuevo", () => {
     page,
   }) => {
     // A real uploaded design: add it to the (guest) cart once to get one.
-    await page.goto("/etiquetas-digitales");
+    await page.goto("/etiquetas-para-productos");
     await page.waitForLoadState("networkidle");
     await page.getByTestId("file-input").setInputFiles({
       name: "otra-vez.pdf",

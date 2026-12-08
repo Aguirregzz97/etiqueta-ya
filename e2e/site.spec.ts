@@ -3,10 +3,17 @@ import { makePdf } from "./fixtures/make-pdf";
 
 test("the old configurator address redirects", async ({ page }) => {
   const response = await page.goto("/configurador");
-  expect(response?.url()).toMatch(/\/etiquetas-digitales$/);
+  expect(response?.url()).toMatch(/\/etiquetas-para-productos$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: /etiquetas digitales/i }),
+    page.getByRole("heading", { level: 1, name: "Etiquetas para productos" }),
   ).toBeAttached();
+});
+
+test("the old label addresses redirect with their query", async ({ page }) => {
+  await page.goto("/etiquetas-digitales?editar=abc");
+  await expect(page).toHaveURL(/\/etiquetas-para-productos\?editar=abc$/);
+  await page.goto("/etiquetas-laser?pedido=x&linea=0");
+  await expect(page).toHaveURL(/\/etiquetas-en-hoja\?pedido=x&linea=0$/);
 });
 
 test("the desktop navbar has the three links and Crear etiqueta", async ({
@@ -15,15 +22,15 @@ test("the desktop navbar has the three links and Crear etiqueta", async ({
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Principal" });
   await expect(
-    nav.getByRole("link", { name: "Etiqueta digital" }),
+    nav.getByRole("link", { name: "Etiquetas para productos" }),
   ).toBeVisible();
   await expect(
-    nav.getByRole("link", { name: /Etiqueta láser/ }),
+    nav.getByRole("link", { name: /Etiquetas en hoja carta/ }),
   ).not.toContainText("Pronto");
   await nav.getByRole("link", { name: "Tienda" }).click();
   await expect(page).toHaveURL(/\/tienda$/);
 
-  // "Crear etiqueta" asks which kind: digital or láser.
+  // "Crear etiqueta" asks which kind: para productos or en hoja carta.
   await page
     .getByRole("banner")
     .getByRole("button", { name: "Crear etiqueta" })
@@ -31,10 +38,10 @@ test("the desktop navbar has the three links and Crear etiqueta", async ({
   const menu = page.getByTestId("create-label-menu");
   await expect(menu.getByRole("menuitem")).toHaveCount(2);
   await expect(
-    menu.getByRole("menuitem", { name: /Etiqueta digital/ }),
-  ).toContainText("Cualquier forma y tamaño");
-  await menu.getByRole("menuitem", { name: /Etiqueta láser/ }).click();
-  await expect(page).toHaveURL(/\/etiquetas-laser$/);
+    menu.getByRole("menuitem", { name: /Etiquetas para productos/ }),
+  ).toContainText("frasco o botella");
+  await menu.getByRole("menuitem", { name: /Etiquetas en hoja carta/ }).click();
+  await expect(page).toHaveURL(/\/etiquetas-en-hoja$/);
 });
 
 test("Tienda is the current page on a product page", async ({ page }) => {
@@ -59,21 +66,21 @@ test.describe("on a phone", () => {
     // Both kinds of custom label, then the shop.
     await expect(menu.getByText("Crear etiqueta")).toBeVisible();
     await expect(
-      menu.getByRole("link", { name: /Etiqueta láser/ }),
-    ).toContainText("hojas carta");
+      menu.getByRole("link", { name: /Etiquetas en hoja carta/ }),
+    ).toContainText("impresora de tu casa");
     await expect(menu.getByRole("link", { name: /Tienda/ })).toBeVisible();
-    await menu.getByRole("link", { name: /Etiqueta digital/ }).click();
-    await expect(page).toHaveURL(/\/etiquetas-digitales$/);
+    await menu.getByRole("link", { name: /Etiquetas para productos/ }).click();
+    await expect(page).toHaveURL(/\/etiquetas-para-productos$/);
     await expect(menu).toBeHidden();
   });
 });
 
 test("the laser page opens the designer", async ({ page }) => {
-  await page.goto("/etiquetas-laser");
+  await page.goto("/etiquetas-en-hoja");
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Etiquetas láser personalizadas",
+      name: "Etiquetas en hoja carta",
     }),
   ).toBeVisible();
 });
@@ -81,7 +88,7 @@ test("the laser page opens the designer", async ({ page }) => {
 test("the laser designer offers the selected format's template", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser?formato=30");
+  await page.goto("/etiquetas-en-hoja?formato=30");
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("template-link")).toHaveAttribute(
     "href",
@@ -113,9 +120,9 @@ test("laser sheets: the URL picks the format, unknown falls back", async ({
 });
 
 for (const [path, name] of [
-  ["/rollos-termicos", "Rollos de etiquetas térmicas"],
-  ["/ribbons", "Ribbons para impresoras térmicas"],
-  ["/impresoras", "Impresoras térmicas"],
+  ["/rollos-termicos", "Rollos para impresora de etiquetas"],
+  ["/ribbons", "Ribbons para impresora de etiquetas"],
+  ["/impresoras", "Impresoras de etiquetas"],
   ["/software", "DinLabel"],
 ] as const) {
   test(`${path}: price placeholder and enabled add to cart`, async ({
@@ -165,15 +172,15 @@ test("laser sheets: same-route navigation without a query resets the format", as
   await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(80);
   await page
     .getByRole("contentinfo")
-    .getByRole("link", { name: "Hojas de etiquetas láser" })
+    .getByRole("link", { name: "Hojas de etiquetas para tu impresora" })
     .click();
   await expect(page).toHaveURL(/\/hojas-laser$/);
   await expect(page.getByTestId("sheet-diagram-label")).toHaveCount(1);
 });
 
 const ROUTES = [
-  "/etiquetas-digitales",
-  "/etiquetas-laser",
+  "/etiquetas-para-productos",
+  "/etiquetas-en-hoja",
   "/tienda",
   "/hojas-laser",
   "/rollos-termicos",
@@ -216,7 +223,7 @@ test("laser templates download for each format", async ({ request }) => {
 test("laser quantity: whole-sheet options with prices, kept across formats", async ({
   page,
 }) => {
-  await page.goto("/etiquetas-laser?formato=30");
+  await page.goto("/etiquetas-en-hoja?formato=30");
   await page.waitForLoadState("networkidle");
   const options = page.getByTestId("laser-quantity-options");
   // No prices before a design.
@@ -271,4 +278,57 @@ test("laser quantity: whole-sheet options with prices, kept across formats", asy
     page.getByTestId("laser-sheets-custom").getByRole("radio"),
   ).toBeChecked();
   await expect(input).toHaveValue("1,250");
+});
+
+test("each label page says what it's for and links to the other", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-para-productos");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 1, name: "Etiquetas para productos" }),
+  ).toBeVisible();
+  await expect(main.getByText("Refri y congelador")).toBeVisible();
+  await main
+    .getByRole("link", { name: /Mira las etiquetas en hoja carta/ })
+    .click();
+  await expect(page).toHaveURL(/\/etiquetas-en-hoja$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Etiquetas en hoja carta" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Compra hojas en blanco/ }),
+  ).toHaveAttribute("href", "/hojas-laser");
+});
+
+test("editing a line shows the short intro", async ({ page }) => {
+  await page.goto("/etiquetas-para-productos?editar=does-not-exist");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Etiquetas para productos" }),
+  ).toBeVisible();
+  await expect(page.getByText("Refri y congelador")).toHaveCount(0);
+});
+
+test("the Tienda explains which printer each product is for", async ({
+  page,
+}) => {
+  await page.goto("/tienda");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Imprime tus etiquetas tú mismo",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Funcionan en impresoras láser y de tinta.").first(),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: /Con una impresora de etiquetas/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/categoria=termica/);
+  await page.goto("/hojas-laser");
+  await expect(
+    page.getByText("Para impresoras láser y de tinta"),
+  ).toBeVisible();
 });

@@ -1,3 +1,5 @@
+import { LABEL_KINDS } from "./label-kinds";
+
 /** The two kinds of custom label we print. */
 export type LabelKind = "digital" | "laser";
 
@@ -12,24 +14,18 @@ export interface NavLink {
 
 export type CreateOption = NavLink & { kind: LabelKind };
 
-/** The navbar: two ways to create a label, and the shop. */
+/** The navbar: two ways to create a label (from label-kinds.ts), and the shop. */
 export const NAV_LINKS: readonly NavLink[] = [
-  {
-    href: "/etiquetas-digitales",
-    label: "Etiqueta digital",
-    description: "Cualquier forma y tamaño, en papel o plástico resistente.",
-    kind: "digital",
-  },
-  {
-    href: "/etiquetas-laser",
-    label: "Etiqueta láser",
-    description: "Tamaños estándar en hojas carta. La más económica.",
-    kind: "laser",
-  },
+  ...LABEL_KINDS.map((k) => ({
+    href: k.href,
+    label: k.name,
+    description: k.summary,
+    kind: k.kind,
+  })),
   {
     href: "/tienda",
     label: "Tienda",
-    description: "Hojas, impresoras, rollos, ribbons y DinLabel.",
+    description: "Hojas, impresoras de etiquetas, rollos y DinLabel.",
   },
 ];
 

@@ -12,7 +12,7 @@ const png = () => ({
 
 // Wait for hydration so the file input's onChange handler is attached.
 async function openConfigurator(page: Page) {
-  await page.goto("/etiquetas-digitales");
+  await page.goto("/etiquetas-para-productos");
   await page.waitForLoadState("networkidle");
 }
 
@@ -364,7 +364,7 @@ test("focusing a field without changing it does not finish a step", async ({
 });
 
 test("a stale edit link can be left for a new design", async ({ page }) => {
-  await page.goto("/etiquetas-digitales?editar=does-not-exist");
+  await page.goto("/etiquetas-para-productos?editar=does-not-exist");
   await page.waitForLoadState("networkidle");
   await expect(
     page.getByText("No encontramos este diseño en tu carrito."),

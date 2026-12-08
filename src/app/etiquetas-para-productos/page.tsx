@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
-import { PageIntro } from "@/components/site/page-intro";
+import { LabelKindIntro } from "@/components/site/label-kind-intro";
 import { Configurator } from "@/components/configurator/configurator";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { showInternalCosts } from "@/lib/internal-costs";
+import { labelKind } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
-  title: "Etiquetas digitales personalizadas · EtiquetaYa",
-  description:
-    "Sube tu diseño, elige material, acabado, forma y tamaño, y ve tu etiqueta al instante.",
+  title: `${labelKind("digital").name} · EtiquetaYa`,
+  description: labelKind("digital").promise,
 };
 
 // Rendered per request: the only cache is the fetch in `getUsdMxnRate`, so a
 // Banxico failure is retried on the next request instead of being pinned.
 export const dynamic = "force-dynamic";
 
-export default async function EtiquetasDigitalesPage({
+export default async function EtiquetasParaProductosPage({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -57,11 +57,7 @@ export default async function EtiquetasDigitalesPage({
         showCosts={showCosts}
         editSource={editSource}
         intro={
-          <PageIntro
-            title="Etiquetas digitales personalizadas"
-            text="Sube tu diseño, elige material, forma y tamaño, y ve el precio al instante. Las imprimimos y cortamos con láser."
-            local
-          />
+          <LabelKindIntro kind="digital" compact={editSource !== undefined} />
         }
       />
     </main>

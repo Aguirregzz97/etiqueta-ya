@@ -1,3 +1,4 @@
+import { labelKind } from "@/lib/label-kinds";
 import { z } from "zod";
 import { MAX_LABELS } from "@/lib/configurator/options";
 import { FIT_LINE_TEXT } from "@/lib/laser/fit-text";
@@ -46,7 +47,7 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
     const badge = config.design.format.toUpperCase();
     if (!format) {
       return {
-        title: "Etiquetas láser personalizadas",
+        title: labelKind("laser").name,
         image: {
           kind: "label-shape",
           shape: "rectangle",
@@ -82,7 +83,7 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
       badge,
     };
     return {
-      title: "Etiquetas láser personalizadas",
+      title: labelKind("laser").name,
       image,
       details: [
         `${format.name} · ${formatSize(format.labelWidthIn, format.labelHeightIn)} · ${format.perSheet} por hoja`,

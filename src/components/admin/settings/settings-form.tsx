@@ -1,5 +1,6 @@
 "use client";
 
+import { staffLabel } from "@/lib/label-kinds";
 import { CircleAlertIcon, CheckCircle2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -184,7 +185,7 @@ export function SettingsForm({
               className={TRIGGER}
             >
               <span className="sm:hidden">Digital</span>
-              <span className="hidden sm:inline">Etiqueta digital</span>
+              <span className="hidden sm:inline">{staffLabel("digital")}</span>
               <ErrorDot errors={errors} section="digital" />
             </TabsTrigger>
             <TabsTrigger
@@ -193,7 +194,7 @@ export function SettingsForm({
               className={TRIGGER}
             >
               <span className="sm:hidden">Láser</span>
-              <span className="hidden sm:inline">Etiqueta láser</span>
+              <span className="hidden sm:inline">{staffLabel("laser")}</span>
               <ErrorDot errors={errors} section="laser" />
             </TabsTrigger>
             <TabsTrigger

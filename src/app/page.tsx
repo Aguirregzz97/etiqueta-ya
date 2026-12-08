@@ -2,10 +2,13 @@ import { EyeIcon, LockIcon, MapPinIcon, MessageCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { ShopCard } from "@/components/catalog/shop-card";
 import { CutSheet } from "@/components/site/cut-sheet";
-import { HeroArt } from "@/components/site/hero-art";
+import { Faq } from "@/components/site/faq";
+import { KindCard } from "@/components/site/kind-card";
+import { KindStepArt } from "@/components/site/kind-step-art";
 import { SheetDiagram } from "@/components/site/sheet-diagram";
 import { buttonVariants } from "@/components/ui/button";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
+import { LABEL_KINDS, faqItems, type LabelKindInfo } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { laserFormats } from "@/lib/laser/formats";
@@ -26,33 +29,6 @@ const STEPS = [
   },
 ];
 
-/** The same rows, in the same order, under each kind of label. */
-const FACTS = [
-  "Material",
-  "Forma y tamaño",
-  "Resistencia",
-  "Ideal para",
-  "Precio",
-] as const;
-type Facts = Record<(typeof FACTS)[number], string>;
-
-/** The minimum comes from the admin settings. */
-const digitalFacts = (minSheets: number): Facts => ({
-  Material: "Papel satinado o plástico (BOPP)",
-  "Forma y tamaño": "La que quieras, cortada con láser",
-  Resistencia: "Agua y roce, con laminado",
-  "Ideal para": "Frascos, botellas, cajas y cosméticos",
-  Precio: `Por planilla, desde ${minSheets} planillas`,
-});
-
-const LASER: Facts = {
-  Material: "Papel",
-  "Forma y tamaño": "5 tamaños estándar en hoja carta",
-  Resistencia: "Uso en interiores",
-  "Ideal para": "Precios, códigos de barras, regalos y sobres",
-  Precio: "La más económica",
-};
-
 const TRUST = [
   { icon: EyeIcon, text: "Ves tu etiqueta antes de pagar" },
   { icon: LockIcon, text: "Pago con tarjeta, procesado por Stripe" },
@@ -61,57 +37,29 @@ const TRUST = [
 
 const section = "mx-auto max-w-7xl px-4 lg:px-8";
 
-function Kind({
-  title,
-  summary,
-  art,
-  facts,
-  href,
-  cta,
-  className,
-}: {
-  title: string;
-  summary: string;
-  art: React.ReactNode;
-  facts: Facts;
-  href: string;
-  cta: string;
-  className?: string;
-}) {
+/** One kind's three steps, each with its small drawing. */
+function KindSteps({ info }: { info: LabelKindInfo }) {
   return (
-    <article className={cn("flex flex-col gap-6", className)}>
-      <div className="bg-muted/60 flex h-44 items-center justify-center rounded-2xl">
-        {art}
-      </div>
-      <div className="space-y-2">
-        <h3 className="text-2xl font-semibold tracking-tight [font-stretch:112.5%]">
-          {title}
-        </h3>
-        <p className="text-muted-foreground max-w-prose text-pretty">
-          {summary}
-        </p>
-      </div>
-      <dl className="divide-y border-y text-sm">
-        {FACTS.map((row) => (
-          <div
-            key={row}
-            className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2.5"
+    <div className="space-y-4">
+      <h3 className="text-xl font-semibold tracking-tight">{info.name}</h3>
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {info.steps.map((step, i) => (
+          <li
+            key={step.title}
+            className="bg-card rounded-xl border p-3 text-sm"
           >
-            <dt className="text-muted-foreground">{row}</dt>
-            <dd>{facts[row]}</dd>
-          </div>
+            <KindStepArt art={step.art} />
+            <p className="mt-1 font-medium">
+              <span className="bg-brand text-background mr-1.5 inline-grid size-5 place-items-center rounded-full text-xs">
+                {i + 1}
+              </span>
+              {step.title}
+            </p>
+            <p className="text-muted-foreground mt-0.5">{step.text}</p>
+          </li>
         ))}
-      </dl>
-      <Link
-        href={href}
-        className={cn(
-          buttonVariants({ size: "lg" }),
-          "mt-auto h-11 self-start px-5 text-base",
-        )}
-      >
-        {cta}
-      </Link>
-    </article>
+      </ol>
+    </div>
   );
 }
 
@@ -122,89 +70,91 @@ export default async function Home() {
     getUsdMxnRate(),
     getSettings(),
   ]);
+  const [productos, hoja] = LABEL_KINDS;
+  const sheetFormat = laserFormats(settings.laser).find((f) => f.id === "30")!;
+  const difference: [string, string, string][] = [
+    [
+      "¿Aguanta agua y refri?",
+      "Sí, en BOPP con laminado (también congelador)",
+      "No, para interiores",
+    ],
+    ["Forma", "La que quieras", "Tamaños fijos"],
+    ["Material", "Papel brillante o plástico (BOPP)", "Papel"],
+    [
+      "Precio",
+      `Desde ${settings.digital.minSheets} hojas grandes`,
+      "La más económica",
+    ],
+  ];
   return (
     <main className="flex-1">
-      {/* Hero: a planilla whose labels the laser cuts on load. */}
-      <section
-        className={cn(
-          section,
-          "grid items-center gap-12 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-16 lg:py-20",
-        )}
-      >
-        <div className="space-y-6">
-          <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight text-balance [font-stretch:125%] sm:text-7xl">
-            Tus etiquetas, con tu diseño
+      {/* Hero: what is the label for? One door per kind. */}
+      <section className={cn(section, "space-y-8 py-14 lg:py-20")}>
+        <div className="max-w-3xl space-y-4">
+          <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight text-balance [font-stretch:125%] sm:text-6xl">
+            ¿Para qué es tu <span className="text-brand-ink">etiqueta</span>?
           </h1>
           <p className="text-muted-foreground max-w-xl text-lg text-pretty">
-            Sube tu archivo, elige forma y tamaño, y nosotros las imprimimos y
-            cortamos. Ves cómo quedan y cuánto cuestan al instante.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/etiquetas-digitales"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "h-12 px-6 text-base",
-              )}
-            >
-              Crear etiqueta digital
-            </Link>
-            <Link
-              href="/etiquetas-laser"
-              className={cn(
-                buttonVariants({ size: "lg", variant: "outline" }),
-                "h-12 px-6 text-base",
-              )}
-            >
-              Crear etiqueta láser
-            </Link>
-          </div>
-          <p className="text-muted-foreground flex items-center gap-2 text-sm">
-            <MapPinIcon className="text-brand-ink size-4" aria-hidden />
-            Impresas en Monterrey. Recoge aquí o te lo enviamos a todo México.
+            Elige por lo que vas a etiquetar. Nosotros las imprimimos y te las
+            enviamos.
           </p>
         </div>
-        <CutSheet className="mx-auto max-w-72 sm:max-w-80 lg:max-w-none" />
+        <div className="grid gap-5 md:grid-cols-2">
+          <KindCard info={productos} primary art={<CutSheet />} />
+          <KindCard
+            info={hoja}
+            art={<SheetDiagram format={sheetFormat} className="max-h-36" />}
+          />
+        </div>
+        <p className="text-muted-foreground flex items-center gap-2 text-sm">
+          <MapPinIcon className="text-brand-ink size-4" aria-hidden />
+          Impresas en Monterrey. Recoge aquí o te lo enviamos a todo México.
+        </p>
       </section>
 
-      {/* Digital or laser, compared row by row */}
+      {/* The difference, for someone who has never bought labels */}
       <section className="bg-muted/30 border-y">
         <div className={cn(section, "space-y-10 py-16")}>
           <div className="max-w-2xl space-y-3">
             <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Digital o láser
+              ¿Cuál es la diferencia?
             </h2>
             <p className="text-muted-foreground text-lg text-pretty">
-              Si tu etiqueta va en un producto que vendes, elige digital. Si
-              buscas lo más económico para uso diario, láser.
+              Las dos llevan tu diseño. Cambia cómo se hacen y dónde las usas.
             </p>
           </div>
-          <div className="grid gap-12 md:grid-cols-2 md:gap-0">
-            <Kind
-              className="md:pr-10"
-              title="Etiqueta digital"
-              summary="Cualquier forma y tamaño, en papel satinado o plástico resistente al agua."
-              art={<HeroArt className="max-w-52" gradientId="home-digital" />}
-              facts={digitalFacts(settings.digital.minSheets)}
-              href="/etiquetas-digitales"
-              cta="Crear etiqueta digital"
-            />
-            <Kind
-              className="md:border-l md:pl-10"
-              title="Etiqueta láser"
-              summary="En hojas tamaño carta, a color o en blanco y negro."
-              art={
-                <SheetDiagram
-                  format={laserFormats(settings.laser).find(
-                    (f) => f.id === "30",
-                  )!}
-                  className="max-h-32 max-w-24"
-                />
-              }
-              facts={LASER}
-              href="/etiquetas-laser"
-              cta="Crear etiqueta láser"
-            />
+          <div className="grid gap-10 lg:grid-cols-2">
+            <KindSteps info={productos} />
+            <KindSteps info={hoja} />
+          </div>
+          <div className="bg-card overflow-x-auto rounded-2xl border">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b">
+                  <td className="p-3" />
+                  <th scope="col" className="p-3 font-semibold">
+                    {productos.name}
+                  </th>
+                  <th scope="col" className="p-3 font-semibold">
+                    {hoja.name}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {difference.map(([row, a, b]) => (
+                  <tr key={row}>
+                    <th
+                      scope="row"
+                      className="text-muted-foreground p-3 font-normal"
+                    >
+                      {row}
+                    </th>
+                    <td className="p-3">{a}</td>
+                    <td className="p-3">{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -242,8 +192,8 @@ export default async function Home() {
                 Para imprimir tú mismo
               </h2>
               <p className="text-muted-foreground text-lg text-pretty">
-                Impresoras, rollos y hojas para imprimir etiquetas en tu
-                negocio.
+                Hojas para tu impresora de casa u oficina, o una impresora de
+                etiquetas con sus rollos.
               </p>
             </div>
             <Link
@@ -268,6 +218,10 @@ export default async function Home() {
           </ul>
         </div>
       </section>
+
+      <div className={cn(section, "py-16")}>
+        <Faq items={faqItems({ shippingMxn: settings.envio.flatMxn })} />
+      </div>
 
       {/* Trust */}
       <section className={cn(section, "py-10")}>

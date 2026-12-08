@@ -11,6 +11,13 @@ describe("SHOP_GROUPS", () => {
       expect(group.slugs).toContain("software");
     }
   });
+  it("explains each printer in plain words", () => {
+    expect(SHOP_GROUPS.map((g) => [g.id, g.title])).toEqual([
+      ["laser", "Con tu impresora de casa u oficina"],
+      ["termica", "Con una impresora de etiquetas"],
+    ]);
+    expect(SHOP_GROUPS[0].hint).toContain("láser y de tinta");
+  });
   it("has unique category ids and no repeats inside a group", () => {
     const ids = SHOP_GROUPS.map((g) => g.id);
     expect(new Set(ids).size).toBe(ids.length);

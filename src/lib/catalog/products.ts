@@ -124,13 +124,14 @@ const rollVariants: Variant[] = [6, 4, 2, 1].map((heightIn) => ({
 export const PRODUCTS: readonly Product[] = [
   {
     slug: "hojas-laser",
-    name: "Hojas de etiquetas láser",
+    name: "Hojas de etiquetas para tu impresora",
     tagline:
-      "Hojas carta en blanco para imprimir tus etiquetas en cualquier impresora láser.",
+      "Hojas carta en blanco, ya precortadas, para imprimir tus etiquetas en tu impresora láser o de tinta.",
     description:
       "Elige cuántas etiquetas quieres por hoja. Imprime desde Word, Canva o DinLabel en tu propia impresora.",
     highlights: [
       "Papel blanco autoadherible",
+      "Para impresoras láser y de tinta",
       laserFormatsHighlight(),
       "Mismo precio por hoja en todos los formatos",
       ...averyHighlight(),
@@ -142,9 +143,9 @@ export const PRODUCTS: readonly Product[] = [
   },
   {
     slug: "rollos-termicos",
-    name: "Rollos de etiquetas térmicas",
+    name: "Rollos para impresora de etiquetas",
     tagline:
-      "Rollos en blanco para impresoras térmicas de transferencia de hasta 4 in.",
+      "Rollos en blanco para impresoras de etiquetas (térmicas de transferencia) de hasta 4 in.",
     description:
       "Etiquetas para envíos, inventario y códigos de barras. 500 etiquetas por rollo.",
     highlights: [
@@ -159,9 +160,9 @@ export const PRODUCTS: readonly Product[] = [
   },
   {
     slug: "ribbons",
-    name: "Ribbons para impresoras térmicas",
+    name: "Ribbons para impresora de etiquetas",
     tagline:
-      "Cinta de transferencia térmica para imprimir en rollos de etiquetas.",
+      "La cinta que usa la impresora de etiquetas (térmica) para imprimir en los rollos.",
     description:
       "El ribbon transfiere la tinta a la etiqueta en impresoras térmicas de transferencia. Pronto tendremos las medidas y tipos disponibles.",
     highlights: [
@@ -187,8 +188,9 @@ export const PRODUCTS: readonly Product[] = [
   },
   {
     slug: "impresoras",
-    name: "Impresoras térmicas",
-    tagline: "Impresoras compactas para etiquetas de hasta 4 in de ancho.",
+    name: "Impresoras de etiquetas",
+    tagline:
+      "Impresoras pequeñas (térmicas) que imprimen rollos de etiquetas de hasta 4 in de ancho.",
     description:
       "Imprime etiquetas de envío, inventario y códigos de barras en tu negocio, al momento.",
     highlights: [
