@@ -81,6 +81,32 @@ describe("buildOrderLines", () => {
     expect(line.unitCentavos).toBeGreaterThan(0);
   });
 
+  it("freezes the sheet layout a laser line was priced with", () => {
+    const laser: CartItem = {
+      id: "z1",
+      kind: "laser-label",
+      config: {
+        formatId: "80",
+        print: "bw",
+        fit: "contain",
+        labels: 800,
+        design: fileRef,
+      },
+      quantity: 1,
+      addedAt: "2026-12-01T00:00:00.000Z",
+    };
+    const { lines, problems } = buildOrderLines(
+      [laser, catalog("c1")],
+      ctx,
+      new Set([designId]),
+    );
+    expect(problems).toEqual([]);
+    expect(lines[0].printSpec).toEqual({
+      layout: ctx.settings.laser.formats["80"],
+      minSheets: ctx.settings.laser.minSheets,
+    });
+  });
+
   it("freezes the planilla a digital line was priced with", () => {
     const { lines } = buildOrderLines(
       [label("l1", fileRef, 1)],

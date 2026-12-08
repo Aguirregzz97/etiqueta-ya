@@ -296,6 +296,57 @@ test.describe("with the staging database", () => {
     await customer.close();
   });
 
+  test("staff download the sheet of a laser label line", async ({
+    browser,
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder({
+      line: {
+        kind: "laser-label",
+        title: "Etiquetas láser personalizadas",
+        config: {
+          formatId: "30",
+          print: "bw",
+          fit: "contain",
+          labels: 300,
+          // No design_file row: the sheet gets placeholders.
+          design: {
+            designFileId: crypto.randomUUID(),
+            fileName: "logo.png",
+            format: "png",
+          },
+        },
+      },
+      // Saved before the one-per-line cap: paid twice over.
+      quantity: 2,
+    });
+    created.orderIds.push(seeded.orderId);
+
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    const box = page.getByTestId("print-files-0");
+    await expect(box).toContainText("Hoja (PDF)");
+    await expect(box).toContainText(
+      /Imprime \d+ hojas \(2 × \d+\) de 30 por hoja/,
+    );
+    await expect(box).toContainText("Blanco y negro");
+    await expect(box).toContainText("Imprime al 100 %");
+
+    const url = `/api/admin/pedidos/${seeded.orderId}/lineas/0/hoja.pdf`;
+    const pdf = await page.request.get(url);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    expect(pdf.headers()["content-disposition"]).toContain("BN.pdf");
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
+    const customer = await browser.newContext();
+    const res = await customer.request.get(`http://localhost:3000${url}`);
+    expect(res.status()).toBe(404);
+    await customer.close();
+  });
+
   test("staff see the picture of a Tienda product in an order", async ({
     context,
     page,

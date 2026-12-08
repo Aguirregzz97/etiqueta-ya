@@ -285,6 +285,18 @@ queue.
   turn, as the preview shows them; a design that can't be read answers 503
   instead of a placeholder sheet. Test-domain addresses (`recipients.ts`)
   skip Resend outside production.
+  Laser-label lines get one file, "Hoja (PDF)"
+  (`/api/admin/pedidos/[id]/lineas/[posicion]/hoja.pdf`, `laser-sheet-pdf.ts`):
+  a letter page with the design in every label of the format, fitted like
+  the preview ("contain"/"cover"), clipped to the label's corners, no marks
+  or cut file (the sheets are die-cut). It asks viewers to print at 100 %
+  (`/PrintScaling /None`); the box says "Imprime N hojas de M por hoja ·
+  Blanco y negro / A color" (`LASER_PRINT_TEXT`; B/N isn't converted, the
+  file name says "BN") and "Imprime al 100 %". Both boxes multiply the
+  sheets by the line's quantity, for lines saved before the one-per-line
+  cap ("20 hojas (2 × 10)"). Checkout freezes the laser line's format layout and minimum sheets in
+  the same `print_spec` (`laserPrintSpecOf`). Both builders share
+  `design-art.ts` (embedding, clip, fit, placeholder).
 - **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the per-job charges and minimum sheets (digital, laser), the laser sheet costs (bw, color), the blank laser sheet cost and pack size (Tienda), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
 - **Blank laser sheets** (`/hojas-laser`) are sold in packs ("Paquete de 100
   hojas", `sellingUnitOf`) at the same price per sheet in every format: Tienda

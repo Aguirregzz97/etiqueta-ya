@@ -4,7 +4,8 @@ import type Stripe from "stripe";
 import { describeItem, priceItem } from "@/lib/cart/kinds";
 import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
 import type { CartItem, PriceContext } from "@/lib/cart/types";
-import { printSpecOf } from "@/lib/print/print-spec";
+import type { LaserFormatId } from "@/lib/laser/formats";
+import { laserPrintSpecOf, printSpecOf } from "@/lib/print/print-spec";
 import type { OrderLineDraft } from "./types";
 
 export type LineProblemReason =
@@ -63,7 +64,12 @@ export function buildOrderLines(
       printSpec:
         item.kind === "digital-label"
           ? printSpecOf(ctx.settings.digital)
-          : null,
+          : item.kind === "laser-label"
+            ? laserPrintSpecOf(
+                (item.config as { formatId: LaserFormatId }).formatId,
+                ctx.settings.laser,
+              )
+            : null,
     });
   }
   return { lines, problems };

@@ -24,9 +24,11 @@ export async function GET(
     const { digital } = digitalForLine(settings.digital, source.printSpec);
     const layout = printLayout(source.config, digital);
     if (layout.perSheet === 0) return notFound();
-    const bytes = source.design
-      ? await readDesignBytes(source.design.pathname)
-      : null;
+    // Only designs the file can place are worth downloading.
+    const bytes =
+      source.design && placeable(source.design.format)
+        ? await readDesignBytes(source.design.pathname)
+        : null;
     // A design we could place but couldn't read: say so instead of a sheet
     // of placeholders that might get printed.
     if (source.design && !bytes && placeable(source.design.format)) {

@@ -2,7 +2,8 @@
 // line at checkout, so its print files (layout, sheet count) match what the
 // customer paid even after the owner edits /admin/ajustes. Pure.
 import { z } from "zod";
-import type { DigitalSettings } from "@/lib/settings/schema";
+import type { LaserFormatId } from "@/lib/laser/formats";
+import type { DigitalSettings, LaserSettings } from "@/lib/settings/schema";
 
 export type PrintSpec = Pick<
   DigitalSettings,
@@ -37,4 +38,48 @@ export function digitalForLine(
   return spec.success
     ? { digital: { ...current, ...spec.data }, frozen: true }
     : { digital: current, frozen: false };
+}
+
+/** A laser line's frozen sheet: its format's layout and the minimum sheets. */
+export interface LaserPrintSpec {
+  layout: LaserSettings["formats"][LaserFormatId];
+  minSheets: number;
+}
+
+const laserPrintSpecSchema = z.object({
+  layout: z.object({
+    marginTopIn: z.number().min(0),
+    marginLeftIn: z.number().min(0),
+    gapXIn: z.number().min(0),
+    gapYIn: z.number().min(0),
+  }),
+  minSheets: z.number().int().min(1),
+});
+
+export function laserPrintSpecOf(
+  formatId: LaserFormatId,
+  laser: LaserSettings,
+): LaserPrintSpec {
+  return { layout: laser.formats[formatId], minSheets: laser.minSheets };
+}
+
+/**
+ * Today's laser settings with the line's frozen layout and minimum on top;
+ * `frozen` is false for lines ordered before it was saved.
+ */
+export function laserForLine(
+  current: LaserSettings,
+  formatId: LaserFormatId,
+  stored: unknown,
+): { laser: LaserSettings; frozen: boolean } {
+  const spec = laserPrintSpecSchema.safeParse(stored);
+  if (!spec.success) return { laser: current, frozen: false };
+  return {
+    laser: {
+      ...current,
+      minSheets: spec.data.minSheets,
+      formats: { ...current.formats, [formatId]: spec.data.layout },
+    },
+    frozen: true,
+  };
 }

@@ -55,6 +55,8 @@ export async function seedPaidOrder(
     paidAt?: Date;
     /** A shipping order ($150 shipping) to this CP, with Stripe's address. */
     shipping?: { postalCode: string };
+    /** The line's quantity (default 1). */
+    quantity?: number;
   } = {},
 ): Promise<{
   orderId: string;
@@ -91,7 +93,7 @@ export async function seedPaidOrder(
     returning number`;
   await db`
     insert into order_line (id, order_id, position, cart_line_id, kind, config, title, details, quantity, unit_centavos)
-    values (${randomUUID()}, ${orderId}, 0, ${randomUUID()}, ${line.kind}, ${JSON.stringify(line.config)}::jsonb, ${line.title}, '["Satín brillante"]'::jsonb, 1, 61700)`;
+    values (${randomUUID()}, ${orderId}, 0, ${randomUUID()}, ${line.kind}, ${JSON.stringify(line.config)}::jsonb, ${line.title}, '["Satín brillante"]'::jsonb, ${opts.quantity ?? 1}, 61700)`;
   return { orderId, number: row.number as number, guestId };
 }
 

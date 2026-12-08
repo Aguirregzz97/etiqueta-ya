@@ -252,6 +252,8 @@ export default async function AdminOrderPage({
                           )?.printSpec
                         }
                         digital={settings.digital}
+                        laser={settings.laser}
+                        quantity={line.quantity}
                       />
                     </div>
                   </li>

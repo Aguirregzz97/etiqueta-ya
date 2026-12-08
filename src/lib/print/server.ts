@@ -3,6 +3,10 @@ import { get } from "@vercel/blob";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { digitalLabelKind } from "@/lib/cart/kinds/digital-label";
+import {
+  laserLabelKind,
+  type LaserLabelConfig,
+} from "@/lib/cart/kinds/laser-label";
 import { getDb } from "@/lib/db";
 import { designFile, order, orderLine } from "@/lib/db/schema";
 import type { DesignFormat } from "@/lib/design-file/types";
@@ -20,14 +24,8 @@ export interface PrintSource {
   design: { pathname: string; format: DesignFormat } | null;
 }
 
-/**
- * A paid order's digital-label line, by position, with its design file;
- * null for anything else (other kinds, unpaid orders, bad ids).
- */
-export async function getPrintSource(
-  orderId: string,
-  position: string,
-): Promise<PrintSource | null> {
+/** A paid order's line by position, with its design file; null otherwise. */
+async function paidLine(orderId: string, position: string) {
   if (!z.uuid().safeParse(orderId).success) return null;
   const pos = Number(position);
   if (!Number.isInteger(pos) || pos < 0) return null;
@@ -46,26 +44,63 @@ export async function getPrintSource(
     .innerJoin(order, eq(order.id, orderLine.orderId))
     .where(and(eq(orderLine.orderId, orderId), eq(orderLine.position, pos)))
     .limit(1);
-  if (!row || row.status !== "paid" || row.kind !== "digital-label") {
-    return null;
-  }
-  const parsed = digitalLabelKind.schema.safeParse(row.config);
-  if (!parsed.success) return null;
-  let design: PrintSource["design"] = null;
+  if (!row || row.status !== "paid") return null;
+  let design: { pathname: string; format: DesignFormat } | null = null;
   if (row.designFileId) {
     const [file] = await db
       .select({ pathname: designFile.pathname, format: designFile.format })
       .from(designFile)
       .where(eq(designFile.id, row.designFileId))
       .limit(1);
-    if (file)
+    if (file) {
       design = { pathname: file.pathname, format: file.format as DesignFormat };
+    }
   }
   return {
+    ...row,
     name: `${orderLabel(row.number)}-${pos + 1} ${row.title}`,
-    config: parsed.data,
-    printSpec: row.printSpec,
     design,
+  };
+}
+
+/** A paid order's digital-label line, by position; null for anything else. */
+export async function getPrintSource(
+  orderId: string,
+  position: string,
+): Promise<PrintSource | null> {
+  const line = await paidLine(orderId, position);
+  if (!line || line.kind !== "digital-label") return null;
+  const parsed = digitalLabelKind.schema.safeParse(line.config);
+  if (!parsed.success) return null;
+  return {
+    name: line.name,
+    config: parsed.data,
+    printSpec: line.printSpec,
+    design: line.design,
+  };
+}
+
+export interface LaserPrintSource {
+  name: string;
+  config: LaserLabelConfig;
+  printSpec: unknown;
+  design: { pathname: string; format: DesignFormat } | null;
+}
+
+/** A paid order's laser-label line, by position; null for anything else. */
+export async function getLaserPrintSource(
+  orderId: string,
+  position: string,
+): Promise<LaserPrintSource | null> {
+  const line = await paidLine(orderId, position);
+  if (!line || line.kind !== "laser-label") return null;
+  const parsed = laserLabelKind.schema.safeParse(line.config);
+  if (!parsed.success) return null;
+  return {
+    name: line.name,
+    config: parsed.data,
+    printSpec: line.printSpec,
+    design: line.design,
   };
 }
 
