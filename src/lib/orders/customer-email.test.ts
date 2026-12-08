@@ -36,7 +36,8 @@ const order: OrderRecord = {
     },
   ],
 };
-const opts = { origin: "https://etiquetaya.example" };
+const contact = { email: "hola@etiquetaya.mx", whatsapp: "+52 81 1022 3215" };
+const opts = { origin: "https://etiquetaya.example", contact };
 
 describe("renderCustomerEmail", () => {
   it("has the exact subject for every stage", () => {
@@ -62,10 +63,10 @@ describe("renderCustomerEmail", () => {
     expect(text).toContain(url);
   });
 
-  it("shows the order's progress like the admin status card", () => {
+  it("shows a horizontal progress bar and its text twin", () => {
     const { html, text } = renderCustomerEmail(order, "ready", opts);
     for (const label of [
-      "Nuevo",
+      "Recibido",
       "En producción",
       "Listo para recoger",
       "Entregado",
@@ -73,8 +74,82 @@ describe("renderCustomerEmail", () => {
       expect(html).toContain(label);
     }
     expect(text).toContain(
-      "✓ Nuevo  →  ✓ En producción  →  ● Listo para recoger  →  ○ Entregado",
+      "✓ Recibido  →  ✓ En producción  →  ● Listo para recoger  →  ○ Entregado",
     );
+  });
+
+  it("greets by first name and says what's next", () => {
+    const { html, text } = renderCustomerEmail(
+      { ...order, name: "Andrea López" },
+      "new",
+      opts,
+    );
+    expect(html).toContain("¡Gracias, Andrea!");
+    expect(html).toContain("¿Qué sigue?");
+    expect(text).toContain("3 días hábiles");
+    const shipped = renderCustomerEmail(
+      { ...order, fulfillment: "shipping" },
+      "new",
+      opts,
+    );
+    expect(shipped.text).toContain("unos 2 días más");
+  });
+
+  it("falls back when there's no name", () => {
+    expect(
+      renderCustomerEmail({ ...order, name: null }, "new", opts).html,
+    ).toContain("¡Gracias por tu pedido!");
+  });
+
+  it("shows design thumbnails on label lines only, with the order token", () => {
+    const withCatalog = {
+      ...order,
+      lines: [
+        ...order.lines,
+        {
+          ...order.lines[0],
+          position: 1,
+          kind: "catalog",
+          designFileId: null,
+          title: "Rollos",
+        },
+      ],
+    };
+    const { html } = renderCustomerEmail(withCatalog, "new", {
+      ...opts,
+      token: "tok",
+      thumbs: { 0: { widthPx: 1600, heightPx: 400 } },
+    });
+    expect(html).toContain(`/api/pedidos/${order.id}/lineas/0/miniatura?t=tok`);
+    expect(html).not.toContain("/lineas/1/miniatura");
+    // Fitted inside 64 × 64 at the design's own proportion (4:1).
+    expect(html).toContain('width="64" height="16"');
+  });
+
+  it("shows no image for a label line without a stored thumbnail", () => {
+    const { html } = renderCustomerEmail(order, "new", {
+      ...opts,
+      token: "tok",
+      thumbs: {},
+    });
+    expect(html).not.toContain("/miniatura");
+  });
+
+  it("doesn't promise labels to an order without them", () => {
+    const catalogOnly = {
+      ...order,
+      lines: [{ ...order.lines[0], kind: "catalog", designFileId: null }],
+    };
+    const { text } = renderCustomerEmail(catalogOnly, "new", opts);
+    expect(text).not.toContain("Tus etiquetas");
+    expect(text).toContain("Preparamos tu pedido");
+  });
+
+  it("ends with how to reach the shop", () => {
+    const { html, text } = renderCustomerEmail(order, "in_production", opts);
+    expect(html).toContain("mailto:hola@etiquetaya.mx");
+    expect(html).toContain("https://wa.me/528110223215");
+    expect(text).toContain("hola@etiquetaya.mx");
   });
 
   it("signs the order link when given a token", () => {
@@ -134,7 +209,7 @@ describe("shipping orders", () => {
     carrier: "Estafeta",
     trackingNumber: "ABC123",
   };
-  const opts = { origin: "https://x.test" };
+  const opts = { origin: "https://x.test", contact };
 
   it("says it is on its way, with carrier and tracking", () => {
     const mail = renderCustomerEmail(shipped, "ready", opts);

@@ -270,6 +270,21 @@ queue.
   sheet's and one label's dimensions on the preview. The cart kind is `laser-label`
   (`src/lib/cart/kinds/laser-label.ts`); retired format ids show "Este
   formato ya no está disponible".
+- **Emails** (`src/lib/orders/email.ts` shop, `customer-email.ts` customer,
+  shared frame and pieces in `email-parts.ts`; pure renderers, `notify.ts`
+  gathers the data). The shop's "Nuevo pedido" is a work order: "Abrir en el
+  panel", then per custom label line a card with the design thumbnail, the
+  print facts and the file links from `printFacts` (`src/lib/print/facts.ts`,
+  the same data the admin print block renders), then customer, delivery and
+  total; `shopEmailExtras` never blocks the email (no facts: plain lines).
+  Customer emails greet by first name, show a horizontal progress bar
+  (Recibido → … → Entregado), "¿Qué sigue?" after payment (3 días hábiles,
+  ~2 más con envío), design thumbnails on label lines, a contact footer from
+  `CONTACT` and `replyTo` = `CONTACT.email`. Thumbnails load from
+  `/api/pedidos/[id]/lineas/[posicion]/miniatura?t=<order token>` (the "Ver
+  mi pedido" token; paid orders only, 404 otherwise). Staff can see every
+  email of an order, rendered and unsent, at `/admin/pedidos/[id]/correos`
+  ("Vista previa de correos").
 - **Print files** (`src/lib/print/`). Each digital-label line of a paid order
   shows "Archivos de impresión" on `/admin/pedidos/[id]`: a planilla PDF and a
   cut file for the shop's Shark SD contour cutter, from staff-only routes
@@ -535,10 +550,11 @@ src/components/cart/  # header cart button, CartProvider, cart view
 src/app/carrito/    # cart page
 src/lib/orders/     # checkout (startCheckout), order access rules, paid/canceled transitions
 src/lib/stripe/     # Stripe client and hosted Checkout helpers (server-only)
-src/lib/print/      # print/cut files for digital labels: cutter frame + marks, outlines, PLT writer, planilla PDF (pdf-lib)
+src/lib/print/      # print/cut files for digital labels: cutter frame + marks, outlines, PLT writer, planilla PDF (pdf-lib); facts.ts (what to print per line, for the admin block and the shop email)
 src/lib/shipping/   # delivery types, postal codes, shipping price (shippingQuote), the cart's delivery choice
 src/app/pedido/     # order status page (/pedido/[id])
 src/lib/orders/{stages,events,admin,admin-actions,customer-email,mail,on-paid}.ts  # order stages, events, admin queries/actions, customer emails
+src/lib/orders/{email,email-parts,email-preview,notify}.ts  # shop email, shared email frame, staff preview, sending
 src/lib/admin/staff.ts  # staff guard for admin pages and actions
 src/app/admin/      # admin panel (/admin/pedidos board + lists, /admin/ajustes)
 src/app/api/stripe/webhook/  # Stripe webhook; marks orders paid (so does /pedido/[id] via confirmWithStripe)

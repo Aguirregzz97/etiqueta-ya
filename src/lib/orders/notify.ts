@@ -1,7 +1,9 @@
 import "server-only";
+import { printFacts, type PrintFacts } from "@/lib/print/facts";
 import { getSettingsStrict } from "@/lib/settings/server";
 import { stripeTestMode } from "@/lib/stripe/server";
 import { parseEmailList } from "./email-list";
+import { CONTACT } from "@/lib/site";
 import { renderShopEmail } from "./email";
 import { renderCustomerEmail } from "./customer-email";
 import { signOrderToken } from "./order-token";
@@ -12,8 +14,14 @@ import {
   recordEventEmailError,
 } from "./events";
 import { sendEmail } from "./mail";
-import { getOrder, markNotified } from "./server";
+import {
+  getLineThumbSizes,
+  getOrder,
+  getPaidLines,
+  markNotified,
+} from "./server";
 import { sendsEmail } from "./stages";
+import type { Thumbs } from "./email-parts";
 import type { OrderRecord } from "./types";
 
 /**
@@ -25,6 +33,61 @@ export async function shopRecipients(): Promise<string[]> {
   const { avisos } = (await getSettingsStrict()).settings;
   if (avisos.notifyEmails.length > 0) return avisos.notifyEmails;
   return parseEmailList(process.env.ORDER_NOTIFY_EMAIL);
+}
+
+/**
+ * What the shop email needs beyond the order: the link token (for the
+ * design thumbnails) and each custom line's print facts, from the line's
+ * frozen config and print spec. Never throws: without facts the email still
+ * lists every line and staff use the panel.
+ */
+export async function shopEmailExtras(order: OrderRecord): Promise<{
+  token: string | null;
+  facts: Record<number, PrintFacts | null>;
+  thumbs: Thumbs;
+}> {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  const token = secret ? signOrderToken(order.id, secret) : null;
+  const thumbs = await lineThumbs(order.id);
+  try {
+    // Strict: facts from default settings could show the wrong sheets.
+    const [{ settings }, lines] = await Promise.all([
+      getSettingsStrict(),
+      getPaidLines(order.id),
+    ]);
+    const byCartLine = new Map(lines.map((l) => [l.cartLineId, l]));
+    const facts: Record<number, PrintFacts | null> = {};
+    for (const line of order.lines) {
+      const stored = byCartLine.get(line.cartLineId);
+      facts[line.position] = stored
+        ? printFacts(
+            {
+              orderId: order.id,
+              position: line.position,
+              kind: line.kind,
+              config: stored.config,
+              printSpec: stored.printSpec,
+              quantity: line.quantity,
+            },
+            settings,
+          )
+        : null;
+    }
+    return { token, facts, thumbs };
+  } catch (error) {
+    console.error("orders: print facts for the shop email failed:", error);
+    return { token, facts: {}, thumbs };
+  }
+}
+
+/** Lines with a design thumbnail; none (no images) if it can't be read. */
+export async function lineThumbs(orderId: string): Promise<Thumbs> {
+  try {
+    return await getLineThumbSizes(orderId);
+  } catch (error) {
+    console.error("orders: thumbnails for the email failed:", error);
+    return {};
+  }
 }
 
 /** Sends the new-order email to the shop; false (and logged) on any failure. */
@@ -49,6 +112,8 @@ export async function sendShopEmail(
   const { subject, html, text } = renderShopEmail(paid, {
     origin,
     stripeTestMode: stripeTestMode(),
+    contact: CONTACT,
+    ...(await shopEmailExtras(paid)),
   });
   const sent = await sendEmail({ to, subject, html, text });
   if (!sent.ok) {
@@ -88,8 +153,16 @@ export async function sendStageEmail(
   const { subject, html, text } = renderCustomerEmail(order, event.stage, {
     origin,
     token: secret ? signOrderToken(order.id, secret) : null,
+    contact: CONTACT,
+    thumbs: await lineThumbs(order.id),
   });
-  const sent = await sendEmail({ to: order.email, subject, html, text });
+  const sent = await sendEmail({
+    to: order.email,
+    subject,
+    html,
+    text,
+    replyTo: CONTACT.email ?? undefined,
+  });
   if (!sent.ok) {
     console.error(`orders: customer email failed for ${order.id}:`, sent.error);
     await recordEventEmailError(event.id, sent.error);

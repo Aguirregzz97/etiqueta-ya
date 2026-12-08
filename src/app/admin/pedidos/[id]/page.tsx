@@ -95,17 +95,26 @@ export default async function AdminOrderPage({
   return (
     <>
       <div className="space-y-3">
-        <Link
-          href={
-            isBoardStage(order.stage)
-              ? "/admin/pedidos"
-              : `/admin/pedidos?etapa=${order.stage}`
-          }
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden />
-          Pedidos
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href={
+              isBoardStage(order.stage)
+                ? "/admin/pedidos"
+                : `/admin/pedidos?etapa=${order.stage}`
+            }
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden />
+            Pedidos
+          </Link>
+          <Link
+            href={`/admin/pedidos/${order.id}/correos`}
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+          >
+            <MailIcon className="size-4" aria-hidden />
+            Vista previa de correos
+          </Link>
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
             <h1 className="text-3xl font-semibold tracking-tight">

@@ -1,4 +1,3 @@
-import { staffLabel } from "@/lib/label-kinds";
 import {
   DownloadIcon,
   FileImageIcon,
@@ -9,12 +8,8 @@ import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { digitalLabelKind } from "@/lib/cart/kinds/digital-label";
 import { LASER_PRINT_TEXT, laserLabelKind } from "@/lib/cart/kinds/laser-label";
-import { LAMINATES, MATERIALS } from "@/lib/configurator/options";
 import type { LaserPrint } from "@/lib/laser/pricing";
-import { findLaserFormat, type LaserFormatId } from "@/lib/laser/formats";
-import { marksClear, printLayout } from "@/lib/print/line-layout";
-import { placeable } from "@/lib/print/placeable";
-import { digitalForLine, laserForLine } from "@/lib/print/print-spec";
+import { printFacts, sheetsText } from "@/lib/print/facts";
 import type { DigitalSettings, LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +31,7 @@ export function PrintFiles({
   printSpec,
   quantity,
   designFileId,
-  digital: current,
+  digital,
   laser,
 }: {
   orderId: string;
@@ -58,151 +53,100 @@ export function PrintFiles({
 }) {
   if (!hasPrintWork(kind)) return null;
   const testId = `print-files-${position}`;
-  const base = `/api/admin/pedidos/${orderId}/lineas/${position}`;
-
-  if (kind === "laser-label") {
-    const parsed = laserLabelKind.schema.safeParse(config);
-    if (!parsed.success) {
-      return <Work testId={testId} design={designOf(designFileId)} />;
-    }
-    const { formatId, print, labels, design } = parsed.data;
-    const format = findLaserFormat(formatId);
-    const designBox = designOf(designFileId, {
-      id: design.designFileId,
-      fileName: design.fileName,
-      format: design.format,
-    });
-    if (!format) {
-      return (
-        <Work testId={testId} design={designBox}>
-          <Notice tone="error">
-            Este formato ya no existe; prepara la hoja a mano.
-          </Notice>
-        </Work>
-      );
-    }
-    const { laser: settings, frozen } = laserForLine(
-      laser,
-      formatId as LaserFormatId,
-      printSpec,
-    );
-    const sheets = Math.max(
-      settings.minSheets,
-      Math.ceil(labels / format.perSheet),
-    );
+  const facts = printFacts(
+    { orderId, position, kind, config, printSpec, quantity },
+    { digital, laser },
+  );
+  const design = designOf(designFileId, designRefOf(kind, config));
+  if (!facts) return <Work testId={testId} design={design} />;
+  const notices = facts.notices.map((n) => (
+    <Notice key={n.text} tone={n.tone === "info" ? undefined : n.tone}>
+      {n.text}
+    </Notice>
+  ));
+  if (!facts.ok) {
     return (
-      <Work
-        testId={testId}
-        facts={
-          <>
-            <SheetsFact sheets={sheets} quantity={quantity} word="hoja" />
-            <ColorFact print={print} />
-            <Fact label="Formato" value={`${format.perSheet} por hoja`} />
-          </>
-        }
-        design={designBox}
-        files={
-          <>
-            <FileButton href={`${base}/hoja.pdf`} primary>
-              <DownloadIcon aria-hidden />
-              Hoja (PDF)
-            </FileButton>
-            <p className="text-muted-foreground text-xs">
-              Imprime al 100 % (tamaño real), sin ajustar a la página.
-            </p>
-          </>
-        }
-      >
-        {!placeable(design.format) ? (
-          <Notice tone="warn">
-            Este diseño ({design.format.toUpperCase()}) no se coloca solo: la
-            hoja trae el lugar de cada etiqueta para colocarlo a mano.
-          </Notice>
-        ) : null}
-        {!frozen ? (
-          <Notice>
-            Pedido anterior a guardar la hoja: usa los ajustes actuales.
-          </Notice>
-        ) : null}
+      <Work testId={testId} design={design}>
+        {notices}
       </Work>
     );
   }
-
-  const parsed = digitalLabelKind.schema.safeParse(config);
-  if (!parsed.success) {
-    return <Work testId={testId} design={designOf(designFileId)} />;
-  }
-  const line = parsed.data;
-  const { digital, frozen } = digitalForLine(current, printSpec);
-  const layout = printLayout(line, digital);
-  const bleedIn = digital.bleedMm / 25.4;
-  const format = line.design.format;
-  const designBox = designOf(designFileId, {
-    id: "designFileId" in line.design ? line.design.designFileId : null,
-    fileName: "fileName" in line.design ? line.design.fileName : undefined,
-    format,
-  });
-  if (layout.perSheet === 0) {
-    return (
-      <Work testId={testId} design={designBox}>
-        <Notice tone="error">
-          Esta medida ya no cabe en la planilla con los ajustes actuales.
-        </Notice>
-      </Work>
-    );
-  }
-  const material = MATERIALS.find((m) => m.id === line.material)?.label;
-  const laminate = LAMINATES.find((l) => l.id === line.laminate)?.label;
+  const files = facts.files.map((f) => (
+    <FileButton key={f.path} href={f.path} primary={f.primary}>
+      {f.label === "Corte (PLT)" ? (
+        <ScissorsIcon aria-hidden />
+      ) : (
+        <DownloadIcon aria-hidden />
+      )}
+      {f.label}
+    </FileButton>
+  ));
   return (
     <Work
       testId={testId}
       facts={
+        facts.kind === "digital" ? (
+          <>
+            <SheetsFact
+              facts={facts}
+              word="planilla"
+              detail={`${facts.perSheet} por planilla`}
+            />
+            <ColorFact print="color" />
+            <Fact
+              label="Material"
+              value={facts.material}
+              detail={facts.laminate}
+            />
+          </>
+        ) : (
+          <>
+            <SheetsFact facts={facts} word="hoja" />
+            <ColorFact print={facts.print} />
+            <Fact label="Formato" value={`${facts.perSheet} por hoja`} />
+          </>
+        )
+      }
+      design={design}
+      files={
         <>
-          <SheetsFact
-            sheets={layout.sheets}
-            quantity={quantity}
-            word="planilla"
-            detail={`${layout.perSheet} por planilla`}
-          />
-          <ColorFact print="color" />
-          {material ? (
-            <Fact label="Material" value={material} detail={laminate} />
+          <div className="flex flex-wrap gap-2">{files}</div>
+          {facts.kind === "laser" ? (
+            <p className="text-muted-foreground text-xs">
+              Imprime al 100 % (tamaño real), sin ajustar a la página.
+            </p>
           ) : null}
         </>
       }
-      design={designBox}
-      files={
-        <div className="flex flex-wrap gap-2">
-          <FileButton href={`${base}/planilla.pdf`} primary>
-            <DownloadIcon aria-hidden />
-            Planilla (PDF)
-          </FileButton>
-          <FileButton href={`${base}/corte.plt`}>
-            <ScissorsIcon aria-hidden />
-            Corte (PLT)
-          </FileButton>
-        </div>
-      }
     >
-      {!placeable(format) ? (
-        <Notice tone="warn">
-          Este diseño ({format.toUpperCase()}) no se coloca solo: la planilla
-          trae las marcas y el lugar de cada etiqueta para colocarlo a mano.
-        </Notice>
-      ) : null}
-      {!frozen ? (
-        <Notice>
-          Pedido anterior a guardar la planilla: usa los ajustes actuales.
-        </Notice>
-      ) : null}
-      {!marksClear(layout, bleedIn) ? (
-        <Notice tone="error">
-          Los márgenes de la planilla tocan las marcas de registro: revisa
-          Ajustes → {staffLabel("digital")}.
-        </Notice>
-      ) : null}
+      {notices.length ? notices : null}
     </Work>
   );
+}
+
+/** The design's id, name and type as the line's config stores them. */
+function designRefOf(
+  kind: string,
+  config: unknown,
+): { id: string | null; fileName?: string; format?: string } | undefined {
+  if (kind === "laser-label") {
+    const parsed = laserLabelKind.schema.safeParse(config);
+    if (!parsed.success) return undefined;
+    const { design } = parsed.data;
+    return {
+      id: design.designFileId,
+      fileName: design.fileName,
+      format: design.format,
+    };
+  }
+  const parsed = digitalLabelKind.schema.safeParse(config);
+  if (!parsed.success) return undefined;
+  const { design } = parsed.data;
+  return {
+    id: "designFileId" in design ? design.designFileId : null,
+    fileName: "fileName" in design ? design.fileName : undefined,
+    format: design.format,
+  };
 }
 
 /** The block: facts on top, design | print files, then notices. */
@@ -300,25 +244,22 @@ function Fact({
   );
 }
 
-/** "20 hojas", with "2 × 10" when the line was paid more than once. */
+/** "20 hojas", with "(2 × 10)" when the line was paid more than once. */
 function SheetsFact({
-  sheets,
-  quantity,
+  facts,
   word,
   detail,
 }: {
-  sheets: number;
-  quantity: number;
+  facts: { sheets: number; quantity: number };
   word: string;
   detail?: string;
 }) {
-  const total = sheets * quantity;
-  const extra = quantity > 1 ? `${quantity} × ${sheets}` : null;
+  const [value, extra] = sheetsText(facts, word, `${word}s`).split(" (");
   return (
     <Fact
       label="Imprime"
-      value={`${total} ${total === 1 ? word : `${word}s`}`}
-      detail={[extra && `(${extra})`, detail].filter(Boolean).join(" · ")}
+      value={value}
+      detail={[extra && `(${extra}`, detail].filter(Boolean).join(" · ")}
     />
   );
 }

@@ -12,6 +12,8 @@ export async function sendEmail(msg: {
   subject: string;
   html: string;
   text: string;
+  /** Where replies go (the sending address can't receive them). */
+  replyTo?: string;
 }): Promise<SendResult> {
   // Outside production, test addresses (e2e orders use @example.com) never
   // reach Resend: the send counts as done, so flows behave the same without

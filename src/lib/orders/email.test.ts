@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatCentavos, renderShopEmail } from "./email";
+import type { PrintFacts } from "@/lib/print/facts";
 import type { OrderRecord } from "./types";
 
 const order: OrderRecord = {
@@ -37,6 +38,38 @@ const order: OrderRecord = {
   ],
 };
 
+const digitalFacts: PrintFacts = {
+  kind: "digital",
+  ok: true,
+  sheets: 24,
+  perSheet: 21,
+  quantity: 2,
+  material: "BOPP blanco",
+  laminate: "Laminado mate",
+  files: [
+    {
+      label: "Planilla (PDF)",
+      path: "/api/admin/pedidos/o1/lineas/0/planilla.pdf",
+      primary: true,
+    },
+    {
+      label: "Corte (PLT)",
+      path: "/api/admin/pedidos/o1/lineas/0/corte.plt",
+      primary: false,
+    },
+  ],
+  notices: [
+    { tone: "warn", text: "Este diseño (CDR) no se coloca solo: a mano." },
+  ],
+};
+const contact = { email: "hola@etiquetaya.mx", whatsapp: null };
+const extras = {
+  token: "tok",
+  facts: { 0: digitalFacts },
+  thumbs: { 0: { widthPx: 300, heightPx: 600 } },
+  contact,
+};
+
 describe("formatCentavos", () => {
   it("formats MXN", () => {
     expect(formatCentavos(123400)).toBe("$1,234.00");
@@ -47,6 +80,7 @@ describe("renderShopEmail", () => {
   const { subject, html } = renderShopEmail(order, {
     origin: "https://etiquetaya.com",
     stripeTestMode: true,
+    ...extras,
   });
 
   it("names the order and total in the subject", () => {
@@ -71,7 +105,11 @@ describe("renderShopEmail", () => {
 });
 
 describe("renderShopEmail (layout)", () => {
-  const opts = { origin: "https://etiquetaya.com", stripeTestMode: true };
+  const opts = {
+    origin: "https://etiquetaya.com",
+    stripeTestMode: true,
+    ...extras,
+  };
   const full = renderShopEmail(order, opts);
 
   it("uses the brand color inline and no oklch", () => {
@@ -112,9 +150,9 @@ describe("renderShopEmail (layout)", () => {
   it("omits the design note when no line has a design", () => {
     const r = renderShopEmail(
       { ...order, lines: [{ ...order.lines[0], designFileId: null }] },
-      opts,
+      { ...opts, facts: {} },
     );
-    expect(r.html).not.toContain("Descargar diseño");
+    expect(r.html).not.toContain("Diseño original");
     expect(r.html).not.toContain("personal de la tienda");
     expect(full.html).toContain("personal de la tienda");
   });
@@ -137,10 +175,74 @@ it("shows shipping and the address for a shipping order", () => {
         country: "MX",
       },
     },
-    { origin: "https://x.test", stripeTestMode: true },
+    { origin: "https://x.test", stripeTestMode: true, ...extras },
   );
   expect(mail.text).toContain("Entrega: Envío a domicilio");
   expect(mail.text).toContain("Av. Constitución 100");
   expect(mail.text).toContain("Envío: $150.00");
   expect(mail.html).not.toContain("Recoger en tienda");
+});
+
+describe("renderShopEmail (work order)", () => {
+  const opts = {
+    origin: "https://etiquetaya.example",
+    stripeTestMode: false,
+    ...extras,
+  };
+
+  it("is a work order: facts, print files and the design for each label line", () => {
+    const { html, text } = renderShopEmail(order, opts);
+    expect(html).toContain("Para imprimir");
+    expect(html).toContain("48 planillas");
+    expect(html).toContain("(2 × 24)");
+    expect(html).toContain("21 por planilla");
+    expect(html).toContain("A color");
+    expect(html).toContain("BOPP blanco");
+    expect(html).toContain(
+      'href="https://etiquetaya.example/api/admin/pedidos/o1/lineas/0/planilla.pdf"',
+    );
+    expect(html).toContain("Corte (PLT)");
+    expect(html).toContain("Diseño original");
+    expect(html).toContain("/api/pedidos/o1/lineas/0/miniatura?t=tok");
+    expect(html).toContain('width="32" height="64"');
+    expect(html).toContain("(digital)");
+    expect(html).toContain("no se coloca solo");
+    expect(text).toContain(
+      "Planilla (PDF): https://etiquetaya.example/api/admin/pedidos/o1/lineas/0/planilla.pdf",
+    );
+  });
+
+  it("opens the order in the panel", () => {
+    expect(renderShopEmail(order, opts).html).toContain(
+      'href="https://etiquetaya.example/admin/pedidos/o1"',
+    );
+  });
+
+  it("shows catalog lines as plain rows", () => {
+    const withCatalog = {
+      ...order,
+      lines: [
+        {
+          ...order.lines[0],
+          kind: "catalog",
+          designFileId: null,
+          title: "Rollos",
+        },
+      ],
+    };
+    const { html } = renderShopEmail(withCatalog, { ...opts, facts: {} });
+    expect(html).toContain("Rollos");
+    expect(html).not.toContain("Para imprimir");
+  });
+});
+
+it("shows no thumbnail where the line has none stored", () => {
+  const { html } = renderShopEmail(order, {
+    origin: "https://x.test",
+    stripeTestMode: true,
+    ...extras,
+    thumbs: {},
+  });
+  expect(html).not.toContain("/miniatura");
+  expect(html).toContain("Para imprimir");
 });

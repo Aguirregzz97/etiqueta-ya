@@ -97,10 +97,34 @@ export async function seedPaidOrder(
   return { orderId, number: row.number as number, guestId };
 }
 
-export async function cleanup(ids: { userIds: string[]; orderIds: string[] }) {
+export async function cleanup(ids: {
+  userIds: string[];
+  orderIds: string[];
+  designFileIds?: string[];
+}) {
   const db = sql();
   for (const id of ids.orderIds) await db`delete from "order" where id = ${id}`;
+  // After the orders: their lines reference the files.
+  for (const id of ids.designFileIds ?? [])
+    await db`delete from design_file where id = ${id}`;
   for (const id of ids.userIds) await db`delete from "user" where id = ${id}`;
+}
+
+/**
+ * Gives a seeded order's line a design_file row with this thumbnail (no
+ * Blob upload); returns the file's id for cleanup.
+ */
+export async function attachDesignFile(
+  orderId: string,
+  position: number,
+  thumbnail: string,
+): Promise<string> {
+  const db = sql();
+  const id = randomUUID();
+  await db`insert into design_file (id, pathname, file_name, format, size_bytes, thumbnail, uploaded_at)
+    values (${id}, ${`designs/${id}.png`}, 'logo.png', 'png', 100, ${thumbnail}, now())`;
+  await db`update order_line set design_file_id = ${id} where order_id = ${orderId} and position = ${position}`;
+  return id;
 }
 
 /** Highest settings version id, or 0 when there are none. */

@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { signOrderToken } from "../src/lib/orders/order-token";
-import { cleanup, hasDb, seedPaidOrder, signInAs } from "./fixtures/db";
+import {
+  attachDesignFile,
+  cleanup,
+  hasDb,
+  seedPaidOrder,
+  signInAs,
+} from "./fixtures/db";
 
 test("the admin panel is not found for guests", async ({ page }) => {
   const list = await page.goto("/admin/pedidos");
@@ -15,7 +21,11 @@ test.describe("with the staging database", () => {
     "Needs DATABASE_URL and BETTER_AUTH_SECRET (local only).",
   );
 
-  const created = { userIds: [] as string[], orderIds: [] as string[] };
+  const created = {
+    userIds: [] as string[],
+    orderIds: [] as string[],
+    designFileIds: [] as string[],
+  };
   test.afterAll(async () => cleanup(created));
 
   test("the admin panel is not found for customers", async ({
@@ -119,6 +129,65 @@ test.describe("with the staging database", () => {
     await expect(
       page.getByRole("heading", { name: `EY-${seeded.number}` }),
     ).toBeVisible();
+  });
+
+  test("email thumbnails need the order's token", async ({ request }) => {
+    const seeded = await seedPaidOrder();
+    created.orderIds.push(seeded.orderId);
+    const url = `/api/pedidos/${seeded.orderId}/lineas/0/miniatura`;
+    expect((await request.get(url)).status()).toBe(404);
+    expect(
+      (await request.get(`${url}?t=wrongwrongwrongwrongwrongwrongwr`)).status(),
+    ).toBe(404);
+    // A valid token, but the seeded line has no design file: still 404.
+    const t = signOrderToken(seeded.orderId, process.env.BETTER_AUTH_SECRET!);
+    expect((await request.get(`${url}?t=${t}`)).status()).toBe(404);
+
+    // With a design: the thumbnail, for whoever has the token.
+    const png =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    created.designFileIds.push(await attachDesignFile(seeded.orderId, 0, png));
+    const ok = await request.get(`${url}?t=${t}`);
+    expect(ok.status()).toBe(200);
+    expect(ok.headers()["content-type"]).toBe("image/png");
+    expect((await request.get(url)).status()).toBe(404);
+  });
+
+  test("staff preview an order's emails; customers can't", async ({
+    browser,
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder();
+    created.orderIds.push(seeded.orderId);
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    await page.getByRole("link", { name: "Vista previa de correos" }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/pedidos/${seeded.orderId}/correos$`),
+    );
+    await expect(
+      page.getByText(`Nuevo pedido EY-${seeded.number}`).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText(`Recibimos tu pedido EY-${seeded.number}`),
+    ).toBeVisible();
+    const shop = page.frameLocator(
+      'iframe[title="A la tienda · Nuevo pedido"]',
+    );
+    await expect(shop.getByText("Abrir en el panel")).toBeVisible();
+    const customer = page.frameLocator(
+      'iframe[title="Al cliente · Recibimos tu pedido"]',
+    );
+    await expect(customer.getByText("¿Qué sigue?")).toBeVisible();
+
+    const other = await browser.newContext();
+    const res = await other.request.get(
+      `http://localhost:3000/admin/pedidos/${seeded.orderId}/correos`,
+    );
+    expect(res.status()).toBe(404);
+    await other.close();
   });
 
   test("cards drag to the next column and back, never two columns away", async ({

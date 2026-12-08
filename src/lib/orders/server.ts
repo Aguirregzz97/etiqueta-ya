@@ -1,5 +1,14 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { cartItem, designFile, order, orderLine } from "@/lib/db/schema";
@@ -401,4 +410,52 @@ export async function getStripeWebhookAt(
     .where(eq(order.id, orderId))
     .limit(1);
   return row?.at ?? null;
+}
+
+/** A paid order line's design thumbnail (a data URL), or null. */
+export async function getLineThumbnail(
+  orderId: string,
+  position: number,
+): Promise<string | null> {
+  if (!idSchema.safeParse(orderId).success) return null;
+  const [row] = await getDb()
+    .select({ thumbnail: designFile.thumbnail })
+    .from(orderLine)
+    .innerJoin(order, eq(order.id, orderLine.orderId))
+    .innerJoin(designFile, eq(designFile.id, orderLine.designFileId))
+    .where(
+      and(
+        eq(orderLine.orderId, orderId),
+        eq(orderLine.position, position),
+        eq(order.status, "paid"),
+      ),
+    )
+    .limit(1);
+  return row?.thumbnail ?? null;
+}
+
+/**
+ * The lines of an order whose design has a stored thumbnail, with the
+ * design's size (for drawing it at its proportion in emails), by position.
+ */
+export async function getLineThumbSizes(
+  orderId: string,
+): Promise<
+  Record<number, { widthPx: number | null; heightPx: number | null }>
+> {
+  if (!idSchema.safeParse(orderId).success) return {};
+  const rows = await getDb()
+    .select({
+      position: orderLine.position,
+      widthPx: designFile.widthPx,
+      heightPx: designFile.heightPx,
+    })
+    .from(orderLine)
+    .innerJoin(designFile, eq(designFile.id, orderLine.designFileId))
+    .where(
+      and(eq(orderLine.orderId, orderId), isNotNull(designFile.thumbnail)),
+    );
+  return Object.fromEntries(
+    rows.map((r) => [r.position, { widthPx: r.widthPx, heightPx: r.heightPx }]),
+  );
 }
