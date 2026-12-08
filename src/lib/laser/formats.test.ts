@@ -18,15 +18,16 @@ import {
 const EPS = 1e-9;
 
 describe("LASER_FORMATS", () => {
-  it("lists the owner's five formats in order", () => {
+  it("lists the owner's six formats in order", () => {
     expect(LASER_FORMATS.map((f) => f.id)).toEqual([
       "1",
       "2",
       "30",
       "50",
       "80",
+      "84",
     ]);
-    expect(LASER_FORMAT_IDS).toEqual(["1", "2", "30", "50", "80"]);
+    expect(LASER_FORMAT_IDS).toEqual(["1", "2", "30", "50", "80", "84"]);
   });
 
   it("has the owner's label sizes", () => {
@@ -38,6 +39,7 @@ describe("LASER_FORMATS", () => {
       ["30", 2.625, 1],
       ["50", 1.5, 1],
       ["80", 1.75, 0.5],
+      ["84", 1.25, 0.75],
     ]);
   });
 
@@ -69,11 +71,28 @@ describe("LASER_FORMATS", () => {
     }
   });
 
-  it("places 80-up labels on the Avery 5167 grid", () => {
+  it("places 80-up labels on the owner's measured grid", () => {
     const rects = labelRects(findLaserFormat("80")!);
-    expect(rects[0]).toEqual({ x: 0.28125, y: 0.5, w: 1.75, h: 0.5 });
-    expect(rects[1].x).toBeCloseTo(0.28125 + 1.75 + 0.3125, 12);
+    expect(rects[0]).toEqual({ x: 0.375, y: 0.5, w: 1.75, h: 0.5 });
+    expect(rects[1].x).toBeCloseTo(0.375 + 1.75 + 0.25, 12);
     expect(rects[4].y).toBeCloseTo(1, 12);
+  });
+
+  it("centers every layout on the letter sheet", () => {
+    for (const f of LASER_FORMATS) {
+      const across = f.cols * f.labelWidthIn + (f.cols - 1) * f.gapXIn;
+      const down = f.rows * f.labelHeightIn + (f.rows - 1) * f.gapYIn;
+      expect(f.cols * f.rows).toBe(f.perSheet);
+      // Equal margins on both sides, and nothing past the sheet.
+      expect(LETTER_IN.width - across - f.marginLeftIn).toBeCloseTo(
+        f.marginLeftIn,
+        9,
+      );
+      expect(LETTER_IN.height - down - f.marginTopIn).toBeCloseTo(
+        f.marginTopIn,
+        9,
+      );
+    }
   });
 
   it("uses the owner's model numbers", () => {
@@ -83,6 +102,7 @@ describe("LASER_FORMATS", () => {
       "0530",
       "5030",
       "2538",
+      "2540",
     ]);
   });
 });

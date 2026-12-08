@@ -24,7 +24,7 @@ describe("laser-label kind", () => {
     expect(
       parseNewItem({
         kind: "laser-label",
-        config: { ...config, formatId: "84" },
+        config: { ...config, formatId: "999" },
         quantity: 1,
       }),
     ).toBeNull();
@@ -57,7 +57,7 @@ describe("laser-label kind", () => {
     const stored = parseItem({
       id: "l1",
       kind: "laser-label",
-      config: { ...config, formatId: "84" },
+      config: { ...config, formatId: "999" },
       quantity: 1,
       addedAt: "2026-12-03T00:00:00Z",
     });

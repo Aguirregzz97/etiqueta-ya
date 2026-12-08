@@ -4,10 +4,12 @@ import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import { listPriceMxn } from "@/lib/pricing/list-price";
 import {
   PRODUCTS,
+  averyHighlight,
   findVariant,
   formatPrice,
   fromPrice,
   getProduct,
+  laserFormatsHighlight,
   sellingUnitOf,
   variantPriceMxn,
   type Product,
@@ -51,6 +53,7 @@ describe("PRODUCTS", () => {
       "30",
       "50",
       "80",
+      "84",
     ]);
     for (const v of sheets.variants) {
       expect(findLaserFormat(v.laserFormatId ?? "")).toBeDefined();
@@ -165,4 +168,19 @@ it("prices Tienda variants with the Tienda settings", () => {
   expect(
     variantPriceMxn(v, 20, { ...DEFAULT_SETTINGS.tienda, utilidad: 0.2 })!,
   ).toBeGreaterThan(variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)!);
+});
+
+describe("hojas-laser highlights", () => {
+  it("count the formats and their range from the format list", () => {
+    expect(laserFormatsHighlight()).toBe(
+      "Seis formatos, de 1 a 84 etiquetas por hoja",
+    );
+    expect(getProduct("hojas-laser").highlights).toContain(
+      laserFormatsHighlight(),
+    );
+  });
+  it("name the Avery equivalents that exist", () => {
+    expect(averyHighlight()).toEqual(["Un formato equivalente a Avery 5160"]);
+    expect(averyHighlight([])).toEqual([]);
+  });
 });

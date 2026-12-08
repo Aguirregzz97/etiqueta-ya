@@ -208,7 +208,9 @@ test("laser templates download for each format", async ({ request }) => {
   expect(pdf.headers()["content-type"]).toContain("application/pdf");
   const png = await request.get("/api/laser/plantilla/80?tipo=png");
   expect(png.headers()["content-type"]).toContain("image/png");
-  expect((await request.get("/api/laser/plantilla/84")).status()).toBe(404);
+  const micro = await request.get("/api/laser/plantilla/84");
+  expect(micro.headers()["content-type"]).toContain("application/pdf");
+  expect((await request.get("/api/laser/plantilla/999")).status()).toBe(404);
 });
 
 test("laser quantity: whole-sheet options with prices, kept across formats", async ({

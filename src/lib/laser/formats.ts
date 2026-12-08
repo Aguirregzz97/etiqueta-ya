@@ -3,7 +3,7 @@
 
 import type { LaserSettings } from "@/lib/settings/schema";
 
-export type LaserFormatId = "1" | "2" | "30" | "50" | "80";
+export type LaserFormatId = "1" | "2" | "30" | "50" | "80" | "84";
 
 export interface LaserFormat {
   /** Labels per sheet as a string; used in URLs (?formato=30). */
@@ -38,12 +38,13 @@ export const LASER_FORMAT_IDS = [
   "30",
   "50",
   "80",
+  "84",
 ] as const satisfies readonly LaserFormatId[];
 
 // The owner's best-selling adhesive laser formats (2026 price lists, Grupo
-// Empresarial CT). TODO(owner): sheet margins and gaps are not in the lists;
-// 30 and 80 use the matching Avery layouts (5160, 5167), 1 and 2 have none,
-// 50 is centered with no gap.
+// Empresarial CT). Margins and gaps are the owner's measurements (Dec 2026);
+// these defaults are centered on the sheet (formats.test.ts checks). Values
+// saved in /admin/ajustes override them and aren't checked for centering.
 export const LASER_FORMATS: readonly LaserFormat[] = [
   {
     id: "1",
@@ -116,11 +117,25 @@ export const LASER_FORMATS: readonly LaserFormat[] = [
     labelWidthIn: 1.75,
     labelHeightIn: 0.5,
     marginTopIn: 0.5,
-    marginLeftIn: 0.28125,
-    gapXIn: 0.3125,
+    marginLeftIn: 0.375,
+    gapXIn: 0.25,
     gapYIn: 0,
     cornerRadiusIn: 0.0625,
-    reference: "Avery 5167",
+  },
+  {
+    id: "84",
+    name: "Micro",
+    model: "2540",
+    perSheet: 84,
+    cols: 6,
+    rows: 14,
+    labelWidthIn: 1.25,
+    labelHeightIn: 0.75,
+    marginTopIn: 0.25,
+    marginLeftIn: 0.1875,
+    gapXIn: 0.125,
+    gapYIn: 0,
+    cornerRadiusIn: 0,
   },
 ];
 

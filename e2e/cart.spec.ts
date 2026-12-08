@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { LASER_FORMAT_IDS } from "../src/lib/laser/formats";
 
 async function open(page: Page, path: string) {
   await page.goto(path);
@@ -64,7 +65,7 @@ test("an order above Stripe's maximum asks the customer to contact us", async ({
   page,
 }) => {
   // Every blank-sheet format at the maximum quantity: well over $1,000,000.
-  const items = ["1", "2", "30", "50", "80"].map((variantId) => ({
+  const items = LASER_FORMAT_IDS.map((variantId) => ({
     id: `big-${variantId}`,
     kind: "catalog",
     config: { slug: "hojas-laser", variantId, packSheets: 100 },
@@ -75,7 +76,9 @@ test("an order above Stripe's maximum asks the customer to contact us", async ({
     localStorage.setItem("etiquetaya:cart:v1", raw);
   }, JSON.stringify(items));
   await open(page, "/carrito");
-  await expect(page.getByTestId("cart-line")).toHaveCount(5);
+  await expect(page.getByTestId("cart-line")).toHaveCount(
+    LASER_FORMAT_IDS.length,
+  );
   const notice = page.getByTestId("large-order");
   if (await page.getByText("Finalizar compra · Próximamente").isVisible()) {
     // No Stripe key here: checkout is off, so the notice never shows.

@@ -128,7 +128,7 @@ describe("catalog kind", () => {
 
   it("keeps stored lines for removed products, unpriced and unavailable", () => {
     for (const config of [
-      { slug: "hojas-laser", variantId: "84" },
+      { slug: "hojas-laser", variantId: "999" },
       { slug: "producto-retirado", variantId: "x" },
     ]) {
       const stored = parseItem(item({ kind: "catalog", config }));

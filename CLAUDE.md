@@ -19,11 +19,11 @@ Mexico. Two product lines:
    thermal transfer printers (up to 4" wide), DinLabel software
    (dinlabel.com — a third-party brand we resell, not our brand), blank
    thermal transfer rolls (4×6, 4×4, 4×2, 4×1; 500 labels/roll), and blank
-   laser label sheets (1, 2, 30, 50, 80 per sheet; packs whose size is an
+   laser label sheets (1, 2, 30, 50, 80, 84 per sheet; packs whose size is an
    admin setting, 100 sheets by default).
 
 Custom **laser labels** (`/etiquetas-laser`) sit between the two: printed
-by us on letter sheets, in five formats, black and white or color.
+by us on letter sheets, in six formats, black and white or color.
 
 Started from the `nextjs-ts-shadcn-template` boilerplate; the database, auth,
 cart, design-file storage and Stripe checkout now exist.
@@ -208,12 +208,14 @@ queue.
   that same line (`replaceCartItem`) and returns to `/carrito`. Laser lines do
   the same at `/etiquetas-laser?editar=<lineId>`; each kind's editor path is in
   `KIND_EDIT_PATH` (`src/lib/cart/kinds/index.ts`).
-- **Laser labels** (`/etiquetas-laser`, `src/components/laser/`). Five
+- **Laser labels** (`/etiquetas-laser`, `src/components/laser/`). Six
   formats in `src/lib/laser/formats.ts`, id = labels per sheet, always in the
-  order `1, 2, 30, 50, 80`: `1` (2537, 8.5 × 11 in), `2` (2539, 8.5 × 5.5),
-  `30` (0530, 2.625 × 1), `50` (5030, 1.5 × 1), `80` (2538, 1.75 × 0.5).
-  Sheet margins and gaps are editable in `/admin/ajustes` (the defaults are still
-  provisional, `TODO(owner)`). Pricing
+  order `1, 2, 30, 50, 80, 84`: `1` (2537, 8.5 × 11 in), `2` (2539, 8.5 × 5.5),
+  `30` (0530, 2.625 × 1), `50` (5030, 1.5 × 1), `80` (2538, 1.75 × 0.5),
+  `84` (2540 "Micro", 1.25 × 0.75, 6 × 14). Sheet margins and gaps are the
+  owner's measurements (Dec 2026; the defaults are centered, checked by
+  `formats.test.ts`) and editable in `/admin/ajustes`, which doesn't check
+  centering. Pricing
   (`src/lib/laser/pricing.ts`) is the same in every format: one cost per sheet
   (USD, separate for bw and color) and a per-job charge (MXN), all from the
   laser settings. Sheets = max(minSheets, ceil(labels / perSheet)); subtotal =

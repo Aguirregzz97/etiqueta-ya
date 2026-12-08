@@ -4,6 +4,7 @@ import {
   LASER_FORMATS,
   LETTER_IN,
   formatSize,
+  type LaserFormat,
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import { FX_BUFFER } from "@/lib/configurator/pricing-config";
@@ -54,6 +55,42 @@ export interface Product {
   externalLink?: { label: string; href: string };
 }
 
+const NUMBER_WORDS = [
+  "Cero",
+  "Un",
+  "Dos",
+  "Tres",
+  "Cuatro",
+  "Cinco",
+  "Seis",
+  "Siete",
+  "Ocho",
+  "Nueve",
+  "Diez",
+];
+
+/** "Seis formatos, de 1 a 84 etiquetas por hoja", from the format list. */
+export function laserFormatsHighlight(
+  formats: readonly LaserFormat[] = LASER_FORMATS,
+): string {
+  const counts = formats.map((f) => f.perSheet);
+  const n = formats.length;
+  return `${NUMBER_WORDS[n] ?? n} ${n === 1 ? "formato" : "formatos"}, de ${Math.min(...counts)} a ${Math.max(...counts)} etiquetas por hoja`;
+}
+
+/** Which formats match an Avery template, if any. */
+export function averyHighlight(
+  formats: readonly LaserFormat[] = LASER_FORMATS,
+): string[] {
+  const refs = formats.flatMap((f) => (f.reference ? [f.reference] : []));
+  if (refs.length === 0) return [];
+  return [
+    refs.length === 1
+      ? `Un formato equivalente a ${refs[0]}`
+      : `Formatos equivalentes a ${refs.join(", ")}`,
+  ];
+}
+
 const laserSheetVariants: Variant[] = LASER_FORMATS.map((f) => ({
   id: f.id,
   label: `${f.perSheet} por hoja`,
@@ -94,9 +131,9 @@ export const PRODUCTS: readonly Product[] = [
       "Elige cuántas etiquetas quieres por hoja. Imprime desde Word, Canva o DinLabel en tu propia impresora.",
     highlights: [
       "Papel blanco autoadherible",
-      "Cinco formatos, de 1 a 80 etiquetas por hoja",
+      laserFormatsHighlight(),
       "Mismo precio por hoja en todos los formatos",
-      "Algunos formatos equivalentes a plantillas Avery",
+      ...averyHighlight(),
     ],
     variants: laserSheetVariants,
     variantParam: "formato",
