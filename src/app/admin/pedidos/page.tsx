@@ -1,10 +1,9 @@
-import { ChartColumnIcon, SearchIcon, SettingsIcon, XIcon } from "lucide-react";
+import { SearchIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { OrderBoard } from "@/components/admin/order-board";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isOwner, requireStaff } from "@/lib/admin/staff";
+import { requireStaff } from "@/lib/admin/staff";
 import {
   listAdminOrders,
   listBoardOrders,
@@ -48,7 +47,7 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<{ etapa?: string; q?: string; n?: string }>;
 }) {
-  const staff = await requireStaff();
+  await requireStaff();
   const params = await searchParams;
   const q = params.q?.trim() || undefined;
   // Any other `etapa` (old links to the open stages) is the board.
@@ -145,22 +144,6 @@ export default async function AdminOrdersPage({
                 className="pl-8"
               />
             </form>
-            {isOwner(staff) ? (
-              <Link
-                href="/admin/ventas"
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
-              >
-                <ChartColumnIcon data-icon="inline-start" />
-                Ventas
-              </Link>
-            ) : null}
-            <Link
-              href="/admin/ajustes"
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              <SettingsIcon data-icon="inline-start" />
-              Ajustes
-            </Link>
           </div>
         </div>
         <nav aria-label="Vistas" className="flex gap-6 border-b">

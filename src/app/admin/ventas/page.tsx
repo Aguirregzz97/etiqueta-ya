@@ -1,6 +1,4 @@
-import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { KindBars } from "@/components/admin/sales/kind-bars";
 import { Operations } from "@/components/admin/sales/operations";
@@ -34,13 +32,6 @@ export default async function VentasPage({
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <Link
-          href="/admin/pedidos"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden />
-          Pedidos
-        </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-3xl font-semibold tracking-tight">Ventas</h1>

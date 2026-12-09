@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { requireStaff } from "@/lib/admin/staff";
+import { AdminNav } from "@/components/admin/nav/admin-nav";
+import { isOwner, requireStaff } from "@/lib/admin/staff";
 
 export const metadata: Metadata = {
   title: "Panel",
@@ -13,9 +14,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireStaff();
+  const staff = await requireStaff();
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-10 lg:px-8">
+    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
+      <AdminNav owner={isOwner(staff)} />
       {children}
     </main>
   );

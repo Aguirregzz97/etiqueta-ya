@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { SettingsForm } from "@/components/admin/settings/settings-form";
 import { getStaff, isOwner } from "@/lib/admin/staff";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
@@ -39,12 +38,6 @@ export default async function AjustesPage() {
             cambian.
           </p>
         </div>
-        <Link
-          href="/admin/pedidos"
-          className="text-sm font-medium underline-offset-4 hover:underline"
-        >
-          Ver pedidos
-        </Link>
       </div>
       {stored ? (
         <SettingsFormFor

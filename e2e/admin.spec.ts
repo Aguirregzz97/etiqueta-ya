@@ -278,6 +278,60 @@ test.describe("with the staging database", () => {
     }
   });
 
+  test("the owner changes roles in Usuarios, effective on the next page", async ({
+    browser,
+    context,
+    page,
+  }) => {
+    const { userId: ownerId } = await signInAs(context, "owner");
+    created.userIds.push(ownerId);
+    const customerContext = await browser.newContext();
+    const { userId: customerId } = await signInAs(customerContext, "customer");
+    created.userIds.push(customerId);
+    const customer = await customerContext.newPage();
+    expect((await customer.goto("/admin/pedidos"))?.status()).toBe(404);
+
+    await page.goto("/admin/pedidos");
+    const nav = page.getByRole("navigation", { name: "Panel" });
+    await nav.getByRole("link", { name: "Usuarios" }).click();
+    await expect(page).toHaveURL(/\/admin\/usuarios$/);
+    await expect(nav.getByRole("link", { name: "Usuarios" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    // The owner's own row has no role menu.
+    await page.getByLabel("Buscar usuarios").fill(ownerId);
+    await page.getByLabel("Buscar usuarios").press("Enter");
+    const self = page.getByTestId(`user-${ownerId}`);
+    await expect(self).toContainText("Tú");
+    await expect(self.getByRole("button")).toHaveCount(0);
+
+    await page.getByLabel("Buscar usuarios").fill(customerId);
+    await page.getByLabel("Buscar usuarios").press("Enter");
+    const row = page.getByTestId(`user-${customerId}`);
+    await row.getByRole("button", { name: /Rol de .*: Cliente/ }).click();
+    await page.getByRole("menuitemradio", { name: "Personal" }).click();
+    const confirm = page.getByTestId("role-confirm");
+    await expect(confirm).toContainText("pasará de Cliente a Personal");
+    await confirm.getByRole("button", { name: "Cambiar rol" }).click();
+    await expect(confirm).toBeHidden();
+    await expect(
+      row.getByRole("button", { name: /Rol de .*: Personal/ }),
+    ).toBeVisible();
+
+    // No new sign-in needed: the panel opens on the next request, without
+    // the owner's pages.
+    expect((await customer.goto("/admin/pedidos"))?.status()).toBe(200);
+    const staffNav = customer.getByRole("navigation", { name: "Panel" });
+    await expect(staffNav.getByRole("link", { name: "Ajustes" })).toBeVisible();
+    await expect(staffNav.getByRole("link", { name: "Usuarios" })).toHaveCount(
+      0,
+    );
+    expect((await customer.goto("/admin/usuarios"))?.status()).toBe(404);
+    await customerContext.close();
+  });
+
   test("cards drag to the next column and back, never two columns away", async ({
     context,
     page,

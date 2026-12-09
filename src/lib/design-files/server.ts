@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { getStaff } from "@/lib/admin/staff";
 import { getSession } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
 import { designFile } from "@/lib/db/schema";
@@ -10,7 +11,6 @@ import {
   GUEST_COOKIE,
   canUseDesignFile,
   isGuestId,
-  isStaffRole,
   type Requester,
 } from "./access";
 
@@ -83,8 +83,8 @@ export async function findViewableDesignFile(
   if (row) return row;
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return null;
-  const session = await getSession();
-  if (!isStaffRole(session?.user.role)) return null;
+  // The database's role, not the session cookie's (see getStaff).
+  if (!(await getStaff())) return null;
   const [file] = await getDb()
     .select()
     .from(designFile)

@@ -378,8 +378,8 @@ queue.
   request errors to the console and Sentry's Dedupe then drops the real
   report). Source maps upload when `SENTRY_AUTH_TOKEN` is set (Vercel).
 - **Sales dashboard** — `/admin/ventas`, owner only (`requireOwner()`;
-  404 for staff and everyone else; "Ventas" links on `/admin/pedidos` and in
-  the account menu for owners). Periods Hoy · Últimos 7 días · Este mes · Mes
+  404 for staff and everyone else; in the admin nav and account menu for
+  owners). Periods Hoy · Últimos 7 días · Este mes · Mes
   pasado · Este año (`?periodo=`), each vs the span right before it, in
   Monterrey days (`src/lib/sales/periods.ts`). Sales = paid orders by
   `paid_at`, not refunded; refunds = refund events in the range. Pure
@@ -479,8 +479,19 @@ queue.
   "Entregados" and "Reembolsados" are lists (`?etapa=`), and a search lists
   matches across all stages; plus
   `/admin/pedidos/[id]` detail, actions, history) for `role` staff/owner;
-  everyone else gets 404. Give someone access with
-  `pnpm auth:set-role <email> staff`. `order.stage`
+  everyone else gets 404. Every `/admin` page shares one nav bar
+  (`src/components/admin/nav/admin-nav.tsx`, in the admin layout): "Panel"
+  (Pedidos, Ajustes) for staff, then "Dueño" (Ventas, Usuarios) for owners;
+  the account menu repeats the same groups under "Tu cuenta", "Panel" and
+  "Dueño", and pages don't link to each other otherwise. Roles are changed by
+  owners at `/admin/usuarios` (search, Todos / Personal y dueños / Clientes,
+  50 per page; a menu per user with a confirm step; `changeUserRole` in
+  `src/lib/admin/user-actions.ts` updates only from the role the owner saw).
+  Owners can't change their own role (`roleChangeRefusal`), so one owner
+  always remains. `getStaff()` reads the role from the database once per
+  request (not the session cookie, cached 5 minutes), so a change applies on
+  the user's next page. Client-side role checks (the account menu's Panel and Dueño links, the designers' "Archivos de impresión" button) follow the session cookie, so after a demotion they can show for up to 5 minutes; accepted, since the pages behind them 404 and the test print files only use the person's own design. `changeUserRole` is one SQL statement that locks both users' rows and re-checks that the actor is still an owner, so two owners demoting each other at once leave one owner. The
+  first owner still comes from `pnpm auth:set-role <email> owner`. `order.stage`
   (`new → in_production → ready → delivered`, plus `refunded`) is separate
   from the payment `status`; every change is one guarded SQL statement that
   also writes `order_event`. Customer emails per stage (and a confirmation

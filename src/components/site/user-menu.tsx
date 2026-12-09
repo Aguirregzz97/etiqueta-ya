@@ -1,17 +1,13 @@
 "use client";
 
-import {
-  ChartColumnIcon,
-  ClipboardListIcon,
-  LogInIcon,
-  LogOutIcon,
-  PackageIcon,
-  SlidersHorizontalIcon,
-  UserIcon,
-} from "lucide-react";
+import { LogInIcon, LogOutIcon, PackageIcon, UserIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import {
+  OWNER_SECTIONS,
+  STAFF_SECTIONS,
+} from "@/components/admin/nav/admin-nav";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -47,6 +43,15 @@ function initials(name: string) {
     .join("");
 }
 
+/** A small section title inside the menu. */
+function MenuHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <DropdownMenuLabel className="text-[0.7rem] font-semibold tracking-wide uppercase">
+      {children}
+    </DropdownMenuLabel>
+  );
+}
+
 export function UserMenu() {
   const { data: session, isPending, error } = useSession();
   const router = useRouter();
@@ -71,6 +76,8 @@ export function UserMenu() {
   }
 
   const { name, email, image } = session.user;
+  const role = (session.user as { role?: unknown }).role;
+  const staff = isStaffRole(role);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -107,32 +114,46 @@ export function UserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/cuenta" />}>
-          <UserIcon />
-          Mi cuenta
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/cuenta#pedidos" />}>
-          <PackageIcon />
-          Mis pedidos
-        </DropdownMenuItem>
-        {isStaffRole((session.user as { role?: unknown }).role) ? (
+        <DropdownMenuGroup>
+          {staff ? <MenuHeading>Tu cuenta</MenuHeading> : null}
+          <DropdownMenuItem render={<Link href="/cuenta" />}>
+            <UserIcon />
+            Mi cuenta
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/cuenta#pedidos" />}>
+            <PackageIcon />
+            Mis pedidos
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        {staff ? (
           <>
-            <DropdownMenuItem render={<Link href="/admin/pedidos" />}>
-              <ClipboardListIcon />
-              Pedidos (admin)
-            </DropdownMenuItem>
-            {(session.user as { role?: unknown }).role === "owner" ? (
-              <DropdownMenuItem render={<Link href="/admin/ventas" />}>
-                <ChartColumnIcon />
-                Ventas (admin)
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem render={<Link href="/admin/ajustes" />}>
-              <SlidersHorizontalIcon />
-              Ajustes (admin)
-            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <MenuHeading>Panel</MenuHeading>
+              {STAFF_SECTIONS.map((s) => (
+                <DropdownMenuItem key={s.href} render={<Link href={s.href} />}>
+                  <s.icon />
+                  {s.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
           </>
         ) : null}
+        {role === "owner" ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <MenuHeading>Dueño</MenuHeading>
+              {OWNER_SECTIONS.map((s) => (
+                <DropdownMenuItem key={s.href} render={<Link href={s.href} />}>
+                  <s.icon />
+                  {s.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </>
+        ) : null}
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() =>
             void signOut({
