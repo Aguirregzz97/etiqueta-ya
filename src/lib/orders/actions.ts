@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { getSession } from "@/lib/auth/server";
 import { parseItem } from "@/lib/cart/kinds";
 import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
+import { isForeignKeyViolation } from "@/lib/db/errors";
 import { loadAccountCart } from "@/lib/cart/server";
 import { MAX_LINES, type CartItem } from "@/lib/cart/types";
 import {
@@ -114,18 +115,37 @@ export async function startCheckout(
     // Guests need the cookie to see their order page afterwards.
     const ownerGuestId = signedIn ? null : await ensureGuestId();
     const orderId = crypto.randomUUID();
-    await insertOrder({
-      id: orderId,
-      ownerUserId: who.userId,
-      ownerGuestId,
-      email,
-      totalCentavos,
-      fulfillment: delivery.method,
-      shippingCentavos,
-      shippingPostalCode:
-        delivery.method === "shipping" ? delivery.postalCode : null,
-      lines,
-    });
+    try {
+      await insertOrder({
+        id: orderId,
+        ownerUserId: who.userId,
+        ownerGuestId,
+        email,
+        totalCentavos,
+        fulfillment: delivery.method,
+        shippingCentavos,
+        shippingPostalCode:
+          delivery.method === "shipping" ? delivery.postalCode : null,
+        lines,
+      });
+    } catch (error) {
+      // The daily cleanup deleted a design after the check above (one
+      // statement, so nothing was written): same answer as the check.
+      if (!isForeignKeyViolation(error)) throw error;
+      const stillUsable = await usableDesignFileIds(designIds, who);
+      const gone = lines.filter(
+        (l) => l.designFileId !== null && !stillUsable.has(l.designFileId),
+      );
+      if (gone.length === 0) throw error;
+      return {
+        ok: false,
+        error: "problems",
+        problems: gone.map((l) => ({
+          lineId: l.cartLineId,
+          reason: "design-unavailable" as const,
+        })),
+      };
+    }
 
     try {
       const origin = await requestOrigin();

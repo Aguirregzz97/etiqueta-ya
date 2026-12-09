@@ -39,7 +39,7 @@ const PROBLEM_TEXT: Record<LineProblemReason, string> = {
   unavailable: "Este producto ya no está disponible. Quítalo para continuar.",
   "legacy-design": "Vuelve a subir este diseño para poder pagarlo.",
   "design-unavailable":
-    "No encontramos este diseño. Quítalo y vuelve a agregarlo.",
+    "No pudimos usar este diseño. Quítalo y vuelve a subirlo.",
 };
 
 function PayButton({

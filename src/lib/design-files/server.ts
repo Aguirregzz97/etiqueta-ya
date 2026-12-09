@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getStaff } from "@/lib/admin/staff";
@@ -73,6 +73,30 @@ export async function findUsableDesignFile(
 }
 
 /**
+ * Marks the owner's design as used (the cart's thumbnail, editing a line),
+ * at most once a day, so the cleanup keeps designs still in a guest's cart.
+ * Best effort: a failure never blocks the file.
+ */
+async function touchDesignFile(id: string): Promise<void> {
+  try {
+    await getDb()
+      .update(designFile)
+      .set({ lastUsedAt: sql`now()` })
+      .where(
+        and(
+          eq(designFile.id, id),
+          or(
+            isNull(designFile.lastUsedAt),
+            lt(designFile.lastUsedAt, sql`now() - interval '1 day'`),
+          ),
+        ),
+      );
+  } catch (error) {
+    console.error("design-files: could not mark a design used:", error);
+  }
+}
+
+/**
  * For the file routes: the owner's own file, or, for staff, any file a paid
  * (or payment-in-progress) order uses. Null (404) otherwise.
  */
@@ -80,7 +104,10 @@ export async function findViewableDesignFile(
   id: unknown,
 ): Promise<DesignFileRow | null> {
   const row = await findUsableDesignFile(id, await getRequester());
-  if (row) return row;
+  if (row) {
+    await touchDesignFile(row.id);
+    return row;
+  }
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return null;
   // The database's role, not the session cookie's (see getStaff).

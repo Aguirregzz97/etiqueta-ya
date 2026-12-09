@@ -29,6 +29,11 @@ export const designFile = pgTable(
     thumbnail: text("thumbnail"),
     /** Set once the browser's upload has finished. */
     uploadedAt: timestamp("uploaded_at"),
+    /**
+     * When its owner last loaded it or its thumbnail (the cart, editing a
+     * line), at most once a day. The cleanup counts its 30 days from here.
+     */
+    lastUsedAt: timestamp("last_used_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

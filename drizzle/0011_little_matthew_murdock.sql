@@ -1,0 +1,1 @@
+ALTER TABLE "design_file" ADD COLUMN "last_used_at" timestamp;

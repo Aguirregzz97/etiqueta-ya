@@ -7,4 +7,6 @@ export default {
   // before the deploy goes live. A no-op for preview deploys and when there
   // are no pending migrations.
   buildCommand: "pnpm build && pnpm db:migrate:deploy",
+  // Production only. 09:00 UTC = 03:00 in Monterrey. Needs CRON_SECRET.
+  crons: [{ path: "/api/cron/design-cleanup", schedule: "0 9 * * *" }],
 } satisfies VercelConfig;

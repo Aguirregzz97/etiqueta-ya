@@ -203,7 +203,23 @@ queue.
   moves the designs of the merged guest items (`claimGuestDesignFiles`), and
   `claimGuestOrders` moves the designs of the guest's orders with them; afterwards the `ey_guest` cookie is deleted (`clearGuestId`, also on
   any signed-in `getCart`), so later anonymous uploads in that browser get a
-  fresh id. Files are not cleaned up when never ordered.
+  fresh id. **Cleanup:** a daily Vercel Cron (`vercel.ts`, 09:00 UTC,
+  production only) calls `/api/cron/design-cleanup`, which needs
+  `Authorization: Bearer <CRON_SECRET>` (env `CRON_SECRET`: its own value in
+  Production, the staging one in Preview, Development and `.env.local`;
+  without it every call is 401) and accepts `?dry=1` to only report. It
+  deletes designs on no order (any status) and in no signed-in cart whose
+  owner hasn't used them for 30 days (`last_used_at`, set at most once a day
+  when the owner loads the file or its thumbnail, i.e. opens the cart or
+  edits the line; else `uploaded_at`), and uploads never finished after a
+  day (`cleanup-rules.ts`; guest carts are only in the browser, hence the
+  "last used" signal), then stored files left with no row after a day (a
+  failed delete; legacy inline cart designs count as used); at most 500 of
+  each per run. Rows go first in one statement that re-checks the
+  conditions (`cleanup.ts`); if one disappears during a checkout,
+  `startCheckout` catches the foreign key error and reports that line like
+  its own check does ("No pudimos usar este diseño"), so an order never
+  loses its artwork.
 - Digital-label lines reference their file as `config.design.designFileId`, and
   the cart draws the label with the artwork from
   `/api/design-files/<id>/thumbnail`. Lines added before `design_file` existed
