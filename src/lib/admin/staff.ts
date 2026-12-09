@@ -28,3 +28,10 @@ export async function requireStaff() {
   if (!staff) notFound();
   return staff;
 }
+
+/** For owner-only pages (the sales dashboard): everyone else gets 404. */
+export async function requireOwner() {
+  const staff = await getStaff();
+  if (!staff || !isOwner(staff)) notFound();
+  return staff;
+}

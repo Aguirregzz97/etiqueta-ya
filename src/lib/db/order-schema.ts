@@ -105,6 +105,12 @@ export const orderLine = pgTable(
     designFileId: text("design_file_id").references(() => designFile.id),
     /** Custom labels: the sheet settings the line was priced with. */
     printSpec: jsonb("print_spec").$type<PrintSpec | LaserPrintSpec>(),
+    /**
+     * The job charge this line paid, centavos before IVA (0 = waived from
+     * the threshold); null for catalog lines and lines from before it was
+     * recorded.
+     */
+    fixedCentavos: integer("fixed_centavos"),
   },
   (table) => [
     index("order_line_order_id_idx").on(table.orderId),

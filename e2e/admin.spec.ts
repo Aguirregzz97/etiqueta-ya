@@ -241,6 +241,42 @@ test.describe("with the staging database", () => {
     ).toBeVisible();
   });
 
+  test("the owner sees sales; staff and customers can't", async ({
+    browser,
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "owner");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder();
+    created.orderIds.push(seeded.orderId);
+    await page.goto("/admin/pedidos");
+    await page.getByRole("link", { name: "Ventas" }).click();
+    await expect(page).toHaveURL(/\/admin\/ventas$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Ventas" }),
+    ).toBeVisible();
+    // Today's seeded order counts: at least one paid order this month.
+    await expect(page.getByTestId("tile-orders")).not.toContainText(
+      /^Pedidos pagados0/,
+    );
+    await expect(page.locator(".recharts-wrapper")).toBeVisible();
+    const range = page.getByTestId("sales-range");
+    const thisMonth = await range.textContent();
+    await page.getByRole("link", { name: "Mes pasado" }).click();
+    await expect(page).toHaveURL(/periodo=mes-pasado/);
+    await expect(range).not.toHaveText(thisMonth!);
+
+    for (const role of ["staff", "customer"] as const) {
+      const other = await browser.newContext();
+      const signed = await signInAs(other, role);
+      created.userIds.push(signed.userId);
+      const res = await other.request.get("http://localhost:3000/admin/ventas");
+      expect(res.status()).toBe(404);
+      await other.close();
+    }
+  });
+
   test("cards drag to the next column and back, never two columns away", async ({
     context,
     page,

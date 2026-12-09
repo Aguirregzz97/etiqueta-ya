@@ -120,6 +120,50 @@ describe("buildOrderLines", () => {
     });
   });
 
+  it("records the job charge each custom line paid", () => {
+    const sheets = PRODUCTS.find((p) => p.slug === "hojas-laser")!;
+    const blank: CartItem = {
+      id: "b",
+      kind: "catalog",
+      config: {
+        slug: "hojas-laser",
+        variantId: sheets.variants[0].id,
+        packSheets: 100,
+      },
+      quantity: 1,
+      addedAt: "2026-12-01T00:00:00.000Z",
+    };
+    // Waiver off: the sample label pays the charge.
+    const charged = buildOrderLines(
+      [label("d", fileRef), blank],
+      {
+        ...ctx,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          digital: { ...DEFAULT_SETTINGS.digital, waiveFixedFromMxn: 0 },
+        },
+      },
+      new Set([designId]),
+    ).lines;
+    expect(charged[0].fixedCentavos).toBe(
+      Math.round(DEFAULT_SETTINGS.digital.fixedMxn * 100),
+    );
+    expect(charged[1].fixedCentavos).toBeNull();
+    // A threshold every line passes: waived, recorded as 0.
+    const waived = buildOrderLines(
+      [label("d", fileRef)],
+      {
+        ...ctx,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          digital: { ...DEFAULT_SETTINGS.digital, waiveFixedFromMxn: 0.01 },
+        },
+      },
+      new Set([designId]),
+    ).lines;
+    expect(waived[0].fixedCentavos).toBe(0);
+  });
+
   it("reports a legacy inline design", () => {
     const legacy = {
       pathname: "designs/logo-AbC.pdf",

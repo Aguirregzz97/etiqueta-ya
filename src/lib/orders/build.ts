@@ -1,7 +1,7 @@
 // Turns cart items into frozen order lines. Pure: the caller supplies the
 // exchange rate and which design files the payer may use.
 import type Stripe from "stripe";
-import { describeItem, priceItem } from "@/lib/cart/kinds";
+import { describeItem, priceItem, pricePartsOf } from "@/lib/cart/kinds";
 import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
 import type { CartItem, PriceContext } from "@/lib/cart/types";
 import type { LaserFormatId } from "@/lib/laser/formats";
@@ -60,6 +60,12 @@ export function buildOrderLines(
       quantity: item.quantity,
       unitCentavos: toCentavos(unitPrice),
       designFileId,
+      // The job charge in this price (0 when the threshold waived it), for
+      // the sales dashboard.
+      fixedCentavos:
+        item.kind === "digital-label" || item.kind === "laser-label"
+          ? toCentavos(pricePartsOf(item, ctx)?.fixed ?? 0)
+          : null,
       // The planilla this price used, for the print files.
       printSpec:
         item.kind === "digital-label"

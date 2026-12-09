@@ -82,8 +82,9 @@
   --border: oklch(0.91 0.012 258);
   --input: oklch(0.91 0.012 258);
   --ring: oklch(0.6 0.16 265);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
+  /* Sales chart: this period (brand blue) and the previous one (gray). */
+  --chart-1: #2955d3;
+  --chart-2: #848c9a;
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
@@ -123,8 +124,8 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.62 0.17 265);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
+  --chart-1: #5b82f0;
+  --chart-2: #6b7280;
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
@@ -194,6 +195,11 @@
 }
 
 @layer components {
+  /* Dashboard cards: quicker, staggered by --i. */
+  .sales-rise {
+    animation: rise-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
   /* Entrance with stagger: style={{ "--i": n }} */
   .rise-in {
     animation: rise-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -247,6 +253,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sales-rise,
   .rise-in,
   .label-pop,
   .settle,

@@ -71,6 +71,13 @@
       "when": 1796687147162,
       "tag": "0009_majestic_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796779737756,
+      "tag": "0010_bright_sasquatch",
+      "breakpoints": true
     }
   ]
 }

@@ -350,6 +350,24 @@ queue.
   search engines in only when `VERCEL_ENV` is production; `sitemap.ts` lists
   home, both label pages, the Tienda and its products; cart, account, order
   and admin pages are `noindex`.
+- **Sales dashboard** — `/admin/ventas`, owner only (`requireOwner()`;
+  404 for staff and everyone else; "Ventas" links on `/admin/pedidos` and in
+  the account menu for owners). Periods Hoy · Últimos 7 días · Este mes · Mes
+  pasado · Este año (`?periodo=`), each vs the span right before it, in
+  Monterrey days (`src/lib/sales/periods.ts`). Sales = paid orders by
+  `paid_at`, not refunded; refunds = refund events in the range. Pure
+  aggregation in `src/lib/sales/aggregate.ts` (totals, before IVA = /1.16,
+  day/month series with empty days, by kind with the staff labels, top
+  products, delivery split, job charge collected/waived/unknown), queries in
+  `report.ts`. UI in `src/components/admin/sales/`: stat tiles with numbers
+  that count up (`CountUp`, 400 ms), the shadcn `chart` (Recharts 3) with
+  this period as blue columns and the previous as a dashed gray line on one
+  axis (`--chart-1` / `--chart-2`, validated for contrast and color vision;
+  "Ver tabla" shows the same data), ranked bars and thin split bars whose
+  widths animate; cards rise in (`.sales-rise`, 300 ms, 40 ms stagger). All
+  motion is under ~500 ms, ease-out, and off with reduced motion. Checkout
+  records each custom line's job charge in `order_line.fixed_centavos`
+  (0 = waived; null for catalog lines and older lines, shown as "sin dato").
 - **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital and laser, the per-job charges, the amount from which they are waived and minimum sheets (digital, laser), the laser sheet costs (bw, color), one section per Tienda product with its own utilidad, comisión and cost (today only the blank sheets: `tienda.hojasLaser` with cost per sheet and pack size; versions saved with the old flat Tienda fields are read into it, and `storedSettings` still writes those flat fields next to `hojasLaser` so an Instant Rollback to a build from before the split keeps the sheet prices; drop them once that rollback is no longer possible), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
 - **Blank laser sheets** (`/hojas-laser`) are sold in packs ("Paquete de 100
   hojas", `sellingUnitOf`) at the same price per sheet in every format: Tienda

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ChartColumnIcon,
   ClipboardListIcon,
   LogInIcon,
   LogOutIcon,
@@ -120,6 +121,12 @@ export function UserMenu() {
               <ClipboardListIcon />
               Pedidos (admin)
             </DropdownMenuItem>
+            {(session.user as { role?: unknown }).role === "owner" ? (
+              <DropdownMenuItem render={<Link href="/admin/ventas" />}>
+                <ChartColumnIcon />
+                Ventas (admin)
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem render={<Link href="/admin/ajustes" />}>
               <SlidersHorizontalIcon />
               Ajustes (admin)

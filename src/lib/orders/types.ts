@@ -32,6 +32,8 @@ export interface OrderLineDraft {
   designFileId: string | null;
   /** Custom labels: the sheet settings it was priced with. */
   printSpec?: PrintSpec | LaserPrintSpec | null;
+  /** Custom labels: the job charge paid, centavos before IVA (0 = waived). */
+  fixedCentavos?: number | null;
 }
 
 export type OrderLineRecord = Omit<OrderLineDraft, "config">;
