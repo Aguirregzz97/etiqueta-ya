@@ -51,6 +51,18 @@ test("configure a label from upload to add-to-cart button", async ({
     previous = await total.textContent();
   }
 
+  // A circle's quick sizes are diameters.
+  await expect(
+    page.getByRole("button", { name: "4 × 2 in", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Ø 2 in", exact: true }).click();
+  await expect(page.getByLabel("Diámetro (in)")).toHaveValue("2");
+  await expect(
+    page.getByRole("button", { name: "Ø 2 in", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(total).not.toHaveText(previous ?? "");
+  previous = await total.textContent();
+
   const labelsInput = page.getByLabel("¿Cuántas etiquetas necesitas?");
   await labelsInput.fill("5000");
   await labelsInput.press("Enter");

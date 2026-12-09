@@ -81,6 +81,23 @@ export const SIZE_PRESETS_IN: readonly { widthIn: number; heightIn: number }[] =
     { widthIn: 4, heightIn: 6 },
   ];
 
+/** Quick sizes for a circle: one diameter each. */
+export const CIRCLE_DIAMETERS_IN: readonly number[] = [1, 1.5, 2, 2.5, 3, 4];
+
+/**
+ * The quick sizes for a shape: diameters for a circle, no squares for an
+ * oval (a square oval is a circle), every preset otherwise.
+ */
+export function sizePresetsFor(
+  shape: ShapeId,
+): readonly { widthIn: number; heightIn: number }[] {
+  if (shape === "circle")
+    return CIRCLE_DIAMETERS_IN.map((d) => ({ widthIn: d, heightIn: d }));
+  if (shape === "oval")
+    return SIZE_PRESETS_IN.filter((p) => p.widthIn !== p.heightIn);
+  return SIZE_PRESETS_IN;
+}
+
 export const ROUNDED_CORNER_RADIUS_IN = 0.125;
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;

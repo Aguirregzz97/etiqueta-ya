@@ -4,7 +4,7 @@ import { RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SIZE_LIMITS_IN, SIZE_PRESETS_IN } from "@/lib/configurator/options";
+import { SIZE_LIMITS_IN, sizePresetsFor } from "@/lib/configurator/options";
 import type { ConfiguratorAction } from "@/lib/configurator/state";
 import type { LabelConfig, Unit } from "@/lib/configurator/types";
 import {
@@ -70,6 +70,7 @@ interface SizePickerProps {
 export function SizePicker({ config, designSize, dispatch }: SizePickerProps) {
   const [hint, setHint] = useState<string | null>(null);
   const isCircle = config.shape === "circle";
+  const presets = sizePresetsFor(config.shape);
 
   const commit = (field: "width" | "height", text: string): number | null => {
     const parsed = parseSize(text);
@@ -151,9 +152,11 @@ export function SizePicker({ config, designSize, dispatch }: SizePickerProps) {
         <p className="text-xs text-amber-600 dark:text-amber-400">{hint}</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {SIZE_PRESETS_IN.map((p) => {
+        {presets.map((p) => {
+          // Sizes typed in cm come back with float noise (5.08 cm → 2.0000000000000004 in).
           const active =
-            p.widthIn === config.widthIn && p.heightIn === config.heightIn;
+            Math.abs(p.widthIn - config.widthIn) < 0.001 &&
+            Math.abs(p.heightIn - config.heightIn) < 0.001;
           return (
             <Button
               key={`${p.widthIn}x${p.heightIn}`}
@@ -170,7 +173,9 @@ export function SizePicker({ config, designSize, dispatch }: SizePickerProps) {
                 });
               }}
             >
-              {p.widthIn} × {p.heightIn} in
+              {isCircle
+                ? `Ø ${p.widthIn} in`
+                : `${p.widthIn} × ${p.heightIn} in`}
             </Button>
           );
         })}
