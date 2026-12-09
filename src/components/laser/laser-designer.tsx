@@ -1,5 +1,6 @@
 "use client";
 
+import { WaiverNote } from "@/components/pricing/waiver-note";
 import { Loader2Icon, RulerIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -849,11 +850,13 @@ function LaserPrice({
     >
       {hasDesign ? (
         <>
-          <PriceLines
-            className="basis-full border-b pb-3"
-            parts={partsFromQuote(quote)}
-            itemsLabel={`Etiquetas · ${count(quote.sheets)} hojas`}
-          />
+          <div className="basis-full space-y-1.5 border-b pb-3">
+            <PriceLines
+              parts={partsFromQuote(quote)}
+              itemsLabel={`Etiquetas · ${count(quote.sheets)} hojas`}
+            />
+            <WaiverNote quote={quote} />
+          </div>
           <div className="min-w-0 space-y-0.5">
             <p
               className="text-2xl font-semibold tracking-tight tabular-nums"

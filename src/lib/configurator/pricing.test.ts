@@ -115,8 +115,12 @@ describe("quoteOrder", () => {
   });
 
   it("orders materials and laminates by cost", () => {
+    // Waiver off: near $1,500 a pricier option can lose the job charge.
     const total = (o: Partial<Pick<LabelConfig, "material" | "laminate">>) =>
-      quoteOrder({ ...defaults, ...o }, 19.75, DEFAULT_SETTINGS.digital).total;
+      quoteOrder({ ...defaults, ...o }, 19.75, {
+        ...DEFAULT_SETTINGS.digital,
+        waiveFixedFromMxn: 0,
+      }).total;
     expect(total({ material: "bopp-white" })).toBeGreaterThan(total({}));
     expect(total({ laminate: "gloss" })).toBeGreaterThan(total({}));
     expect(total({ laminate: "matte" })).toBeGreaterThan(
@@ -204,4 +208,44 @@ it("defaults to today's settings and follows a new utilidad", () => {
   });
   // price ∝ 1 / (1 − utilidad − comisión): 0.58 / 0.42
   expect(more.sheetPriceUsd / today.sheetPriceUsd).toBeCloseTo(0.58 / 0.42, 9);
+});
+
+describe("job charge waiver", () => {
+  const config = {
+    material: "bopp-white",
+    laminate: "matte",
+    shape: "rounded",
+    widthIn: 3,
+    heightIn: 2,
+    labels: 500,
+  } as const;
+  const digital = DEFAULT_SETTINGS.digital;
+  const products = () => {
+    const q = quoteOrder(config, 20, { ...digital, waiveFixedFromMxn: 0 });
+    return Math.round((q.subtotal - q.fixedMxn) * 100) / 100;
+  };
+
+  it("keeps the charge below the threshold", () => {
+    const q = quoteOrder(config, 20, {
+      ...digital,
+      waiveFixedFromMxn: products() + 0.01,
+    });
+    expect(q.fixedMxn).toBe(digital.fixedMxn);
+    expect(q.fixedWaived).toBe(false);
+  });
+
+  it("drops it when the labels reach the threshold", () => {
+    const amount = products();
+    const q = quoteOrder(config, 20, { ...digital, waiveFixedFromMxn: amount });
+    expect(q.fixedMxn).toBe(0);
+    expect(q.fixedWaived).toBe(true);
+    expect(q.subtotal).toBe(amount);
+    expect(q.waiveFromMxn).toBe(amount);
+  });
+
+  it("never drops it when the threshold is 0", () => {
+    const q = quoteOrder(config, 20, { ...digital, waiveFixedFromMxn: 0 });
+    expect(q.fixedWaived).toBe(false);
+    expect(q.waiveFromMxn).toBeNull();
+  });
 });

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { getDb } from "@/lib/db";
 import { settingsVersion, user } from "@/lib/db/schema";
 import {
+  storedSettings,
   DEFAULT_SETTINGS,
   parseStoredSettings,
   readStoredSettings,
@@ -128,7 +129,7 @@ export async function insertSettingsVersion(args: {
     const [row] = await getDb()
       .insert(settingsVersion)
       .values({
-        data: args.settings,
+        data: storedSettings(args.settings),
         baseVersion: args.baseVersion ?? 0,
         createdBy: args.userId,
         restoredFrom: args.restoredFrom ?? null,

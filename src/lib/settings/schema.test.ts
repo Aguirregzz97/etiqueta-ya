@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PRINTABLE_IN, SHEET_IN } from "@/lib/configurator/sheet-layout";
 import { LASER_FORMATS } from "@/lib/laser/formats";
 import {
+  storedSettings,
   DEFAULT_SETTINGS,
   MAX_NOTIFY_EMAILS,
   parseStoredSettings,
@@ -35,11 +36,15 @@ describe("DEFAULT_SETTINGS", () => {
       color: { fixedMxn: 150, sheetUsd: 0.55 },
     });
     expect(DEFAULT_SETTINGS.tienda).toEqual({
-      utilidad: 0,
-      comision: 0.08,
-      laserSheetUsd: 0.39,
-      laserPackSheets: 100,
+      hojasLaser: {
+        utilidad: 0,
+        comision: 0.08,
+        sheetUsd: 0.39,
+        packSheets: 100,
+      },
     });
+    expect(DEFAULT_SETTINGS.digital.waiveFixedFromMxn).toBe(1500);
+    expect(DEFAULT_SETTINGS.laser.waiveFixedFromMxn).toBe(1500);
     for (const f of LASER_FORMATS) {
       expect(DEFAULT_SETTINGS.laser.formats[f.id]).toEqual({
         marginTopIn: f.marginTopIn,
@@ -61,13 +66,21 @@ describe("validateSettings", () => {
   it("rejects percentages out of range and sums of 100 % or more", () => {
     const s = clone(DEFAULT_SETTINGS);
     s.digital.utilidad = 0.95;
-    s.tienda = { ...s.tienda, utilidad: 0.5, comision: 0.5 };
+    s.tienda.hojasLaser = {
+      ...s.tienda.hojasLaser,
+      utilidad: 0.5,
+      comision: 0.5,
+    };
+    s.digital.waiveFixedFromMxn = -1;
     const r = validateSettings(s);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.errors["digital.utilidad"]).toBe("Debe estar entre 0 % y 90 %.");
-    expect(r.errors["tienda.comision"]).toBe(
+    expect(r.errors["tienda.hojasLaser.comision"]).toBe(
       "Utilidad y comisión deben sumar menos de 100 %.",
+    );
+    expect(r.errors["digital.waiveFixedFromMxn"]).toBe(
+      "Debe estar entre $0 y $100,000.",
     );
   });
   it("rejects negative lengths and huge digital margins", () => {
@@ -205,7 +218,7 @@ describe("readStoredSettings over a base", () => {
   it("fills fields an older version lacks from the base", () => {
     const today = structuredClone(DEFAULT_SETTINGS);
     today.laser.bw.fixedMxn = 250;
-    today.tienda.laserPackSheets = 50;
+    today.tienda.hojasLaser.packSheets = 50;
     // A version saved before the job charge and pack size existed.
     const old = {
       laser: { utilidad: 0.05, comision: 0.08 },
@@ -214,7 +227,7 @@ describe("readStoredSettings over a base", () => {
     const restored = readStoredSettings(old, today);
     expect(restored?.laser.utilidad).toBe(0.05);
     expect(restored?.laser.bw.fixedMxn).toBe(250);
-    expect(restored?.tienda.laserPackSheets).toBe(50);
+    expect(restored?.tienda.hojasLaser.packSheets).toBe(50);
     expect(readStoredSettings(old)?.laser.bw.fixedMxn).toBe(150);
   });
 });
@@ -284,5 +297,57 @@ describe("settings saved before the bleed", () => {
     expect(
       readStoredSettings({ ...DEFAULT_SETTINGS, digital })?.digital.bleedMm,
     ).toBe(1);
+  });
+});
+
+describe("Tienda per product", () => {
+  it("reads an old flat Tienda into the sheets section", () => {
+    const s = readStoredSettings({
+      tienda: {
+        utilidad: 0.2,
+        comision: 0.05,
+        laserSheetUsd: 0.5,
+        laserPackSheets: 50,
+      },
+    });
+    expect(s?.tienda.hojasLaser).toEqual({
+      utilidad: 0.2,
+      comision: 0.05,
+      sheetUsd: 0.5,
+      packSheets: 50,
+    });
+  });
+  it("keeps a saved sheets section as is", () => {
+    const s = readStoredSettings({
+      tienda: {
+        hojasLaser: {
+          utilidad: 0.1,
+          comision: 0,
+          sheetUsd: 0.3,
+          packSheets: 25,
+        },
+      },
+    });
+    expect(s?.tienda.hojasLaser.packSheets).toBe(25);
+  });
+});
+
+describe("storedSettings", () => {
+  it("keeps the old flat Tienda fields for a rollback, and reads back the same", () => {
+    const s = structuredClone(DEFAULT_SETTINGS);
+    s.tienda.hojasLaser = {
+      utilidad: 0.1,
+      comision: 0.05,
+      sheetUsd: 0.45,
+      packSheets: 50,
+    };
+    const stored = storedSettings(s) as { tienda: Record<string, unknown> };
+    expect(stored.tienda).toMatchObject({
+      utilidad: 0.1,
+      comision: 0.05,
+      laserSheetUsd: 0.45,
+      laserPackSheets: 50,
+    });
+    expect(readStoredSettings(stored)?.tienda).toEqual(s.tienda);
   });
 });

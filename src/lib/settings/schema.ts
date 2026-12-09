@@ -39,6 +39,11 @@ export interface SheetPricing {
 export interface DigitalSettings extends ProfitRates {
   /** Charged once per job, MXN before IVA (no utilidad or comisión). */
   fixedMxn: number;
+  /**
+   * A line whose labels reach this (MXN before IVA, without the charge)
+   * pays no job charge; 0 = always charged.
+   */
+  waiveFixedFromMxn: number;
   /** Fewest planillas a job prints. */
   minSheets: number;
   /** Tabloid edge → printable area, left and right. */
@@ -54,16 +59,25 @@ export interface DigitalSettings extends ProfitRates {
 export interface LaserSettings extends ProfitRates {
   /** Fewest sheets a job prints. */
   minSheets: number;
+  /** Like DigitalSettings.waiveFixedFromMxn, for B/N and color alike. */
+  waiveFixedFromMxn: number;
   bw: SheetPricing;
   color: SheetPricing;
   formats: Record<LaserFormatId, LaserLayout>;
 }
 
-export interface TiendaSettings extends ProfitRates {
+/** One Tienda product's pricing: its own utilidad and comisión. */
+export interface BlankSheetsSettings extends ProfitRates {
   /** Cost of one blank laser sheet, USD, the same for every format. */
-  laserSheetUsd: number;
+  sheetUsd: number;
   /** Blank laser sheets per pack (what the cart sells). */
-  laserPackSheets: number;
+  packSheets: number;
+}
+
+/** One section per Tienda product (a product gets one when it's priced). */
+export interface TiendaSettings {
+  /** Hojas de etiquetas para tu impresora (/hojas-laser). */
+  hojasLaser: BlankSheetsSettings;
 }
 
 export interface AvisosSettings {
@@ -91,6 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
     utilidad: 0.34,
     comision: 0.08,
     fixedMxn: 150,
+    waiveFixedFromMxn: 1500,
     minSheets: 10,
     sheetMarginXIn: (SHEET_IN.width - PRINTABLE_IN.width) / 2,
     sheetMarginYIn: (SHEET_IN.height - PRINTABLE_IN.height) / 2,
@@ -101,6 +116,7 @@ export const DEFAULT_SETTINGS: Settings = {
     utilidad: 0,
     comision: 0.08,
     minSheets: 10,
+    waiveFixedFromMxn: 1500,
     bw: { fixedMxn: 150, sheetUsd: 0.39 },
     color: { fixedMxn: 150, sheetUsd: 0.55 },
     formats: Object.fromEntries(
@@ -116,10 +132,12 @@ export const DEFAULT_SETTINGS: Settings = {
     ) as Record<LaserFormatId, LaserLayout>,
   },
   tienda: {
-    utilidad: 0,
-    comision: 0.08,
-    laserSheetUsd: 0.39,
-    laserPackSheets: 100,
+    hojasLaser: {
+      utilidad: 0,
+      comision: 0.08,
+      sheetUsd: 0.39,
+      packSheets: 100,
+    },
   },
   avisos: { notifyEmails: [] },
   envio: { flatMxn: 150 },
@@ -164,6 +182,7 @@ const digital = z
     utilidad: pct,
     comision: pct,
     fixedMxn,
+    waiveFixedFromMxn: fixedMxn,
     minSheets: count(1000),
     sheetMarginXIn: sheetMargin(SHEET_IN.width),
     sheetMarginYIn: sheetMargin(SHEET_IN.height),
@@ -195,6 +214,7 @@ const laser = z
     utilidad: pct,
     comision: pct,
     minSheets: count(1000),
+    waiveFixedFromMxn: fixedMxn,
     bw: sheetPricing,
     color: sheetPricing,
     formats: z.object(
@@ -272,14 +292,16 @@ const envio = z.object({
 export const settingsSchema = z.object({
   digital,
   laser,
-  tienda: z
-    .object({
-      utilidad: pct,
-      comision: pct,
-      laserSheetUsd: sheetUsd,
-      laserPackSheets: count(10_000),
-    })
-    .superRefine(ratesRule),
+  tienda: z.object({
+    hojasLaser: z
+      .object({
+        utilidad: pct,
+        comision: pct,
+        sheetUsd,
+        packSheets: count(10_000),
+      })
+      .superRefine(ratesRule),
+  }),
   avisos,
   envio,
 });
@@ -336,6 +358,7 @@ export function readStoredSettings(
   base: Settings = DEFAULT_SETTINGS,
 ): Settings | null {
   if (!raw || typeof raw !== "object") return null;
+  raw = upgradeTienda(raw as Record<string, unknown>);
   const merged = merge(base, raw as DeepPartial<Settings>);
   // Versions saved before the bleed existed: never let the new default make
   // them invalid (bleed ≤ half the gap), whatever gap they were saved with.
@@ -348,6 +371,42 @@ export function readStoredSettings(
   }
   const result = validateSettings(merged);
   return result.ok ? result.settings : null;
+}
+
+/**
+ * What gets stored: the settings plus, for one deploy, the old flat Tienda
+ * fields, so an Instant Rollback to a build from before per-product
+ * sections still reads the owner's sheet prices (it ignores `hojasLaser`).
+ * Drop the extra fields once no older build can be rolled back to.
+ */
+export function storedSettings(settings: Settings): Record<string, unknown> {
+  const h = settings.tienda.hojasLaser;
+  return {
+    ...settings,
+    tienda: {
+      ...settings.tienda,
+      utilidad: h.utilidad,
+      comision: h.comision,
+      laserSheetUsd: h.sheetUsd,
+      laserPackSheets: h.packSheets,
+    },
+  };
+}
+
+/**
+ * Versions saved before per-product Tienda sections kept one flat utilidad,
+ * comisión, sheet cost and pack size: they belong to the sheets now.
+ */
+function upgradeTienda(raw: Record<string, unknown>): Record<string, unknown> {
+  const t = raw.tienda;
+  if (!t || typeof t !== "object" || "hojasLaser" in t) return raw;
+  const old = t as Record<string, unknown>;
+  const hojasLaser: Record<string, unknown> = {};
+  if ("utilidad" in old) hojasLaser.utilidad = old.utilidad;
+  if ("comision" in old) hojasLaser.comision = old.comision;
+  if ("laserSheetUsd" in old) hojasLaser.sheetUsd = old.laserSheetUsd;
+  if ("laserPackSheets" in old) hojasLaser.packSheets = old.laserPackSheets;
+  return { ...raw, tienda: { hojasLaser } };
 }
 
 /** A stored version over the defaults; invalid data falls back to the defaults. */

@@ -2,6 +2,7 @@
 // black and white or color) plus a fixed charge per job, so small orders pay
 // for their setup. All of it comes from the laser settings: sheet USD gets
 // utilidad and comisión on top, the job charge is MXN as typed; IVA on both.
+import { jobCharge } from "@/lib/pricing/job-charge";
 import { FX_BUFFER, IVA_RATE } from "@/lib/configurator/pricing-config";
 import { round2, saleUsd } from "@/lib/pricing/list-price";
 import type { LaserSettings } from "@/lib/settings/schema";
@@ -22,8 +23,12 @@ export interface LaserQuote {
   sheets: number;
   labelsDelivered: number;
   minimumSheets: number;
-  /** The per-job charge, MXN before IVA. */
+  /** The per-job charge applied, MXN before IVA (0 when waived). */
   fixedMxn: number;
+  /** From this labels amount (MXN before IVA) there's no charge; null = off. */
+  waiveFromMxn: number | null;
+  /** The threshold removed the charge. */
+  fixedWaived: boolean;
   subtotal: number;
   iva: number;
   total: number;
@@ -44,7 +49,11 @@ export function quoteLaserLabels(
   const labelsDelivered = sheets * perSheet;
   const { sheetUsd, fixedMxn } = laser[input.print];
   const rate = mxnPerUsd * (1 + FX_BUFFER);
-  const subtotal = round2(saleUsd(sheetUsd, laser) * sheets * rate + fixedMxn);
+  const job = jobCharge(round2(saleUsd(sheetUsd, laser) * sheets * rate), {
+    fixedMxn,
+    waiveFixedFromMxn: laser.waiveFixedFromMxn,
+  });
+  const subtotal = job.subtotal;
   const iva = round2(subtotal * IVA_RATE);
   const total = round2(subtotal + iva);
   return {
@@ -54,7 +63,9 @@ export function quoteLaserLabels(
     sheets,
     labelsDelivered,
     minimumSheets,
-    fixedMxn,
+    fixedMxn: job.fixedMxn,
+    waiveFromMxn: job.waiveFromMxn,
+    fixedWaived: job.fixedWaived,
     subtotal,
     iva,
     total,

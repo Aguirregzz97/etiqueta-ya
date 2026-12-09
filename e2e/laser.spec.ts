@@ -410,3 +410,30 @@ test("the sheet view zooms and gets sharper up close", async ({ page }) => {
   await page.getByRole("button", { name: "Una etiqueta" }).click();
   await expect(page.getByRole("button", { name: "Acercar" })).toHaveCount(0);
 });
+
+test("big enough orders drop the cargo por trabajo", async ({ page }) => {
+  await page.goto("/etiquetas-en-hoja?formato=30");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("file-input").setInputFiles({
+    name: "logo.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(189, 72),
+  });
+  await expect(page.getByTestId("file-card")).toContainText("logo.pdf");
+  const note = page.getByTestId("waiver-note").filter({ visible: true });
+  // Whatever threshold staging has saved (on by default).
+  await expect(note).toHaveText(
+    /^Sin cargo por trabajo desde \$[\d,]+\.\d\d antes de IVA$/,
+  );
+  // 30,000 labels: 1,000 sheets, far past $1,500 before IVA.
+  await page.getByTestId("laser-sheets-custom").click();
+  const labels = page.getByLabel("Cantidad de etiquetas");
+  await labels.fill("30000");
+  await labels.press("Enter");
+  await expect(note).toHaveText("Sin cargo por trabajo");
+  await expect(
+    page
+      .getByText("Cargo por trabajo", { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(0);
+});

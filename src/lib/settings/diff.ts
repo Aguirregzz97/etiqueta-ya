@@ -27,6 +27,11 @@ const FIELDS: Field[] = [
     show: mxn,
   },
   {
+    label: "Digital · sin cargo por trabajo desde",
+    get: (s) => s.digital.waiveFixedFromMxn,
+    show: mxn,
+  },
+  {
     label: "Digital · pedido mínimo",
     get: (s) => s.digital.minSheets,
     show: planillas,
@@ -57,6 +62,11 @@ const FIELDS: Field[] = [
     label: "Láser · pedido mínimo",
     get: (s) => s.laser.minSheets,
     show: sheets,
+  },
+  {
+    label: "Láser · sin cargo por trabajo desde",
+    get: (s) => s.laser.waiveFixedFromMxn,
+    show: mxn,
   },
   ...(
     [
@@ -97,16 +107,24 @@ const FIELDS: Field[] = [
       show: inch,
     },
   ]),
-  { label: "Tienda · utilidad", get: (s) => s.tienda.utilidad, show: pct },
-  { label: "Tienda · comisión", get: (s) => s.tienda.comision, show: pct },
   {
-    label: "Tienda · hoja láser en blanco · costo por hoja",
-    get: (s) => s.tienda.laserSheetUsd,
+    label: "Tienda · hojas · utilidad",
+    get: (s) => s.tienda.hojasLaser.utilidad,
+    show: pct,
+  },
+  {
+    label: "Tienda · hojas · comisión",
+    get: (s) => s.tienda.hojasLaser.comision,
+    show: pct,
+  },
+  {
+    label: "Tienda · hojas · costo por hoja",
+    get: (s) => s.tienda.hojasLaser.sheetUsd,
     show: usd,
   },
   {
-    label: "Tienda · hojas por paquete",
-    get: (s) => s.tienda.laserPackSheets,
+    label: "Tienda · hojas · hojas por paquete",
+    get: (s) => s.tienda.hojasLaser.packSheets,
     show: sheets,
   },
   { label: "Envío · precio", get: (s) => s.envio.flatMxn, show: mxn },

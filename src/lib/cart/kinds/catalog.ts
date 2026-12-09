@@ -32,7 +32,7 @@ export function stalePack(
 ): number | null {
   if (!variant.laserFormatId) return null;
   const pack = config.packSheets ?? LEGACY_PACK_SHEETS;
-  return pack === settings.tienda.laserPackSheets ? null : pack;
+  return pack === settings.tienda.hojasLaser.packSheets ? null : pack;
 }
 
 const packSheets = z.number().int().min(1).max(10_000).optional();

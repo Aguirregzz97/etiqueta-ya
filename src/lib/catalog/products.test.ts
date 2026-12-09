@@ -89,13 +89,15 @@ describe("PRODUCTS", () => {
     const sheets = getProduct("hojas-laser");
     const prices = sheets.variants.map((v) => variantPriceMxn(v, 20, tienda));
     expect(new Set(prices).size).toBe(1);
-    expect(prices[0]).toBe(listPriceMxn(0.39 * 100, 20, tienda));
-    const bigger = { ...tienda, laserPackSheets: 250 };
+    expect(prices[0]).toBe(listPriceMxn(0.39 * 100, 20, tienda.hojasLaser));
+    const bigger = {
+      hojasLaser: { ...tienda.hojasLaser, packSheets: 250 },
+    };
     expect(sellingUnitOf(sheets.variants[0], bigger)).toBe(
       "Paquete de 250 hojas",
     );
     expect(variantPriceMxn(sheets.variants[0], 20, bigger)).toBe(
-      listPriceMxn(0.39 * 250, 20, tienda),
+      listPriceMxn(0.39 * 250, 20, tienda.hojasLaser),
     );
     const roll = findVariant(getProduct("rollos-termicos"), "4x6");
     expect(sellingUnitOf(roll, tienda)).toBe(roll.sellingUnit);
@@ -104,7 +106,7 @@ describe("PRODUCTS", () => {
   it("prices USD variants at the live rate, fixed MXN variants as is", () => {
     const pack = findVariant(getProduct("hojas-laser"), "1");
     expect(variantPriceMxn(pack, 20, DEFAULT_SETTINGS.tienda)).toBe(
-      listPriceMxn(0.39 * 100, 20, DEFAULT_SETTINGS.tienda),
+      listPriceMxn(0.39 * 100, 20, DEFAULT_SETTINGS.tienda.hojasLaser),
     );
     const printer = findVariant(getProduct("impresoras"), "compacta");
     expect(variantPriceMxn(printer, 20, DEFAULT_SETTINGS.tienda)).toBeNull();
@@ -160,13 +162,15 @@ describe("price helpers", () => {
   });
 });
 
-it("prices Tienda variants with the Tienda settings", () => {
+it("prices the sheets with their own Tienda section", () => {
   const v = PRODUCTS[0].variants[0];
   expect(variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)).toBe(
     variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda),
   );
   expect(
-    variantPriceMxn(v, 20, { ...DEFAULT_SETTINGS.tienda, utilidad: 0.2 })!,
+    variantPriceMxn(v, 20, {
+      hojasLaser: { ...DEFAULT_SETTINGS.tienda.hojasLaser, utilidad: 0.2 },
+    })!,
   ).toBeGreaterThan(variantPriceMxn(v, 20, DEFAULT_SETTINGS.tienda)!);
 });
 

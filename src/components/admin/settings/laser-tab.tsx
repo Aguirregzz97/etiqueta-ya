@@ -49,7 +49,12 @@ export function LaserTab({
 }: TabProps) {
   const l = draft.laser;
   const setRates = (
-    patch: Partial<Pick<typeof l, "utilidad" | "comision" | "minSheets">>,
+    patch: Partial<
+      Pick<
+        typeof l,
+        "utilidad" | "comision" | "minSheets" | "waiveFixedFromMxn"
+      >
+    >,
   ) => setDraft({ ...draft, laser: { ...l, ...patch } });
   const setPrint = (print: "bw" | "color", patch: Partial<SheetPricing>) =>
     setDraft({
@@ -137,6 +142,20 @@ export function LaserTab({
               </div>
             </fieldset>
           ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField
+            label="Sin cargo por trabajo desde"
+            unit="MXN"
+            step={100}
+            value={l.waiveFixedFromMxn}
+            onChange={(v) => setRates({ waiveFixedFromMxn: v })}
+            error={errors["laser.waiveFixedFromMxn"]}
+            disabled={disabled}
+            hint={
+              "Si las etiquetas de un producto suman esto o más (antes de IVA), no se cobra el cargo por trabajo (blanco y negro y a color). 0 = siempre se cobra."
+            }
+          />
         </div>
         <PriceExample
           testId="settings-example-laser"

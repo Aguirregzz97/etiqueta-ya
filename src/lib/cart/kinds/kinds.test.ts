@@ -193,7 +193,7 @@ describe("catalog kind", () => {
       ],
     });
     const settings = structuredClone(DEFAULT_SETTINGS);
-    settings.tienda.laserPackSheets = 250;
+    settings.tienda.hojasLaser.packSheets = 250;
     expect(priceItem(legacy, { mxnPerUsd: 20, settings })).toBeGreaterThan(0);
     expect(priceItem(sheet, { mxnPerUsd: 20, settings })).toBeNull();
   });

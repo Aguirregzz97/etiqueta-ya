@@ -99,3 +99,41 @@ describe("laserSheetPresets", () => {
     expect(laserSheetPresets(300)).toEqual([300]);
   });
 });
+
+describe("job charge waiver", () => {
+  const input = { formatId: "30", print: "color", labels: 300 } as const;
+  // The labels' amount before IVA and without the charge.
+  const products = (s: LaserSettings) => {
+    const q = quoteLaserLabels(input, 20, { ...s, waiveFixedFromMxn: 0 });
+    return Math.round((q.subtotal - q.fixedMxn) * 100) / 100;
+  };
+
+  it("keeps the charge below the threshold", () => {
+    const amount = products(laser);
+    const q = quoteLaserLabels(input, 20, {
+      ...laser,
+      waiveFixedFromMxn: amount + 0.01,
+    });
+    expect(q.fixedMxn).toBe(laser.color.fixedMxn);
+    expect(q.fixedWaived).toBe(false);
+    expect(q.waiveFromMxn).toBe(amount + 0.01);
+  });
+
+  it("drops it when the labels reach the threshold", () => {
+    const amount = products(laser);
+    const q = quoteLaserLabels(input, 20, {
+      ...laser,
+      waiveFixedFromMxn: amount,
+    });
+    expect(q.fixedMxn).toBe(0);
+    expect(q.fixedWaived).toBe(true);
+    expect(q.subtotal).toBe(amount);
+  });
+
+  it("never drops it when the threshold is 0", () => {
+    const q = quoteLaserLabels(input, 20, { ...laser, waiveFixedFromMxn: 0 });
+    expect(q.fixedMxn).toBe(laser.color.fixedMxn);
+    expect(q.fixedWaived).toBe(false);
+    expect(q.waiveFromMxn).toBeNull();
+  });
+});

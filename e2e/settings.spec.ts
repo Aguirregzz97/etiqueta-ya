@@ -39,6 +39,25 @@ test.describe("with the staging database", () => {
     ).toBeDisabled();
   });
 
+  test("the waiver and the Tienda sheets section are in Ajustes", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    await page.goto("/admin/ajustes");
+    const panel = page.getByRole("tabpanel");
+    // Whatever amount is saved; the field is there.
+    await expect(panel.getByLabel("Sin cargo por trabajo desde")).toBeVisible();
+    await page.getByTestId("settings-tab-laser").click();
+    await expect(panel.getByLabel("Sin cargo por trabajo desde")).toBeVisible();
+    await page.getByTestId("settings-tab-tienda").click();
+    await expect(
+      panel.getByText("Hojas de etiquetas para tu impresora").first(),
+    ).toBeVisible();
+    await expect(panel.getByLabel("Hojas por paquete")).toBeVisible();
+  });
+
   test("the owner raises laser utilidad and the designer price follows", async ({
     context,
     page,

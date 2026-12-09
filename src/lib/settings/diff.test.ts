@@ -26,16 +26,22 @@ describe("diffSettings", () => {
     after.laser.color.sheetUsd = 0.6;
     after.laser.bw.fixedMxn = 1250.5;
     after.laser.minSheets = 20;
-    after.tienda.laserSheetUsd = 0.4;
-    after.tienda.laserPackSheets = 250;
+    after.digital.waiveFixedFromMxn = 2000;
+    after.laser.waiveFixedFromMxn = 0;
+    after.tienda.hojasLaser.utilidad = 0.1;
+    after.tienda.hojasLaser.sheetUsd = 0.4;
+    after.tienda.hojasLaser.packSheets = 250;
     expect(diffSettings(DEFAULT_SETTINGS, after)).toEqual([
       "Digital · cargo por trabajo $150 MXN → $200 MXN",
+      "Digital · sin cargo por trabajo desde $1,500 MXN → $2,000 MXN",
       "Digital · pedido mínimo 10 planillas → 5 planillas",
       "Láser · pedido mínimo 10 hojas → 20 hojas",
+      "Láser · sin cargo por trabajo desde $1,500 MXN → $0 MXN",
       "Láser · blanco y negro · cargo por trabajo $150 MXN → $1,250.5 MXN",
       "Láser · a color · costo por hoja 0.55 USD → 0.6 USD",
-      "Tienda · hoja láser en blanco · costo por hoja 0.39 USD → 0.4 USD",
-      "Tienda · hojas por paquete 100 hojas → 250 hojas",
+      "Tienda · hojas · utilidad 0 % → 10 %",
+      "Tienda · hojas · costo por hoja 0.39 USD → 0.4 USD",
+      "Tienda · hojas · hojas por paquete 100 hojas → 250 hojas",
     ]);
   });
   it("describes a changed notify list", () => {

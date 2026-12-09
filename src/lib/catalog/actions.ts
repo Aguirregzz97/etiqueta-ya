@@ -8,5 +8,5 @@ import { getSettings } from "@/lib/settings/server";
  */
 export async function currentLaserPackSheets(): Promise<number> {
   const { settings } = await getSettings();
-  return settings.tienda.laserPackSheets;
+  return settings.tienda.hojasLaser.packSheets;
 }

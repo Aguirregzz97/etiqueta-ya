@@ -1,3 +1,4 @@
+import { jobCharge, waiveThreshold } from "@/lib/pricing/job-charge";
 import { type DigitalSettings, type ProfitRates } from "@/lib/settings/schema";
 import { perimeterIn } from "./perimeter";
 import { CUT, FX_BUFFER, IVA_RATE, SHEET_COST_USD } from "./pricing-config";
@@ -16,8 +17,12 @@ export interface Quote {
   labelsDelivered: number;
   /** Fewest planillas a job prints (from the settings). */
   minimumSheets: number;
-  /** The per-job charge, MXN before IVA. */
+  /** The per-job charge applied, MXN before IVA (0 when waived). */
   fixedMxn: number;
+  /** From this labels amount (MXN before IVA) there's no charge; null = off. */
+  waiveFromMxn: number | null;
+  /** The threshold removed the charge. */
+  fixedWaived: boolean;
   sheetPriceUsd: number;
   subtotal: number;
   iva: number;
@@ -125,6 +130,8 @@ export function quoteOrder(
       labelsDelivered: 0,
       minimumSheets: digital.minSheets,
       fixedMxn: digital.fixedMxn,
+      waiveFromMxn: waiveThreshold(digital.waiveFixedFromMxn),
+      fixedWaived: false,
       sheetPriceUsd: 0,
       subtotal: 0,
       iva: 0,
@@ -144,7 +151,8 @@ export function quoteOrder(
   );
   const rate = mxnPerUsd * (1 + FX_BUFFER);
   // The per-job charge is MXN as typed: no utilidad, comisión or exchange.
-  const subtotal = round2(price * sheets * rate + digital.fixedMxn);
+  const job = jobCharge(round2(price * sheets * rate), digital);
+  const subtotal = job.subtotal;
   const iva = round2(subtotal * IVA_RATE);
   const total = round2(subtotal + iva);
   return {
@@ -154,7 +162,9 @@ export function quoteOrder(
     sheets,
     labelsDelivered,
     minimumSheets: digital.minSheets,
-    fixedMxn: digital.fixedMxn,
+    fixedMxn: job.fixedMxn,
+    waiveFromMxn: job.waiveFromMxn,
+    fixedWaived: job.fixedWaived,
     sheetPriceUsd: price,
     subtotal,
     iva,

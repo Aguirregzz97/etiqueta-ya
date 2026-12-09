@@ -234,7 +234,13 @@ queue.
   `FX_BUFFER`) + the job charge (no utilidad or comisión on it); then IVA
   (`src/lib/pricing/list-price.ts`, `FX_BUFFER` and IVA in
   `pricing-config.ts`). Digital labels add their own job charge the same way
-  (`quoteOrder`, `DigitalSettings.fixedMxn` / `minSheets`). The job charge
+  (`quoteOrder`, `DigitalSettings.fixedMxn` / `minSheets`). A line whose
+  labels reach `waiveFixedFromMxn` (MXN before IVA without the charge;
+  default 1,500, one for digital and one for laser B/N and color; 0 = off)
+  pays no job charge (`src/lib/pricing/job-charge.ts`; quotes report
+  `fixedWaived`), and both designers say so under the price ("Sin cargo por
+  trabajo desde $1,500" / "Sin cargo por trabajo", `waiver-note.tsx`).
+  Near the threshold a pricier option can end up cheaper in total. The job charge
   sits in the line's price, so custom label lines are one per line
   (`KindModule.maxQuantity` 1, no quantity buttons in the cart): more labels
   means "Editar". New lines above the cap are refused; a line saved above it
@@ -338,10 +344,10 @@ queue.
   search engines in only when `VERCEL_ENV` is production; `sitemap.ts` lists
   home, both label pages, the Tienda and its products; cart, account, order
   and admin pages are `noindex`.
-- **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital, laser and Tienda, the per-job charges and minimum sheets (digital, laser), the laser sheet costs (bw, color), the blank laser sheet cost and pack size (Tienda), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
+- **Admin settings** — `/admin/ajustes` (owner edits, staff view). Utilidad/comisión for digital and laser, the per-job charges, the amount from which they are waived and minimum sheets (digital, laser), the laser sheet costs (bw, color), one section per Tienda product with its own utilidad, comisión and cost (today only the blank sheets: `tienda.hojasLaser` with cost per sheet and pack size; versions saved with the old flat Tienda fields are read into it, and `storedSettings` still writes those flat fields next to `hojasLaser` so an Instant Rollback to a build from before the split keeps the sheet prices; drop them once that rollback is no longer possible), the digital planilla margins and gap, each laser format's margins and gaps, and who gets the new-order email (Avisos; empty = `ORDER_NOTIFY_EMAIL`, comma-separated) live in the append-only `settings_version` table (newest row in use; unique `base_version` rejects stale saves; restore copies an old row but keeps today's Avisos list and today's values for fields the old row predates; the shop email reads the list strictly and makes the webhook retry if it can't). `getSettings()` (`src/lib/settings/server.ts`) reads it once per request; defaults in `src/lib/settings/schema.ts` fill any field a stored version lacks. Pricing functions take the settings section as an argument and `PriceContext` carries `settings`; checkout re-prices with the current settings (a cart open while the owner saves may show a different total than checkout charges, same as the exchange rate), and checkout refuses to charge (`error: "server"`) if the settings can't be read (`getSettingsStrict()`; pages use the lenient `getSettings()`).
 - **Blank laser sheets** (`/hojas-laser`) are sold in packs ("Paquete de 100
   hojas", `sellingUnitOf`) at the same price per sheet in every format: Tienda
-  settings `laserSheetUsd` × `laserPackSheets`, converted by `variantPriceMxn`.
+  settings `hojasLaser.sheetUsd` × `hojasLaser.packSheets` with the sheets' own utilidad and comisión (`variantCost`), converted by `variantPriceMxn`.
   Cart descriptions (`describe(config, settings)`) read pack sizes and
   minimums from the settings.
 - The end-to-end specs `e2e/design-editing.spec.ts` and `e2e/laser.spec.ts` really upload to the staging

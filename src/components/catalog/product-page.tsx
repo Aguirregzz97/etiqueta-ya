@@ -71,7 +71,7 @@ export function ProductPage({
     // pack the customer sees, or ask them to look at the new one.
     if (variant.laserFormatId) {
       const now = await currentLaserPackSheets().catch(() => null);
-      if (now !== null && now !== tienda.laserPackSheets) {
+      if (now !== null && now !== tienda.hojasLaser.packSheets) {
         setAdding(false);
         setFeedback({
           kind: "error",
@@ -88,7 +88,7 @@ export function ProductPage({
         variantId: variant.id,
         // Blank sheets: the pack the customer sees (see CatalogConfig).
         ...(variant.laserFormatId
-          ? { packSheets: tienda.laserPackSheets }
+          ? { packSheets: tienda.hojasLaser.packSheets }
           : {}),
       },
       quantity: 1,

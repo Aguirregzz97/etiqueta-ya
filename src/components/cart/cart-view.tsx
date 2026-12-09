@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { PriceLines } from "@/components/pricing/price-lines";
 import { KIND_EDIT_PATH, maxQuantityOf } from "@/lib/cart/kinds";
 import { cartTotals } from "@/lib/cart/ops";
+import { formatPrice } from "@/lib/catalog/products";
 import { partsWithShipping } from "@/lib/pricing/parts";
 import { shippingQuote } from "@/lib/shipping/quote";
 import {
@@ -352,9 +353,7 @@ export function CartView({
           </p>
         </div>
         <p className="text-muted-foreground text-xs">
-          {breakdown.fixed > 0
-            ? "Cada etiqueta personalizada incluye un cargo por trabajo."
-            : "IVA incluido."}
+          {breakdown.fixed > 0 ? jobChargeNote(settings) : "IVA incluido."}
           {unpricedCount > 0
             ? ` No incluye ${unpricedCount} ${unpricedCount === 1 ? "producto" : "productos"} con precio por confirmar.`
             : ""}
@@ -380,4 +379,19 @@ export function CartView({
       </aside>
     </div>
   );
+}
+
+/**
+ * Under the cart total: which custom labels carry the job charge (those
+ * below the waiver, when it's on).
+ */
+function jobChargeNote(settings: Settings): string {
+  const d = settings.digital.waiveFixedFromMxn;
+  const l = settings.laser.waiveFixedFromMxn;
+  if (d === 0 && l === 0) {
+    return "Cada etiqueta personalizada incluye un cargo por trabajo.";
+  }
+  return d === l
+    ? `Las etiquetas personalizadas de menos de ${formatPrice(d)} (antes de IVA) incluyen un cargo por trabajo.`
+    : "Las etiquetas personalizadas más pequeñas incluyen un cargo por trabajo.";
 }

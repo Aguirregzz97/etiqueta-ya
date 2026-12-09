@@ -86,6 +86,18 @@ export function DigitalTab({
             disabled={disabled}
           />
           <NumberField
+            label="Sin cargo por trabajo desde"
+            unit="MXN"
+            step={100}
+            value={d.waiveFixedFromMxn}
+            onChange={(v) => set({ waiveFixedFromMxn: v })}
+            error={errors["digital.waiveFixedFromMxn"]}
+            disabled={disabled}
+            hint={
+              "Si las etiquetas de un producto suman esto o más (antes de IVA), no se cobra el cargo por trabajo. 0 = siempre se cobra."
+            }
+          />
+          <NumberField
             label="Pedido mínimo"
             unit="planillas"
             step={1}

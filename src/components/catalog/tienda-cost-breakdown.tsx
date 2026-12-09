@@ -8,6 +8,7 @@ import {
 } from "@/components/pricing/internal-breakdown";
 import {
   sellingUnitOf,
+  variantCost,
   variantPriceMxn,
   type Variant,
 } from "@/lib/catalog/products";
@@ -32,11 +33,8 @@ export function TiendaCostBreakdown({
   className?: string;
 }) {
   const price = variantPriceMxn(variant, fx.mxnPerUsd, tienda);
-  const sheets = variant.laserFormatId ? tienda.laserPackSheets : 1;
-  const unitUsd = variant.laserFormatId
-    ? tienda.laserSheetUsd
-    : variant.priceUsd;
-  if (price === null || unitUsd === undefined) {
+  const cost = variantCost(variant, tienda);
+  if (price === null || !cost) {
     return (
       <InternalBreakdown
         facts={[]}
@@ -54,7 +52,8 @@ export function TiendaCostBreakdown({
       </InternalBreakdown>
     );
   }
-  const sale = saleUsd(unitUsd, tienda);
+  const { unitUsd, units: sheets, rates } = cost;
+  const sale = saleUsd(unitUsd, rates);
   const rate = fx.mxnPerUsd * (1 + FX_BUFFER);
   const pack = (perUnitUsd: number) => perUnitUsd * sheets * rate;
   // listPriceMxn rounds once, after IVA: show that subtotal and let IVA be
@@ -72,8 +71,8 @@ export function TiendaCostBreakdown({
       label: variant.laserFormatId ? "Costo por hoja" : "Costo",
       usd: unitUsd,
     },
-    { label: `Utilidad ${pct(tienda.utilidad)}`, usd: sale * tienda.utilidad },
-    { label: `Comisión ${pct(tienda.comision)}`, usd: sale * tienda.comision },
+    { label: `Utilidad ${pct(rates.utilidad)}`, usd: sale * rates.utilidad },
+    { label: `Comisión ${pct(rates.comision)}`, usd: sale * rates.comision },
     { label: "Precio de venta", usd: sale, total: true },
   ];
   const rows: BreakdownRow[] = [

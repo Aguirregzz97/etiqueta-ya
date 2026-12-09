@@ -10,7 +10,7 @@ import {
 import { FX_BUFFER } from "@/lib/configurator/pricing-config";
 import { listPriceMxn, round2, saleUsd } from "@/lib/pricing/list-price";
 import { partsFromGross, type PriceParts } from "@/lib/pricing/parts";
-import type { TiendaSettings } from "@/lib/settings/schema";
+import type { ProfitRates, TiendaSettings } from "@/lib/settings/schema";
 
 export const PRODUCT_SLUGS = [
   "hojas-laser",
@@ -34,8 +34,6 @@ export interface Variant {
   sellingUnit: string;
   /** MXN, IVA included. null = "Precio por confirmar". */
   priceMxn: number | null;
-  /** List USD per selling unit, before commission, FX and IVA (priced live). */
-  priceUsd?: number;
   laserFormatId?: LaserFormatId;
   rollLabelIn?: { widthIn: number; heightIn: number };
 }
@@ -261,10 +259,7 @@ export function findVariant(product: Product, id: string | undefined): Variant {
 
 /** Whether the price follows the exchange rate (a USD cost). */
 export function pricedInUsd(variant: Variant): boolean {
-  return (
-    variant.priceMxn === null &&
-    (variant.laserFormatId !== undefined || variant.priceUsd !== undefined)
-  );
+  return variant.priceMxn === null && variant.laserFormatId !== undefined;
 }
 
 /** What one unit of the variant is ("Paquete de 100 hojas"). */
@@ -273,8 +268,28 @@ export function sellingUnitOf(
   tienda: TiendaSettings,
 ): string {
   return variant.laserFormatId
-    ? `Paquete de ${tienda.laserPackSheets.toLocaleString("es-MX")} hojas`
+    ? `Paquete de ${tienda.hojasLaser.packSheets.toLocaleString("es-MX")} hojas`
     : variant.sellingUnit;
+}
+
+/**
+ * What a USD-priced variant costs and the rates its Tienda section sets:
+ * today only blank laser sheets (sheet cost × pack, the sheets' utilidad and
+ * comisión). A product that gets a USD price gets its own Tienda section
+ * and a branch here. Null = no USD cost.
+ */
+export function variantCost(
+  variant: Variant,
+  tienda: TiendaSettings,
+): { usd: number; unitUsd: number; units: number; rates: ProfitRates } | null {
+  if (variant.priceMxn !== null || !variant.laserFormatId) return null;
+  const { sheetUsd, packSheets } = tienda.hojasLaser;
+  return {
+    usd: sheetUsd * packSheets,
+    unitUsd: sheetUsd,
+    units: packSheets,
+    rates: tienda.hojasLaser,
+  };
 }
 
 /**
@@ -287,10 +302,8 @@ export function variantPriceMxn(
   tienda: TiendaSettings,
 ): number | null {
   if (variant.priceMxn !== null) return variant.priceMxn;
-  const usd = variant.laserFormatId
-    ? tienda.laserSheetUsd * tienda.laserPackSheets
-    : variant.priceUsd;
-  return usd !== undefined ? listPriceMxn(usd, mxnPerUsd, tienda) : null;
+  const cost = variantCost(variant, tienda);
+  return cost ? listPriceMxn(cost.usd, mxnPerUsd, cost.rates) : null;
 }
 
 /**
@@ -304,15 +317,13 @@ export function variantPriceParts(
 ): PriceParts | null {
   const total = variantPriceMxn(variant, mxnPerUsd, tienda);
   if (total === null) return null;
-  const usd = variant.laserFormatId
-    ? tienda.laserSheetUsd * tienda.laserPackSheets
-    : variant.priceUsd;
-  if (variant.priceMxn !== null || usd === undefined) {
-    return partsFromGross(total);
-  }
+  const cost = variantCost(variant, tienda);
+  if (!cost) return partsFromGross(total);
   // listPriceMxn rounds once, after IVA: the amount before IVA, rounded,
   // and IVA as the rest.
-  const items = round2(saleUsd(usd, tienda) * mxnPerUsd * (1 + FX_BUFFER));
+  const items = round2(
+    saleUsd(cost.usd, cost.rates) * mxnPerUsd * (1 + FX_BUFFER),
+  );
   return { items, fixed: 0, shipping: 0, iva: round2(total - items), total };
 }
 

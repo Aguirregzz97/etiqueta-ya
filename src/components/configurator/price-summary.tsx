@@ -1,5 +1,6 @@
 "use client";
 
+import { WaiverNote } from "@/components/pricing/waiver-note";
 import { ArrowDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PriceLines } from "@/components/pricing/price-lines";
@@ -54,11 +55,13 @@ export function PriceSummary({
       )}
     >
       {quote.fits && hasDesign ? (
-        <PriceLines
-          className="basis-full border-b pb-3"
-          parts={partsFromQuote(quote)}
-          itemsLabel={`Etiquetas · ${count(quote.sheets)} planillas`}
-        />
+        <div className="basis-full space-y-1.5 border-b pb-3">
+          <PriceLines
+            parts={partsFromQuote(quote)}
+            itemsLabel={`Etiquetas · ${count(quote.sheets)} planillas`}
+          />
+          <WaiverNote quote={quote} />
+        </div>
       ) : null}
       {hasDesign ? (
         <div className="min-w-0 space-y-0.5">
