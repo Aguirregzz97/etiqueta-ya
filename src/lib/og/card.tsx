@@ -1,6 +1,8 @@
 // The share image of a page (WhatsApp, Facebook, X): the brand blue card
 // with the page's title, its one-liner and a simple drawing. Rendered by
 // next/og (Satori): flexbox divs only, every multi-child div display:flex.
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -286,7 +288,44 @@ function Art({ art }: { art: OgArt }) {
   }
 }
 
-export function ogCard({
+/** Archivo, the site's typeface (SIL OFL, see fonts/OFL.txt), as WOFF. */
+async function archivo() {
+  const file = (weight: 400 | 700 | 800) =>
+    readFile(
+      join(
+        process.cwd(),
+        "src/lib/og/fonts",
+        `archivo-latin-${weight}-normal.woff`,
+      ),
+    );
+  const [regular, bold, extraBold] = await Promise.all([
+    file(400),
+    file(700),
+    file(800),
+  ]);
+  return [
+    {
+      name: "Archivo",
+      data: regular,
+      weight: 400 as const,
+      style: "normal" as const,
+    },
+    {
+      name: "Archivo",
+      data: bold,
+      weight: 700 as const,
+      style: "normal" as const,
+    },
+    {
+      name: "Archivo",
+      data: extraBold,
+      weight: 800 as const,
+      style: "normal" as const,
+    },
+  ];
+}
+
+export async function ogCard({
   title,
   subtitle,
   art,
@@ -294,7 +333,8 @@ export function ogCard({
   title: string;
   subtitle: string;
   art: OgArt;
-}): ImageResponse {
+}): Promise<ImageResponse> {
+  const fonts = await archivo();
   return new ImageResponse(
     <div
       style={{
@@ -303,7 +343,7 @@ export function ogCard({
         height: "100%",
         background: BLUE,
         color: "#ffffff",
-        fontFamily: "sans-serif",
+        fontFamily: "Archivo",
         borderBottom: `14px solid ${ACCENT}`,
       }}
     >
@@ -362,6 +402,6 @@ export function ogCard({
         <Art art={art} />
       </div>
     </div>,
-    OG_SIZE,
+    { ...OG_SIZE, fonts },
   );
 }

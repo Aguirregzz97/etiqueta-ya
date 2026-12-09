@@ -1,3 +1,4 @@
+import { SiteAnalytics } from "@/components/site/site-analytics";
 import { SITE_DESCRIPTION } from "@/lib/site";
 import { siteUrl } from "@/lib/site-url";
 import type { Metadata } from "next";
@@ -65,6 +66,7 @@ export default function RootLayout({
             <SiteFooter />
           </CartProvider>
         </ThemeProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );

@@ -340,7 +340,13 @@ queue.
   production domain; previews: `VERCEL_URL`). Titles use the template
   "‹page› · EtiquetaYa" (pages set only their own name). Every public page
   has an `opengraph-image.tsx` drawn by `src/lib/og/card.tsx` (`next/og`,
-  1200 × 630; products through `src/lib/og/product.ts`). `robots.ts` lets
+  1200 × 630, in Archivo from `src/lib/og/fonts/` (WOFF, SIL OFL);
+  products through `src/lib/og/product.ts`). Vercel Web Analytics and Speed
+  Insights are in the root layout (`SiteAnalytics`; they report only on
+  Vercel and must be enabled in the project's dashboard). Every address is
+  cleaned first (`src/lib/analytics-url.ts`): no query strings (the order
+  link's `?t=` token), `/pedido/<id>` as `/pedido`, and `/admin` never
+  reported. `robots.ts` lets
   search engines in only when `VERCEL_ENV` is production; `sitemap.ts` lists
   home, both label pages, the Tienda and its products; cart, account, order
   and admin pages are `noindex`.
