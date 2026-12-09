@@ -350,6 +350,24 @@ queue.
   search engines in only when `VERCEL_ENV` is production; `sitemap.ts` lists
   home, both label pages, the Tienda and its products; cart, account, order
   and admin pages are `noindex`.
+- **Error monitoring** — Sentry (`@sentry/nextjs`, free plan; org and
+  project `etiqueta-ya`). On only where `NEXT_PUBLIC_SENTRY_DSN` is set
+  (Vercel Production and Preview), so local dev, tests and CI send nothing;
+  the environment comes from Vercel and the release from the commit. Init in
+  `src/instrumentation-client.ts`, `src/sentry.server.config.ts`,
+  `src/sentry.edge.config.ts` (registered by `src/instrumentation.ts`, which
+  exports `onRequestError`), shared options in `src/lib/monitoring/options.ts`;
+  `src/app/global-error.tsx` reports root render errors ("Algo salió mal").
+  Errors and tracing (10 % of traces in production); no customer data:
+  `dataCollection` turns off identity, cookies, bodies, query strings,
+  database values and local variables, and `scrub.ts` (on errors, traced
+  requests and logs) strips query strings (the `?t=` order token) and the
+  Referer, and masks emails and Drizzle's `params: …` in messages. Browser reports go
+  through the site's own tunnel (ad blockers). The app's own `console.error`
+  / `console.warn` lines (webhook, emails, print files) arrive as Sentry Logs,
+  not issues; don't add `captureConsoleIntegration` (Next echoes its own
+  request errors to the console and Sentry's Dedupe then drops the real
+  report). Source maps upload when `SENTRY_AUTH_TOKEN` is set (Vercel).
 - **Sales dashboard** — `/admin/ventas`, owner only (`requireOwner()`;
   404 for staff and everyone else; "Ventas" links on `/admin/pedidos` and in
   the account menu for owners). Periods Hoy · Últimos 7 días · Este mes · Mes
