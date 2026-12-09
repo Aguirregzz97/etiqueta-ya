@@ -335,6 +335,15 @@ queue.
   (2 × 10)"). Checkout freezes the laser line's format layout and minimum sheets in
   the same `print_spec` (`laserPrintSpecOf`). Both builders share
   `design-art.ts` (embedding, clip, fit, placeholder).
+  **Test print files without an order:** staff (client session role) get an
+  "Archivos de impresión" button beside "Agregar al carrito" in both
+  designers. It opens a confirm dialog (design, measures, sheets, warnings;
+  `src/components/print-sample/`, rows from `src/lib/print/sample-facts.ts`),
+  then builds the same files in the browser from the form's values, the
+  local design file and today's settings (`src/lib/print/sample.ts`, loaded
+  on demand for pdf-lib): planilla PDF + `.plt` for digital, the sheet PDF
+  for laser, named "Prueba …", shown and downloadable. Nothing is uploaded or
+  stored.
 - **Search and sharing.** `metadataBase` comes from `src/lib/site-url.ts`
   (production: `VERCEL_PROJECT_PRODUCTION_URL`, so it follows the
   production domain; previews: `VERCEL_URL`). Titles use the template

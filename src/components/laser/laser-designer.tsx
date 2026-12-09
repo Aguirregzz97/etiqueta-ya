@@ -20,6 +20,11 @@ import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
 import { FileDrop } from "@/components/configurator/file-drop";
 import { StepCard, type StepStatus } from "@/components/configurator/step-card";
 import { Zoomable, designKey } from "@/components/configurator/zoomable";
+import {
+  PrintSampleButton,
+  PrintSampleDialog,
+  useIsStaff,
+} from "@/components/print-sample/print-sample-dialog";
 import { LabelKindIntro } from "@/components/site/label-kind-intro";
 import type { EditSource } from "@/components/configurator/use-edit-line";
 import { Button } from "@/components/ui/button";
@@ -51,6 +56,7 @@ import {
   type LaserPrint,
   type LaserQuote,
 } from "@/lib/laser/pricing";
+import { laserSampleNotices } from "@/lib/print/sample-facts";
 import type { LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 import type { ExchangeRate } from "@/lib/fx/banxico";
@@ -158,6 +164,8 @@ export function LaserDesigner({
   const [feedback, setFeedback] = useState<AddFeedbackState>({ kind: "idle" });
   const [touched, setTouched] = useState<ReadonlySet<Step>>(() => new Set());
   const [loaded, setLoaded] = useState<LaserSource | null>(null);
+  const [sampleOpen, setSampleOpen] = useState(false);
+  const isStaff = useIsStaff();
 
   // Release replaced previews, and the last one on unmount.
   const assetRef = useRef<DesignAsset | null>(null);
@@ -356,7 +364,24 @@ export function LaserDesigner({
     disabled: !file || loadingFile || status === "loading",
     hint: null,
     footer: <AddFeedback state={feedback} />,
+    extra: isStaff ? (
+      <PrintSampleButton
+        onClick={() => setSampleOpen(true)}
+        disabled={!file || !asset || loadingFile || busy}
+      />
+    ) : null,
   };
+  const sample =
+    isStaff && file && asset
+      ? {
+          notices: laserSampleNotices({
+            format: asset.format,
+            readable: asset.kind === "image",
+          }),
+        }
+      : null;
+  // Without a design the dialog unmounts: never let it reopen by itself.
+  if (!sample && sampleOpen) setSampleOpen(false);
 
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-4 lg:grid-cols-[1.4fr_1fr] lg:gap-8 lg:p-8">
@@ -657,6 +682,45 @@ export function LaserDesigner({
           <LaserCostBreakdown quote={quote} fx={costsFx} laser={laser} />
         ) : null}
       </div>
+      {sample && file && asset ? (
+        <PrintSampleDialog
+          open={sampleOpen}
+          onOpenChange={setSampleOpen}
+          designSrc={asset.kind === "image" ? asset.src : null}
+          fileName={asset.fileName}
+          facts={[
+            {
+              label: "Formato",
+              value: `${format.perSheet} por hoja · ${format.name} (${format.model})`,
+            },
+            { label: "Etiqueta", value: sizeText(format) },
+            { label: "Impresión", value: LASER_PRINT_TEXT[print] },
+            { label: "Ajuste", value: FIT_MODES_TEXT[fit] },
+            { label: "Etiquetas", value: count(requested) },
+            {
+              label: "Imprime",
+              value: `${count(quote.sheets)} ${quote.sheets === 1 ? "hoja" : "hojas"}`,
+            },
+          ]}
+          notices={sample.notices}
+          generate={async () => {
+            const { buildLaserSampleFiles } =
+              await import("@/lib/print/sample");
+            return buildLaserSampleFiles({
+              format,
+              fit,
+              print,
+              design:
+                asset.kind === "image"
+                  ? {
+                      format: asset.format,
+                      bytes: new Uint8Array(await file.arrayBuffer()),
+                    }
+                  : null,
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -821,6 +885,7 @@ function LaserPrice({
   disabled,
   hint,
   footer,
+  extra,
   variant,
   className,
 }: {
@@ -834,6 +899,8 @@ function LaserPrice({
   /** Why the button is off (e.g. no design yet). */
   hint: string | null;
   footer: React.ReactNode;
+  /** Beside the button (staff: test print files). */
+  extra?: React.ReactNode;
   /** "bar" sits under the desktop preview; "card" ends the form on phones. */
   variant: "bar" | "card";
   className?: string;
@@ -877,16 +944,19 @@ function LaserPrice({
           Sube tu diseño para ver el precio.
         </p>
       )}
-      <Button
-        size="lg"
-        disabled={Boolean(busyLabel) || disabled}
-        onClick={onAdd}
-      >
-        {busyLabel ? (
-          <Loader2Icon aria-hidden className="motion-safe:animate-spin" />
-        ) : null}
-        {busyLabel ?? actionLabel}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {extra}
+        <Button
+          size="lg"
+          disabled={Boolean(busyLabel) || disabled}
+          onClick={onAdd}
+        >
+          {busyLabel ? (
+            <Loader2Icon aria-hidden className="motion-safe:animate-spin" />
+          ) : null}
+          {busyLabel ?? actionLabel}
+        </Button>
+      </div>
       <div className="basis-full">
         {hint && !busyLabel ? (
           <p className="text-muted-foreground text-sm">{hint}</p>

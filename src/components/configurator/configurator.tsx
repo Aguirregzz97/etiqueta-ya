@@ -23,8 +23,18 @@ import { uploadDesignFile } from "@/lib/design-files/upload";
 import type { ExchangeRate } from "@/lib/fx/banxico";
 import { OptionsPanel } from "./options-panel";
 import type { DigitalSettings } from "@/lib/settings/schema";
+import type { LabelConfig } from "@/lib/configurator/types";
+import type { PrintLayout } from "@/lib/print/line-layout";
 import { PreviewPanel } from "./preview-panel";
 import { PricePill, PriceSummary } from "./price-summary";
+import {
+  PrintSampleButton,
+  PrintSampleDialog,
+  useIsStaff,
+} from "@/components/print-sample/print-sample-dialog";
+import { LAMINATES, MATERIALS, SHAPES } from "@/lib/configurator/options";
+import { formatLength } from "@/lib/configurator/units";
+import { digitalSampleFacts } from "@/lib/print/sample-facts";
 import { useConfigurator } from "./use-configurator";
 import { useEditLine, type EditSource } from "./use-edit-line";
 
@@ -89,6 +99,26 @@ export function Configurator({
 
   // No price and no add until there's a design to print.
   const hasDesign = Boolean(state.asset && file);
+
+  // Staff: test print files from the form's values, without an order.
+  const isStaff = useIsStaff();
+  const [sampleOpen, setSampleOpen] = useState(false);
+  const sampleAsset = state.asset;
+  const sample =
+    isStaff && sampleAsset && file
+      ? digitalSampleFacts(state.config, digital, {
+          format: sampleAsset.format,
+          readable: sampleAsset.kind === "image",
+        })
+      : null;
+  // Without a design the dialog unmounts: never let it reopen by itself.
+  if (!sample && sampleOpen) setSampleOpen(false);
+  const sampleButton = isStaff ? (
+    <PrintSampleButton
+      onClick={() => setSampleOpen(true)}
+      disabled={!hasDesign || !quote.fits || busy}
+    />
+  ) : null;
 
   const addToCart = async () => {
     const asset = state.asset;
@@ -188,6 +218,7 @@ export function Configurator({
             actionLabel={editing ? "Actualizar carrito" : undefined}
             disabled={status === "loading"}
             footer={<AddFeedback state={feedback} />}
+            extra={sampleButton}
           />
         </div>
         {loadingEdit ? <EditLoadingOverlay /> : null}
@@ -272,6 +303,7 @@ export function Configurator({
           actionLabel={editing ? "Actualizar carrito" : undefined}
           disabled={status === "loading"}
           footer={<AddFeedback state={feedback} />}
+          extra={sampleButton}
         />
         {showCosts && !loadingEdit ? (
           <CostBreakdown
@@ -294,8 +326,66 @@ export function Configurator({
           })
         }
       />
+      {sample && sampleAsset && file ? (
+        <PrintSampleDialog
+          open={sampleOpen}
+          onOpenChange={setSampleOpen}
+          designSrc={sampleAsset.kind === "image" ? sampleAsset.src : null}
+          fileName={sampleAsset.fileName}
+          facts={sampleFacts(state.config, sample.layout, digital.bleedMm)}
+          notices={sample.notices}
+          generate={async () => {
+            const { buildDigitalSampleFiles } =
+              await import("@/lib/print/sample");
+            return buildDigitalSampleFiles({
+              config: state.config,
+              digital,
+              design:
+                sampleAsset.kind === "image"
+                  ? {
+                      format: sampleAsset.format,
+                      bytes: new Uint8Array(await file.arrayBuffer()),
+                    }
+                  : null,
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
+}
+
+const count = (n: number) => n.toLocaleString("es-MX");
+
+/** The confirm step's rows: what the planilla and cut file will hold. */
+function sampleFacts(
+  config: LabelConfig,
+  layout: PrintLayout,
+  bleedMm: number,
+): { label: string; value: string }[] {
+  const name = (list: readonly { id: string; label: string }[], id: string) =>
+    list.find((c) => c.id === id)?.label ?? id;
+  const size =
+    config.shape === "circle"
+      ? `Ø ${formatLength(config.widthIn, "in")}`
+      : `${formatLength(config.widthIn, "in")} × ${formatLength(config.heightIn, "in")}`;
+  return [
+    { label: "Material", value: name(MATERIALS, config.material) },
+    { label: "Laminado", value: name(LAMINATES, config.laminate) },
+    { label: "Forma", value: name(SHAPES, config.shape) },
+    { label: "Tamaño", value: size },
+    { label: "Etiquetas", value: count(config.labels) },
+    { label: "Por planilla", value: count(layout.perSheet) },
+    {
+      label: "Imprime",
+      value: `${count(layout.sheets)} ${layout.sheets === 1 ? "planilla" : "planillas"}`,
+    },
+    {
+      label: "Orientación",
+      value: layout.orientation === "portrait" ? "Vertical" : "Horizontal",
+    },
+    { label: "Sangrado", value: `${bleedMm} mm` },
+  ];
 }
 
 const noopSubscribe = () => () => {};

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signOrderToken } from "../src/lib/orders/order-token";
+import { makePdf } from "./fixtures/make-pdf";
 import {
   attachDesignFile,
   cleanup,
@@ -565,6 +566,75 @@ test.describe("with the staging database", () => {
     const customer = await browser.newContext();
     const res = await customer.request.get(`http://localhost:3000${url}`);
     expect(res.status()).toBe(404);
+    await customer.close();
+  });
+
+  test("staff make test print files from both designers; customers see no button", async ({
+    browser,
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const sampleButton = page
+      .getByTestId("print-sample")
+      .filter({ visible: true });
+    const dialog = page.getByTestId("print-sample-dialog");
+
+    // Digital: a 2 × 2 in circle → planilla PDF and cut file.
+    await page.goto("/etiquetas-para-productos");
+    await page.waitForLoadState("networkidle");
+    await expect(sampleButton).toBeDisabled();
+    await page.getByTestId("file-input").setInputFiles({
+      name: "circulo.pdf",
+      mimeType: "application/pdf",
+      buffer: makePdf(144, 144),
+    });
+    await page.getByRole("button", { name: "Círculo", exact: true }).click();
+    await sampleButton.click();
+    await expect(dialog).toContainText("circulo.pdf");
+    await expect(dialog).toContainText("Ø 2 in");
+    await expect(dialog).toContainText(/Imprime\s*\d+ planillas/);
+    await dialog.getByRole("button", { name: "Generar archivos" }).click();
+    const plt = dialog.getByRole("link", { name: "Descargar" }).nth(1);
+    await expect(dialog).toContainText("Prueba 2 in Círculo.pdf");
+    const download = page.waitForEvent("download");
+    await plt.click();
+    expect((await download).suggestedFilename()).toBe(
+      "Prueba 2 in Círculo.plt",
+    );
+    await page.keyboard.press("Escape");
+
+    // Laser: one letter sheet.
+    await page.goto("/etiquetas-en-hoja");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("file-input").setInputFiles({
+      name: "logo-3x2.pdf",
+      mimeType: "application/pdf",
+      buffer: makePdf(216, 144),
+    });
+    await expect(page.getByTestId("file-card")).toContainText("logo-3x2.pdf");
+    await sampleButton.click();
+    await expect(dialog).toContainText("50 por hoja");
+    await expect(dialog).toContainText("Blanco y negro");
+    await dialog.getByRole("button", { name: "Generar archivos" }).click();
+    await expect(dialog).toContainText("Prueba 50 por hoja BN.pdf");
+    await expect(dialog.locator("iframe")).toBeVisible();
+
+    // Customers and guests never get the button.
+    const customer = await browser.newContext();
+    const signed = await signInAs(customer, "customer");
+    created.userIds.push(signed.userId);
+    const other = await customer.newPage();
+    await other.goto("/etiquetas-para-productos");
+    await other.waitForLoadState("networkidle");
+    await other.getByTestId("file-input").setInputFiles({
+      name: "circulo.pdf",
+      mimeType: "application/pdf",
+      buffer: makePdf(144, 144),
+    });
+    await expect(other.getByTestId("file-card")).toBeVisible();
+    await expect(other.getByTestId("print-sample")).toHaveCount(0);
     await customer.close();
   });
 

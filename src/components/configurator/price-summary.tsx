@@ -27,6 +27,8 @@ interface PriceSummaryProps {
   actionLabel?: string;
   /** Full-width line under the summary (add-to-cart feedback). */
   footer?: React.ReactNode;
+  /** Beside the button (staff: test print files). */
+  extra?: React.ReactNode;
   /** "bar" sits under the desktop preview; "card" ends the form on phones. */
   variant: "bar" | "card";
   className?: string;
@@ -41,6 +43,7 @@ export function PriceSummary({
   actionLabel,
   disabled,
   footer,
+  extra,
   variant,
   className,
   ref,
@@ -85,13 +88,16 @@ export function PriceSummary({
           Sube tu diseño para ver el precio.
         </p>
       )}
-      <Button
-        size="lg"
-        disabled={!hasDesign || !quote.fits || Boolean(busyLabel) || disabled}
-        onClick={onAdd}
-      >
-        {busyLabel ?? actionLabel ?? "Agregar al carrito"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {extra}
+        <Button
+          size="lg"
+          disabled={!hasDesign || !quote.fits || Boolean(busyLabel) || disabled}
+          onClick={onAdd}
+        >
+          {busyLabel ?? actionLabel ?? "Agregar al carrito"}
+        </Button>
+      </div>
       {footer ? <div className="basis-full">{footer}</div> : null}
     </div>
   );
