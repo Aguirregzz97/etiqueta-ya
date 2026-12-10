@@ -1,28 +1,18 @@
 "use client";
 
 import { useId } from "react";
-import { Input } from "@/components/ui/input";
 import type { DeliveryDraft } from "@/lib/shipping/storage";
 import { cn } from "@/lib/utils";
 
-const mxn = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN",
-});
-
-/** "Entrega": pickup in Monterrey, or shipping priced from the postal code. */
+/** "Entrega": pickup in Monterrey, or shipping (priced with the address when paying). */
 export function DeliveryPicker({
   value,
   onChange,
-  shippingMxn,
 }: {
   value: DeliveryDraft;
   onChange: (next: DeliveryDraft) => void;
-  /** Shipping price for the typed CP; null while it isn't a valid CP. */
-  shippingMxn: number | null;
 }) {
   const name = useId();
-  const cpId = useId();
   const option = (
     method: DeliveryDraft["method"],
     title: string,
@@ -39,7 +29,7 @@ export function DeliveryPicker({
         name={name}
         className="mt-1"
         checked={value.method === method}
-        onChange={() => onChange({ ...value, method })}
+        onChange={() => onChange({ method })}
       />
       <span className="min-w-0">
         <span className="block font-medium">{title}</span>
@@ -54,34 +44,8 @@ export function DeliveryPicker({
       {option(
         "shipping",
         "Envío a domicilio",
-        "A todo México. Tu dirección la pide el pago.",
+        "A todo México. El costo se calcula con tu dirección al pagar: estándar o express.",
       )}
-      {value.method === "shipping" ? (
-        <div className="space-y-1.5 pt-1">
-          <label htmlFor={cpId} className="block text-sm font-medium">
-            Código postal
-          </label>
-          <Input
-            id={cpId}
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={5}
-            placeholder="64000"
-            value={value.postalCode}
-            onChange={(e) =>
-              onChange({
-                ...value,
-                postalCode: e.target.value.replace(/\D/g, "").slice(0, 5),
-              })
-            }
-          />
-          <p className="text-muted-foreground text-xs">
-            {shippingMxn === null
-              ? "Escribe tu código postal para calcular el envío."
-              : `Envío: ${mxn.format(shippingMxn)}`}
-          </p>
-        </div>
-      ) : null}
     </fieldset>
   );
 }

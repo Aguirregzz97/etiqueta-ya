@@ -437,6 +437,14 @@ test.describe("with the staging database", () => {
     });
     created.orderIds.push(seeded.orderId);
 
+    // The order page says which carrier and boxes the shipping was quoted for.
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    const quote = page.getByTestId("admin-shipping-quote");
+    await expect(quote).toContainText(
+      "Estafeta · Estafeta Terrestre · Estándar, ~3 días",
+    );
+    await expect(quote).toContainText("1 × caja tabloide 46 × 31 × 10 cm");
+
     await page.goto("/admin/pedidos");
     const card = (stage: string) =>
       page

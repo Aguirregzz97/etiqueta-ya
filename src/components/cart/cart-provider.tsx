@@ -54,7 +54,7 @@ const DROPPED_NOTICE =
 export type CartOpResult = { ok: true } | { ok: false; message: string };
 
 export type CheckoutOpResult =
-  | { ok: true; url: string }
+  | { ok: true; clientSecret: string; orderId: string }
   | { ok: false; message: string; problems?: LineProblem[] };
 
 const CHECKOUT_MESSAGES = {
@@ -62,8 +62,6 @@ const CHECKOUT_MESSAGES = {
   problems: "Algunos productos de tu carrito necesitan revisión.",
   "too-large":
     "Tu pedido pasa del máximo que podemos cobrar en línea. Escríbenos y lo armamos contigo.",
-  "postal-code":
-    "Escribe un código postal de 5 dígitos para calcular el envío.",
   server: "No pudimos iniciar el pago. Intenta de nuevo.",
 } as const;
 

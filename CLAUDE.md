@@ -420,11 +420,18 @@ queue.
 - The end-to-end specs `e2e/design-editing.spec.ts` and `e2e/laser.spec.ts` really upload to the staging
   Blob store, so it runs locally only (skipped when `CI` is set).
 - **Checkout and orders** (`src/lib/orders/`, `src/lib/stripe/`, `/pedido/[id]`,
-  `/api/stripe/webhook`). "Pagar" on `/carrito` calls `startCheckout`, which
+  `/api/stripe/webhook`). "Ir a pagar" on `/carrito` calls `startCheckout`, which
   re-validates and re-prices the priced lines (unpriced ones stay in the cart),
   writes `order` + `order_line` (`src/lib/db/order-schema.ts`; amounts in
-  centavos, IVA included) and redirects to Stripe's hosted Checkout (cards
-  only). Two paths move orders `pending` → `paid` / `canceled`
+  centavos, IVA included) and creates a Checkout Session with
+  `ui_mode: "form"`: Stripe's payment form embedded in `/carrito` as a
+  payment step (`src/components/cart/payment-step.tsx`,
+  `@stripe/react-stripe-js/checkout` `CheckoutFormProvider` +
+  `CheckoutForm`; cards only; `return_url` is `/pedido/[id]`). Card data
+  goes from the browser to Stripe and never through our servers; the cart
+  and the payment step say so (`CardSafetyNote`: "EtiquetaYa nunca los ve
+  ni los guarda"), and so does the home FAQ. The form type is marked beta in
+  the Stripe.js types (works on this account, test mode). Two paths move orders `pending` → `paid` / `canceled`
   (`awaiting_payment` exists for delayed payment methods, which aren't
   enabled), both through `handleCheckoutEvent` with the same effects: the
   webhook, and `/pedido/[id]` itself, which for the browser that placed a
@@ -450,13 +457,63 @@ queue.
   rarely send the shop email twice; accepted.
 
   Delivery: the cart's "Entrega" picker (pickup in Monterrey, free; or
-  shipping anywhere in Mexico, priced from the postal code by
-  `shippingQuote` in `src/lib/shipping/quote.ts` — today the flat
-  `envio.flatMxn` from /admin/ajustes → Envío, IVA included) is kept in
-  localStorage (`etiquetaya:delivery:v1`) and sent to `startCheckout`, which
-  re-prices it and gives Stripe a shipping option plus Mexico-only address
-  collection. `order.total_centavos` includes `shipping_centavos`; the price
-  breakdown shows it as "Envío" (before IVA, `partsWithShipping`). The address
+  shipping anywhere in Mexico) is kept in localStorage
+  (`etiquetaya:delivery:v1`); the address and the shipping price come in
+  the payment form ("Se calcula con tu dirección al pagar", cart total
+  "Total sin envío"). **Shipping quotes** come live from **Envia.com**
+  (`src/lib/shipping/`): `packages.ts` estimates the order's boxes from its
+  lines (weights per product and three boxes, chica / tabloide / grande,
+  in Ajustes → Envío; digital labels need the tabloid box, printers the
+  large; past the large box's limit, several large boxes); `envia.ts`
+  turns postal codes into city/state (geocodes.envia.com, no token) and
+  asks each allowed carrier (Estafeta, DHL, FedEx, Paquetexpress) in
+  parallel (`ENVIA_API_TOKEN`; api.envia.com in production, the sandbox
+  api-test.envia.com elsewhere); `choices.ts` keeps door deliveries only
+  (`dropOff` 0, plus 1 "we take it to a branch" when
+  `envio.branchDropOff`) and offers "Envío estándar" (cheapest) and "Envío
+  express" (cheapest next-day, only when Estándar is slower), each quote +
+  `envio.extraMxn` rounded up to whole pesos, IVA included, with the
+  carrier's calendar-day estimate. `quoteShipping` (`server.ts`) caches
+  rates 10 minutes per route and boxes (not empty answers). **There is no
+  fallback price**: without `ENVIA_API_TOKEN`, when Envia fails or no
+  carrier quotes the route, it's `unavailable` and the payment step shows
+  "No pudimos calcular el envío en este momento…" (pickup still works); an
+  unknown postal code is its own error; nothing to ship (software only) is
+  free. The session starts with no shipping option (Stripe requires the
+  address first), and the payment step only confirms once the current
+  address is quoted. Stripe's form shows nothing while options update, so
+  the payment step shows a "Calculando envío para tu dirección…" pill
+  (fixed at the bottom) and its summary card ("Método de envío",
+  "Calculando…") follows the option selected in the form
+  (`checkout.shipping.shippingOption`, the session state from
+  `useCheckoutForm`), with the total including it. When the customer
+  completes an address (and on each change), `CheckoutForm`'s `onChange`
+  calls `runServerUpdate` → the `quoteCheckoutShipping` action
+  (`src/lib/orders/shipping-actions.ts`; only the buyer, only a pending
+  shipping order), which quotes that order's lines to the address's postal
+  code, records the offer in `order.shipping_offers` (newest 20) and then
+  replaces the session's `shipping_options`. Offers are appended in one
+  SQL statement (`addShippingOffer`, each with an id) and only the newest
+  may set Stripe's options: an older quote that finishes late steps aside,
+  and puts the newest back if it overwrote it. Choices that would push the
+  order past `MAX_CHECKOUT_CENTAVOS` are dropped (none left: the
+  large-order message). Pressing pay while a quote runs waits for it; with
+  no quote, the payment is refused and, since Stripe's pay button can't be
+  told "not now", the Stripe checkout restarts on the same session (the
+  customer re-enters their details; "no se hizo ningún cargo"). On payment,
+  `handleCheckoutEvent` checks the charge with `paidShipping`
+  (`paid-shipping.ts`): products as created + the shipping Stripe charged,
+  which must be an amount quoted for the postal code Stripe collected;
+  a charge whose products don't add up stays unpaid ("amount mismatch"),
+  but one whose shipping matches no quote for that address is **paid with
+  `order.shipping_issue`**, a red warning on the admin order page (money
+  taken never leaves an order pending). It then sets `shipping_centavos`, `total_centavos`,
+  `shipping_postal_code` and freezes the matching choice, carrier, quote,
+  extra and boxes in `order.shipping_quote`, shown on the admin order page
+  ("Estafeta · Estafeta Terrestre · Estándar, ~5 días", cost, boxes) so
+  staff know what to buy. Orders created before offers keep the old check
+  (charged = created total). `order.total_centavos` includes
+  `shipping_centavos`; the price breakdown shows it as "Envío" (before IVA, `partsWithShipping`). The address
   Stripe collected is saved on payment (`order.shipping_address`, by
   `handleCheckoutEvent`, so the webhook and the order page both do it); a CP
   that differs from the quoted `shipping_postal_code` is flagged on the admin
@@ -476,8 +533,8 @@ queue.
   `/carrito` shows a disabled "Finalizar compra · Próximamente" instead of
   "Pagar". Preview deployments have no Stripe webhook endpoint, so orders
   created there stay `pending`; test the full flow locally with `stripe listen`.
-  `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` isn't read by the code yet (hosted
-  Checkout needs only the secret key). When resending a missed event with
+  The payment form needs `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` too; checkout
+  is only on when both keys are set. When resending a missed event with
   `stripe events resend`, resend the `checkout.session.completed` one (other
   event types are ignored). Moving to the company's Stripe account: new keys, a
   webhook endpoint for `https://<domain>/api/stripe/webhook` (events
@@ -646,9 +703,9 @@ src/lib/design-files/  # owned design-file uploads: prepare/finish actions, acce
 src/components/cart/  # header cart button, CartProvider, cart view
 src/app/carrito/    # cart page
 src/lib/orders/     # checkout (startCheckout), order access rules, paid/canceled transitions
-src/lib/stripe/     # Stripe client and hosted Checkout helpers (server-only)
+src/lib/stripe/     # Stripe client and Checkout helpers (server-only)
 src/lib/print/      # print/cut files for digital labels: cutter frame + marks, outlines, PLT writer, planilla PDF (pdf-lib); facts.ts (what to print per line, for the admin block and the shop email)
-src/lib/shipping/   # delivery types, postal codes, shipping price (shippingQuote), the cart's delivery choice
+src/lib/shipping/   # delivery types, Envia quotes (quoteShipping in server.ts, envia.ts), boxes (packages.ts), Estándar/Express (choices.ts), the cart's delivery choice
 src/app/pedido/     # order status page (/pedido/[id])
 src/lib/orders/{stages,events,admin,admin-actions,customer-email,mail,on-paid}.ts  # order stages, events, admin queries/actions, customer emails
 src/lib/orders/{email,email-parts,email-preview,notify}.ts  # shop email, shared email frame, staff preview, sending

@@ -20,6 +20,7 @@ import { OrderTimeline } from "@/components/orders/order-timeline";
 import { requireStaff } from "@/lib/admin/staff";
 import { getAdminOrder } from "@/lib/orders/admin";
 import { addressLines, postalCodeMismatch } from "@/lib/shipping/delivery";
+import { orderShippingLines } from "@/lib/shipping/describe";
 import { formatCentavos } from "@/lib/orders/email";
 import { lineImage } from "@/lib/orders/line-image";
 import { getPaidLines } from "@/lib/orders/server";
@@ -410,6 +411,25 @@ export default async function AdminOrderPage({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+              ) : null}
+              {shipped && order.shippingIssue ? (
+                <p
+                  role="alert"
+                  className="text-destructive mt-2 text-sm font-medium"
+                  data-testid="admin-shipping-issue"
+                >
+                  {order.shippingIssue}
+                </p>
+              ) : null}
+              {shipped && order.shippingQuote ? (
+                <div
+                  className="text-muted-foreground mt-2 space-y-0.5 text-sm"
+                  data-testid="admin-shipping-quote"
+                >
+                  {orderShippingLines(order.shippingQuote).map((line, i) => (
+                    <p key={i}>{line}</p>
+                  ))}
+                </div>
               ) : null}
               {mismatch ? (
                 <p role="alert" className="text-destructive mt-2 text-sm">

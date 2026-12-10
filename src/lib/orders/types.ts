@@ -1,6 +1,7 @@
 // Order shapes shared by the server, the webhook handler and the order page.
 // Pure: no server-only imports.
 
+import type { OrderShipping, ShippingOffer } from "@/lib/shipping/choices";
 import type { Fulfillment, ShippingAddress } from "@/lib/shipping/delivery";
 import type { LaserPrintSpec, PrintSpec } from "@/lib/print/print-spec";
 import type { Stage } from "./stages";
@@ -55,6 +56,12 @@ export interface OrderRecord {
   shippingCentavos: number;
   /** The CP the shipping was quoted for. */
   shippingPostalCode: string | null;
+  /** The shipping choice charged and its quote (null: pickup, older orders). */
+  shippingQuote: OrderShipping | null;
+  /** Shipping offered to Stripe while paying (null: orders from before). */
+  shippingOffers: ShippingOffer[] | null;
+  /** Paid with shipping that matched no quote: a staff warning. */
+  shippingIssue: string | null;
   /** The address Stripe collected (shipping orders). */
   shippingAddress: ShippingAddress | null;
   carrier: string | null;

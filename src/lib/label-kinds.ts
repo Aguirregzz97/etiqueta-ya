@@ -15,7 +15,6 @@ import {
   WineIcon,
   type LucideIcon,
 } from "lucide-react";
-import { formatPrice } from "./catalog/products";
 import type { LabelKind } from "./site";
 
 export type StepArt =
@@ -165,8 +164,8 @@ export interface FaqItem {
   answer: string;
 }
 
-/** The home page's questions; the shipping price comes from Ajustes → Envío. */
-export function faqItems({ shippingMxn }: { shippingMxn: number }): FaqItem[] {
+/** The home page's questions. */
+export function faqItems(): FaqItem[] {
   const [productos, hoja] = LABEL_KINDS;
   return [
     {
@@ -194,7 +193,13 @@ export function faqItems({ shippingMxn }: { shippingMxn: number }): FaqItem[] {
     },
     {
       question: "¿Hacen envíos?",
-      answer: `Sí, a todo México por ${formatPrice(shippingMxn)}. También puedes recogerlas gratis en Monterrey.`,
+      answer:
+        "Sí, a todo México por paquetería. Al pagar, con tu dirección, calculamos el envío: estándar o, si quieres, express. También puedes recogerlas gratis en Monterrey.",
+    },
+    {
+      question: "¿Es seguro pagar en línea?",
+      answer:
+        "Sí. El pago lo procesa Stripe, una de las plataformas de pago más usadas del mundo. Los datos de tu tarjeta van directo a Stripe: EtiquetaYa nunca los ve ni los guarda.",
     },
   ];
 }

@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 import { designFile } from "./design-file-schema";
+import type { OrderShipping, ShippingOffer } from "@/lib/shipping/choices";
 import type { ShippingAddress } from "@/lib/shipping/delivery";
 import type { LaserPrintSpec, PrintSpec } from "@/lib/print/print-spec";
 
@@ -41,6 +42,19 @@ export const order = pgTable(
     shippingCentavos: integer("shipping_centavos").default(0).notNull(),
     /** The postal code the shipping price was quoted for. */
     shippingPostalCode: text("shipping_postal_code"),
+    /**
+     * The shipping choice charged: speed, the carrier quote behind it (or
+     * the flat price) and the boxes it was quoted for. Null for pickup and
+     * orders from before live quotes.
+     */
+    shippingQuote: jsonb("shipping_quote").$type<OrderShipping>(),
+    /** What was offered to Stripe while paying (src/lib/shipping/choices.ts). */
+    shippingOffers: jsonb("shipping_offers").$type<ShippingOffer[]>(),
+    /**
+     * Paid, but the shipping charged doesn't match a quote for the address
+     * (staff warning; the order is still paid). Null when it matched.
+     */
+    shippingIssue: text("shipping_issue"),
     /** The address Stripe collected. */
     shippingAddress: jsonb("shipping_address").$type<ShippingAddress>(),
     /** Set when a shipping order is marked "Enviado". */

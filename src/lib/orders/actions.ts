@@ -4,11 +4,9 @@
 // the browser only says which guest items it holds.
 import { unstable_rethrow } from "next/navigation";
 import { getSession } from "@/lib/auth/server";
-import { parseItem } from "@/lib/cart/kinds";
 import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
 import { isForeignKeyViolation } from "@/lib/db/errors";
 import { loadAccountCart } from "@/lib/cart/server";
-import { MAX_LINES, type CartItem } from "@/lib/cart/types";
 import {
   ensureGuestId,
   getRequester,
@@ -17,49 +15,27 @@ import {
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { getSettingsStrict } from "@/lib/settings/server";
 import { deliverySchema } from "@/lib/shipping/delivery";
-import { shippingQuote } from "@/lib/shipping/quote";
+import type { ShippingOffer } from "@/lib/shipping/choices";
 import { getStripe, requestOrigin } from "@/lib/stripe/server";
 import {
   MAX_CHECKOUT_CENTAVOS,
   buildOrderLines,
   orderTotalCentavos,
   stripeLineItems,
-  stripeShippingParams,
-  toCentavos,
   type LineProblem,
 } from "./build";
+import { parseGuestItems } from "./guest-items";
 import { cancelPendingOrder, insertOrder, setStripeSession } from "./server";
 
 export type StartCheckoutResult =
-  | { ok: true; url: string }
+  | { ok: true; clientSecret: string; orderId: string }
   | {
       ok: false;
-      error: "empty" | "problems" | "too-large" | "postal-code" | "server";
+      error: "empty" | "problems" | "too-large" | "server";
       problems?: LineProblem[];
     };
 
 const DAY_S = 24 * 60 * 60;
-
-/** Guest items from the browser; invalid ones become problems, not silent drops. */
-function parseGuestItems(raw: unknown): {
-  items: CartItem[];
-  problems: LineProblem[];
-} {
-  const items: CartItem[] = [];
-  const problems: LineProblem[] = [];
-  if (!Array.isArray(raw)) return { items, problems };
-  for (const entry of raw.slice(0, MAX_LINES)) {
-    const item = parseItem(entry);
-    if (item) items.push(item);
-    else {
-      const id = (entry as { id?: unknown } | null)?.id;
-      if (typeof id === "string") {
-        problems.push({ lineId: id, reason: "unavailable" });
-      }
-    }
-  }
-  return { items, problems };
-}
 
 export async function startCheckout(
   guestItems: unknown,
@@ -67,7 +43,7 @@ export async function startCheckout(
 ): Promise<StartCheckoutResult> {
   try {
     const parsedDelivery = deliverySchema.safeParse(deliveryRaw);
-    if (!parsedDelivery.success) return { ok: false, error: "postal-code" };
+    if (!parsedDelivery.success) return { ok: false, error: "server" };
     const delivery = parsedDelivery.data;
     const who = await getRequester();
     const signedIn = who.userId !== null;
@@ -93,13 +69,12 @@ export async function startCheckout(
       return { ok: false, error: "problems", problems: allProblems };
     }
     if (lines.length === 0) return { ok: false, error: "empty" };
-    // Re-priced here: the browser's shipping price is never trusted.
-    let shippingCentavos = 0;
-    if (delivery.method === "shipping") {
-      const mxn = shippingQuote(delivery.postalCode, settings.envio);
-      if (mxn === null) return { ok: false, error: "postal-code" };
-      shippingCentavos = toCentavos(mxn);
-    }
+    // Shipping is priced in the payment form, for the address the customer
+    // enters (quoteCheckoutShipping), always by our server. Until then the
+    // session has no shipping option and the form doesn't let them pay.
+    const shippingCentavos = 0;
+    const offers: ShippingOffer[] | null =
+      delivery.method === "shipping" ? [] : null;
     const totalCentavos = orderTotalCentavos(lines) + shippingCentavos;
     if (totalCentavos > MAX_CHECKOUT_CENTAVOS) {
       return { ok: false, error: "too-large" };
@@ -124,8 +99,8 @@ export async function startCheckout(
         totalCentavos,
         fulfillment: delivery.method,
         shippingCentavos,
-        shippingPostalCode:
-          delivery.method === "shipping" ? delivery.postalCode : null,
+        shippingPostalCode: null,
+        shippingOffers: offers,
         lines,
       });
     } catch (error) {
@@ -161,19 +136,22 @@ export async function startCheckout(
           ...(email ? { customer_email: email } : {}),
           client_reference_id: orderId,
           metadata: { orderId, fulfillment: delivery.method },
-          ...stripeShippingParams(
-            delivery.method === "shipping" ? shippingCentavos : null,
-          ),
+          ...(delivery.method === "shipping"
+            ? { shipping_address_collection: { allowed_countries: ["MX"] } }
+            : {}),
+          // Stripe's form, embedded in our cart page: card data goes from
+          // the customer's browser to Stripe, never through our servers.
+          ui_mode: "form",
+          return_url: `${origin}/pedido/${orderId}`,
           // Stripe's maximum is 24 h; stay a minute under it.
           expires_at: Math.floor(Date.now() / 1000) + DAY_S - 60,
-          success_url: `${origin}/pedido/${orderId}`,
-          cancel_url: `${origin}/carrito`,
         },
         { idempotencyKey: `checkout-${orderId}` },
       );
-      if (!session.url) throw new Error("Stripe returned no session URL");
+      if (!session.client_secret)
+        throw new Error("Stripe returned no client secret");
       await setStripeSession(orderId, session.id);
-      return { ok: true, url: session.url };
+      return { ok: true, clientSecret: session.client_secret, orderId };
     } catch (error) {
       await cancelPendingOrder(orderId);
       throw error;

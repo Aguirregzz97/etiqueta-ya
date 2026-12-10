@@ -85,9 +85,50 @@ export interface AvisosSettings {
   notifyEmails: string[];
 }
 
+/** Carriers quoted through Envia (their Envia ids), in display order. */
+export const SHIPPING_CARRIERS = [
+  "estafeta",
+  "dhl",
+  "fedex",
+  "paquetexpress",
+] as const;
+export type ShippingCarrier = (typeof SHIPPING_CARRIERS)[number];
+
+/** Box sizes, smallest first: each fits what the smaller ones fit. */
+export const BOX_SIZES = ["small", "tabloid", "large"] as const;
+export type BoxSize = (typeof BOX_SIZES)[number];
+
+export interface ShippingBox {
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+  /** Most contents it takes, kg. */
+  maxKg: number;
+}
+
 export interface ShippingSettings {
-  /** Flat shipping price anywhere in Mexico, MXN, IVA included. */
-  flatMxn: number;
+  /** Added to each Envia quote (box, packing), MXN, IVA included. */
+  extraMxn: number;
+  /** Where packages leave from. */
+  originPostalCode: string;
+  /** Carriers to quote; at least one. */
+  carriers: ShippingCarrier[];
+  /**
+   * Also quote services where we drop the box at a carrier branch (still
+   * delivered to the customer's door); off = the carrier picks it up.
+   */
+  branchDropOff: boolean;
+  /** Estimated weights, grams. */
+  weights: {
+    /** One printed digital-label planilla (11 × 17 in). */
+    planillaG: number;
+    /** One letter sheet, printed or blank (packs = sheets × this). */
+    letterSheetG: number;
+    rollG: number;
+    printerG: number;
+    ribbonG: number;
+  };
+  boxes: Record<BoxSize, ShippingBox>;
 }
 
 export interface Settings {
@@ -140,7 +181,24 @@ export const DEFAULT_SETTINGS: Settings = {
     },
   },
   avisos: { notifyEmails: [] },
-  envio: { flatMxn: 150 },
+  envio: {
+    extraMxn: 30,
+    originPostalCode: "64000",
+    carriers: [...SHIPPING_CARRIERS],
+    branchDropOff: false,
+    weights: {
+      planillaG: 20,
+      letterSheetG: 12,
+      rollG: 400,
+      printerG: 2500,
+      ribbonG: 200,
+    },
+    boxes: {
+      small: { lengthCm: 30, widthCm: 23, heightCm: 5, maxKg: 1 },
+      tabloid: { lengthCm: 46, widthCm: 31, heightCm: 10, maxKg: 5 },
+      large: { lengthCm: 50, widthCm: 40, heightCm: 30, maxKg: 15 },
+    },
+  },
 };
 
 const PCT = "Debe estar entre 0 % y 90 %.";
@@ -281,12 +339,57 @@ const avisos = z.object({
 });
 
 const SHIP = "Debe estar entre $0 y $10,000.";
+const shipMxn = z
+  .number(SHIP)
+  .min(0, SHIP)
+  .max(10_000, SHIP)
+  .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, CENTS);
+// At least 1 g: a product that weighs nothing would ship for free.
+const GRAMS = "Debe estar entre 1 y 50,000 g.";
+const grams = z.number(GRAMS).min(1, GRAMS).max(50_000, GRAMS);
+const CM = "Debe estar entre 1 y 200 cm.";
+const cm = z.number(CM).min(1, CM).max(200, CM);
+const KG = "Debe estar entre 0.1 y 70 kg.";
+const box = z.object({
+  lengthCm: cm,
+  widthCm: cm,
+  heightCm: cm,
+  maxKg: z.number(KG).min(0.1, KG).max(70, KG),
+});
 const envio = z.object({
-  flatMxn: z
-    .number(SHIP)
-    .min(0, SHIP)
-    .max(10_000, SHIP)
-    .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, CENTS),
+  extraMxn: shipMxn,
+  originPostalCode: z
+    .string()
+    .regex(/^\d{5}$/, "Escribe un código postal de 5 dígitos."),
+  carriers: z
+    .array(z.enum(SHIPPING_CARRIERS))
+    .min(1, "Elige al menos una paquetería.")
+    .refine((c) => new Set(c).size === c.length, "Paquetería repetida."),
+  branchDropOff: z.boolean(),
+  weights: z.object({
+    planillaG: grams,
+    letterSheetG: grams,
+    rollG: grams,
+    printerG: grams,
+    ribbonG: grams,
+  }),
+  boxes: z
+    .object({ small: box, tabloid: box, large: box })
+    .superRefine((b, ctx) => {
+      // A bigger box must take at least as much as the smaller one.
+      if (b.tabloid.maxKg < b.small.maxKg)
+        ctx.addIssue({
+          code: "custom",
+          message: "Debe aguantar al menos lo de la caja chica.",
+          path: ["tabloid", "maxKg"],
+        });
+      if (b.large.maxKg < b.tabloid.maxKg)
+        ctx.addIssue({
+          code: "custom",
+          message: "Debe aguantar al menos lo de la caja tabloide.",
+          path: ["large", "maxKg"],
+        });
+    }),
 });
 
 export const settingsSchema = z.object({

@@ -89,7 +89,7 @@ test("an order above Stripe's maximum asks the customer to contact us", async ({
   await expect(page.getByRole("button", { name: /^Pagar/ })).toHaveCount(0);
 });
 
-test("shipping adds its price to the total and needs a postal code", async ({
+test("shipping is priced with the address when paying; the choice survives a reload", async ({
   page,
 }) => {
   await open(page, "/hojas-laser");
@@ -98,27 +98,37 @@ test("shipping adds its price to the total and needs a postal code", async ({
   await open(page, "/carrito");
 
   const total = page.getByTestId("cart-subtotal");
-  const money = (s: string) => Number(s.replace(/[^\d.]/g, ""));
-  const pickupTotal = money((await total.textContent()) ?? "");
+  const pickupTotal = await total.textContent();
 
   await page.getByRole("radio", { name: /Envío a domicilio/ }).check();
-  const cp = page.getByRole("textbox", { name: "Código postal" });
-  await expect(page.getByText("Escribe tu código postal")).toBeVisible();
-  await cp.fill("64000");
-  await expect(page.getByTestId("price-lines")).toContainText("Envío");
-  await expect
-    .poll(async () => money((await total.textContent()) ?? ""))
-    .toBeCloseTo(pickupTotal + 150, 2);
+  await expect(page.getByTestId("cart-shipping")).toHaveText(
+    "Se calcula con tu dirección al pagar",
+  );
+  await expect(page.getByText("Total sin envío")).toBeVisible();
+  // No shipping in the total until the address is known.
+  await expect(total).toHaveText(pickupTotal ?? "");
 
-  // The choice survives a reload.
   await page.reload();
   await expect(
     page.getByRole("radio", { name: /Envío a domicilio/ }),
   ).toBeChecked();
-  await expect(cp).toHaveValue("64000");
 
   await page.getByRole("radio", { name: /Recoger en Monterrey/ }).check();
-  await expect
-    .poll(async () => money((await total.textContent()) ?? ""))
-    .toBeCloseTo(pickupTotal, 2);
+  await expect(page.getByTestId("cart-shipping")).toHaveCount(0);
+  await expect(page.getByText("Total sin envío")).toHaveCount(0);
+});
+
+test("the cart says card data goes to Stripe, never to us", async ({
+  page,
+}) => {
+  await open(page, "/hojas-laser");
+  await page.getByRole("button", { name: "Agregar al carrito" }).click();
+  await expect(page.getByTestId("cart-count")).toHaveText("1");
+  await open(page, "/carrito");
+  // Only where online payment is on (Stripe keys configured).
+  if ((await page.getByRole("button", { name: "Ir a pagar" }).count()) === 0)
+    return;
+  await expect(page.getByTestId("card-safety")).toContainText(
+    "EtiquetaYa nunca los ve ni los guarda",
+  );
 });

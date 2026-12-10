@@ -22,7 +22,10 @@ export default async function CartPage() {
       <CartView
         mxnPerUsd={fx.mxnPerUsd}
         settings={settings}
-        checkoutEnabled={Boolean(process.env.STRIPE_SECRET_KEY)}
+        checkoutEnabled={Boolean(
+          process.env.STRIPE_SECRET_KEY &&
+          process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+        )}
       />
     </main>
   );

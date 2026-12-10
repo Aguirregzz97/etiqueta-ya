@@ -1,4 +1,9 @@
 import "server-only";
+import type { ShipLine } from "@/lib/shipping/packages";
+import {
+  MAX_SHIPPING_OFFERS,
+  type ShippingOffer,
+} from "@/lib/shipping/choices";
 import {
   and,
   asc,
@@ -33,6 +38,7 @@ export async function insertOrder(input: {
   fulfillment: Fulfillment;
   shippingCentavos: number;
   shippingPostalCode: string | null;
+  shippingOffers: ShippingOffer[] | null;
   lines: OrderLineDraft[];
 }): Promise<void> {
   const db = getDb();
@@ -47,6 +53,7 @@ export async function insertOrder(input: {
       fulfillment: input.fulfillment,
       shippingCentavos: input.shippingCentavos,
       shippingPostalCode: input.shippingPostalCode,
+      shippingOffers: input.shippingOffers,
     }),
     db.insert(orderLine).values(
       input.lines.map((line) => ({
@@ -96,6 +103,9 @@ export async function getOrder(id: string): Promise<OrderRecord | null> {
     fulfillment: isFulfillment(row.fulfillment) ? row.fulfillment : "pickup",
     shippingCentavos: row.shippingCentavos,
     shippingPostalCode: row.shippingPostalCode,
+    shippingQuote: row.shippingQuote ?? null,
+    shippingOffers: row.shippingOffers ?? null,
+    shippingIssue: row.shippingIssue,
     shippingAddress: row.shippingAddress ?? null,
     carrier: row.carrier,
     trackingNumber: row.trackingNumber,
@@ -376,6 +386,56 @@ export async function isDesignFileOrdered(designFileId: string) {
     )
     .limit(1);
   return rows.length > 0;
+}
+
+/** The order's lines as shipping needs them (kind, config, quantity). */
+export async function getShipLines(orderId: string): Promise<ShipLine[]> {
+  return getDb()
+    .select({
+      kind: orderLine.kind,
+      config: orderLine.config,
+      quantity: orderLine.quantity,
+    })
+    .from(orderLine)
+    .where(eq(orderLine.orderId, orderId))
+    .orderBy(asc(orderLine.position));
+}
+
+/**
+ * Appends a shipping offer made while the order is being paid, keeping the
+ * newest MAX_SHIPPING_OFFERS. One statement, so offers recorded at the same
+ * time (an address edited mid-quote) are all kept. False when the order is
+ * no longer pending.
+ */
+export async function addShippingOffer(
+  orderId: string,
+  offer: ShippingOffer,
+): Promise<boolean> {
+  const result = await getDb().execute(sql`
+    update "order" set shipping_offers = (
+      select coalesce(jsonb_agg(e order by n), '[]'::jsonb) from (
+        select e, n from jsonb_array_elements(
+          coalesce(shipping_offers, '[]'::jsonb) ||
+            jsonb_build_array(${JSON.stringify(offer)}::jsonb)
+        ) with ordinality as t(e, n)
+        order by n desc limit ${MAX_SHIPPING_OFFERS}
+      ) newest
+    )
+    where id = ${orderId} and status = 'pending'
+    returning id`);
+  return result.rows.length > 0;
+}
+
+/** The newest shipping offer recorded for an order (what Stripe should show). */
+export async function newestShippingOffer(
+  orderId: string,
+): Promise<ShippingOffer | null> {
+  const [row] = await getDb()
+    .select({ offers: order.shippingOffers })
+    .from(order)
+    .where(eq(order.id, orderId))
+    .limit(1);
+  return row?.offers?.at(-1) ?? null;
 }
 
 /** The Checkout Session started for this order, if any. */

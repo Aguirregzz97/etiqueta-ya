@@ -1,6 +1,7 @@
 // Turns cart items into frozen order lines. Pure: the caller supplies the
 // exchange rate and which design files the payer may use.
 import type Stripe from "stripe";
+import type { ShippingChoice } from "@/lib/shipping/choices";
 import { describeItem, priceItem, pricePartsOf } from "@/lib/cart/kinds";
 import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
 import type { CartItem, PriceContext } from "@/lib/cart/types";
@@ -129,24 +130,35 @@ export function stripeLineItems(
 }
 
 /** Stripe's shipping fields: null is pickup (no address, no charge). */
-export function stripeShippingParams(
-  shippingCentavos: number | null,
-): Pick<
-  Stripe.Checkout.SessionCreateParams,
-  "shipping_address_collection" | "shipping_options"
-> {
-  if (shippingCentavos === null) return {};
+/** One shipping choice as a Stripe shipping rate (IVA included). */
+function shippingRateData(
+  choice: ShippingChoice,
+): Stripe.Checkout.SessionCreateParams.ShippingOption.ShippingRateData {
+  const days = choice.days;
   return {
-    shipping_address_collection: { allowed_countries: ["MX"] },
-    shipping_options: [
-      {
-        shipping_rate_data: {
-          type: "fixed_amount",
-          display_name: "Envío a domicilio",
-          fixed_amount: { amount: shippingCentavos, currency: "mxn" },
-          tax_behavior: "inclusive",
-        },
-      },
-    ],
+    type: "fixed_amount",
+    display_name:
+      choice.carrier === null
+        ? "Envío a domicilio"
+        : choice.speed === "express"
+          ? "Envío express"
+          : "Envío estándar",
+    fixed_amount: { amount: toCentavos(choice.mxn), currency: "mxn" },
+    tax_behavior: "inclusive",
+    ...(days !== null && days > 0
+      ? {
+          delivery_estimate: {
+            minimum: { unit: "day" as const, value: days },
+            maximum: { unit: "day" as const, value: days },
+          },
+        }
+      : {}),
   };
+}
+
+/** The choices as the session's shipping options, Estándar first. */
+export function stripeShippingOptions(
+  choices: ShippingChoice[],
+): Stripe.Checkout.SessionCreateParams.ShippingOption[] {
+  return choices.map((c) => ({ shipping_rate_data: shippingRateData(c) }));
 }

@@ -1,3 +1,4 @@
+import type { ShippingChoice } from "@/lib/shipping/choices";
 import { describe, expect, it } from "vitest";
 import {
   PRODUCTS,
@@ -10,7 +11,7 @@ import {
   buildOrderLines,
   checkoutLimit,
   orderTotalCentavos,
-  stripeShippingParams,
+  stripeShippingOptions,
   stripeLineItems,
   toCentavos,
 } from "./build";
@@ -263,24 +264,43 @@ describe("checkoutLimit", () => {
   });
 });
 
-describe("stripeShippingParams", () => {
-  it("adds nothing for pickup", () => {
-    expect(stripeShippingParams(null)).toEqual({});
+describe("stripeShippingOptions", () => {
+  const choice = (over: Partial<ShippingChoice>): ShippingChoice => ({
+    speed: "standard",
+    mxn: 206,
+    days: 5,
+    carrier: "estafeta",
+    carrierName: "Estafeta",
+    service: "ground",
+    serviceName: "Estafeta Terrestre",
+    quoteMxn: 176,
+    ...over,
   });
-  it("collects a Mexican address and charges the shipping, IVA included", () => {
-    expect(stripeShippingParams(15000)).toEqual({
-      shipping_address_collection: { allowed_countries: ["MX"] },
-      shipping_options: [
-        {
-          shipping_rate_data: {
-            type: "fixed_amount",
-            display_name: "Envío a domicilio",
-            fixed_amount: { amount: 15000, currency: "mxn" },
-            tax_behavior: "inclusive",
-          },
-        },
-      ],
+
+  it("names each speed and charges it IVA included, with the estimate", () => {
+    const [standard, express] = stripeShippingOptions([
+      choice({}),
+      choice({ speed: "express", mxn: 222, days: 1 }),
+    ]).map((o) => o.shipping_rate_data!);
+    expect(standard).toMatchObject({
+      type: "fixed_amount",
+      display_name: "Envío estándar",
+      fixed_amount: { amount: 20600, currency: "mxn" },
+      tax_behavior: "inclusive",
+      delivery_estimate: {
+        minimum: { unit: "day", value: 5 },
+        maximum: { unit: "day", value: 5 },
+      },
     });
+    expect(express.display_name).toBe("Envío express");
+  });
+
+  it("offers free shipping when nothing ships", () => {
+    const [none] = stripeShippingOptions([
+      choice({ carrier: null, mxn: 0, days: null }),
+    ]).map((o) => o.shipping_rate_data!);
+    expect(none.fixed_amount?.amount).toBe(0);
+    expect(none.delivery_estimate).toBeUndefined();
   });
 });
 

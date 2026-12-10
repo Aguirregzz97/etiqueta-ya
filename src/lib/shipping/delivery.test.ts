@@ -8,22 +8,13 @@ import {
 } from "./delivery";
 
 describe("deliverySchema", () => {
-  it("accepts pickup, and shipping with a valid CP", () => {
+  it("accepts pickup and shipping (the address comes in the payment form)", () => {
     expect(deliverySchema.safeParse({ method: "pickup" }).success).toBe(true);
-    expect(
-      deliverySchema.safeParse({ method: "shipping", postalCode: "64000" })
-        .success,
-    ).toBe(true);
+    expect(deliverySchema.safeParse({ method: "shipping" }).success).toBe(true);
   });
-  it("refuses shipping without a valid CP, and unknown methods", () => {
-    expect(deliverySchema.safeParse({ method: "shipping" }).success).toBe(
-      false,
-    );
-    expect(
-      deliverySchema.safeParse({ method: "shipping", postalCode: "640" })
-        .success,
-    ).toBe(false);
+  it("refuses unknown methods", () => {
     expect(deliverySchema.safeParse({ method: "drone" }).success).toBe(false);
+    expect(deliverySchema.safeParse(null).success).toBe(false);
   });
 });
 

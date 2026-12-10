@@ -1,7 +1,6 @@
 // How an order reaches the customer: picked up in Monterrey or shipped.
 // Pure: shared by the cart, checkout, the webhook, pages and emails.
 import { z } from "zod";
-import { POSTAL_CODE_RE } from "./quote";
 
 export const FULFILLMENTS = ["pickup", "shipping"] as const;
 export type Fulfillment = (typeof FULFILLMENTS)[number];
@@ -13,10 +12,8 @@ export function isFulfillment(value: unknown): value is Fulfillment {
 /** What the cart sends to checkout. */
 export const deliverySchema = z.discriminatedUnion("method", [
   z.object({ method: z.literal("pickup") }),
-  z.object({
-    method: z.literal("shipping"),
-    postalCode: z.string().regex(POSTAL_CODE_RE),
-  }),
+  // The address (and so the price) is entered in Stripe's form.
+  z.object({ method: z.literal("shipping") }),
 ]);
 export type Delivery = z.infer<typeof deliverySchema>;
 

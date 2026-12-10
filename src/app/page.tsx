@@ -220,7 +220,7 @@ export default async function Home() {
       </section>
 
       <div className={cn(section, "py-16")}>
-        <Faq items={faqItems({ shippingMxn: settings.envio.flatMxn })} />
+        <Faq items={faqItems()} />
       </div>
 
       {/* Trust */}

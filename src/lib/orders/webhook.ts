@@ -5,6 +5,7 @@ import {
   addressFromStripe,
   type ShippingAddress,
 } from "@/lib/shipping/delivery";
+import { paidShipping, type PaidShippingFields } from "./paid-shipping";
 import { transitionFor } from "./transitions";
 import type { OrderRecord, OrderStatus } from "./types";
 
@@ -17,6 +18,11 @@ export interface PaidFields {
   shippingAddress: ShippingAddress | null;
 }
 
+/** On payment, a shipping order also records what shipping it paid. */
+type TransitionFields = Partial<PaidFields & PaidShippingFields> & {
+  paidAt?: Date;
+};
+
 export interface WebhookDeps {
   getOrder(id: string): Promise<OrderRecord | null>;
   /** UPDATE … WHERE status = from; false when it was already handled. */
@@ -24,7 +30,7 @@ export interface WebhookDeps {
     id: string,
     from: OrderStatus,
     to: OrderStatus,
-    fields: Partial<PaidFields> & { paidAt?: Date },
+    fields: TransitionFields,
   ): Promise<boolean>;
   /** Cart cleanup and the shop email; must be safe to run twice. */
   onPaid(order: OrderRecord): Promise<void>;
@@ -118,20 +124,26 @@ export async function handleCheckoutEvent(
     return;
   }
 
+  let shippingFields: PaidShippingFields | null = null;
   if (step.to === "paid" || step.to === "awaiting_payment") {
-    if (
-      session.amount_total !== order.totalCentavos ||
-      session.currency !== "mxn"
-    ) {
+    const charged = paidShipping(order, session);
+    if (!charged.ok) {
       deps.log(
-        `stripe: amount mismatch on order ${order.id} (${session.amount_total} ${session.currency} vs ${order.totalCentavos} mxn)`,
+        `stripe: amount mismatch on order ${order.id} (${charged.reason})`,
       );
       return;
     }
+    shippingFields = charged.fields;
+    if (shippingFields?.shippingIssue)
+      deps.log(
+        `stripe: order ${order.id} paid with unquoted shipping (${shippingFields.shippingCentavos} centavos); flagged for staff`,
+      );
   }
 
   const fields =
-    event.type === "checkout.session.completed" ? paidFields(session) : {};
+    event.type === "checkout.session.completed"
+      ? { ...paidFields(session), ...shippingFields }
+      : {};
   const changed = await deps.transition(order.id, step.from, step.to, {
     ...fields,
     ...(step.to === "paid" ? { paidAt: new Date() } : {}),

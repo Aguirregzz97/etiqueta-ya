@@ -31,6 +31,8 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@sentry/nextjs": "^11.24.0",
+    "@stripe/react-stripe-js": "8.0.0",
+    "@stripe/stripe-js": "10.5.0",
     "@vercel/analytics": "2.0.1",
     "@vercel/blob": "2.9.0",
     "@vercel/speed-insights": "2.1.1",

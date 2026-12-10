@@ -153,6 +153,7 @@ describe.skipIf(!hasDb)("deleteUnusedDesignRows (database)", () => {
       fulfillment: "pickup",
       shippingCentavos: 0,
       shippingPostalCode: null,
+      shippingOffers: null,
       lines: [
         {
           cartLineId: crypto.randomUUID(),

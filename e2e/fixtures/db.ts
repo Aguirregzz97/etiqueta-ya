@@ -74,7 +74,7 @@ export async function seedPaidOrder(
     title: "Etiquetas personalizadas",
   };
   const [row] = await db`
-    insert into "order" (id, status, owner_user_id, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at, fulfillment, shipping_centavos, shipping_postal_code, shipping_address)
+    insert into "order" (id, status, owner_user_id, owner_guest_id, email, name, phone, total_centavos, paid_at, notified_at, fulfillment, shipping_centavos, shipping_postal_code, shipping_address, shipping_quote)
     values (${orderId}, 'paid', ${ownerUserId ?? null}, ${ownerGuestId}, 'e2e@example.com', 'Cliente E2E', '+528112345678', ${opts.shipping ? 76700 : 61700}, coalesce(${opts.paidAt ?? null}::timestamp, now()), now(),
       ${opts.shipping ? "shipping" : "pickup"}, ${opts.shipping ? 15000 : 0}, ${opts.shipping?.postalCode ?? null},
       ${
@@ -87,6 +87,31 @@ export async function seedPaidOrder(
               state: "NL",
               postalCode: opts.shipping.postalCode,
               country: "MX",
+            })
+          : null
+      }::jsonb,
+      ${
+        opts.shipping
+          ? JSON.stringify({
+              source: "envia",
+              speed: "standard",
+              mxn: 150,
+              days: 3,
+              carrier: "estafeta",
+              carrierName: "Estafeta",
+              service: "ground",
+              serviceName: "Estafeta Terrestre",
+              quoteMxn: 120,
+              extraMxn: 30,
+              parcels: [
+                {
+                  box: "tabloid",
+                  lengthCm: 46,
+                  widthCm: 31,
+                  heightCm: 10,
+                  weightKg: 1.3,
+                },
+              ],
             })
           : null
       }::jsonb)

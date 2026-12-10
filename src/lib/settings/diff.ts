@@ -1,6 +1,6 @@
 // Spanish one-liners for the settings history ("Láser · utilidad 0 % → 10 %").
 import { LASER_FORMATS } from "@/lib/laser/formats";
-import type { Settings } from "./schema";
+import { BOX_SIZES, SHIPPING_CARRIERS, type Settings } from "./schema";
 
 const pct = (n: number) => `${Number((n * 100).toFixed(2))} %`;
 const inch = (n: number) => `${Number(n.toFixed(4))}″`;
@@ -11,12 +11,17 @@ const usd = (n: number) =>
   `${n.toLocaleString("es-MX", { maximumFractionDigits: 4 })} USD`;
 const sheets = (n: number) => `${n.toLocaleString("es-MX")} hojas`;
 const planillas = (n: number) => `${n.toLocaleString("es-MX")} planillas`;
+const grams = (n: number) => `${n.toLocaleString("es-MX")} g`;
+const cm = (n: number) => `${n.toLocaleString("es-MX")} cm`;
+const kg = (n: number) => `${n.toLocaleString("es-MX")} kg`;
 
 type Field = {
   label: string;
   get: (s: Settings) => number;
   show: (n: number) => string;
 };
+
+const BOX_NAME = { small: "chica", tabloid: "tabloide", large: "grande" };
 
 const FIELDS: Field[] = [
   { label: "Digital · utilidad", get: (s) => s.digital.utilidad, show: pct },
@@ -127,7 +132,38 @@ const FIELDS: Field[] = [
     get: (s) => s.tienda.hojasLaser.packSheets,
     show: sheets,
   },
-  { label: "Envío · precio", get: (s) => s.envio.flatMxn, show: mxn },
+  {
+    label: "Envío · extra sobre la cotización",
+    get: (s) => s.envio.extraMxn,
+    show: mxn,
+  },
+  ...(
+    [
+      ["planillaG", "planilla"],
+      ["letterSheetG", "hoja carta"],
+      ["rollG", "rollo"],
+      ["printerG", "impresora"],
+      ["ribbonG", "ribbon"],
+    ] as const
+  ).map(([key, name]) => ({
+    label: `Envío · peso de ${name}`,
+    get: (s: Settings) => s.envio.weights[key],
+    show: grams,
+  })),
+  ...BOX_SIZES.flatMap((size) =>
+    (
+      [
+        ["lengthCm", "largo", cm],
+        ["widthCm", "ancho", cm],
+        ["heightCm", "alto", cm],
+        ["maxKg", "hasta", kg],
+      ] as const
+    ).map(([key, name, show]) => ({
+      label: `Envío · caja ${BOX_NAME[size]} · ${name}`,
+      get: (s: Settings) => s.envio.boxes[size][key],
+      show,
+    })),
+  ),
 ];
 
 const emails = (list: string[]) => (list.length ? list.join(", ") : "ninguno");
@@ -141,5 +177,19 @@ export function diffSettings(before: Settings, after: Settings): string[] {
   if (was.join("\n") !== now.join("\n")) {
     lines.push(`Avisos · correos ${emails(was)} → ${emails(now)}`);
   }
+  const env = (s: Settings) => ({
+    carriers: SHIPPING_CARRIERS.filter((c) => s.envio.carriers.includes(c)),
+  });
+  const wasC = env(before).carriers.join(", ");
+  const nowC = env(after).carriers.join(", ");
+  if (wasC !== nowC) lines.push(`Envío · paqueterías ${wasC} → ${nowC}`);
+  if (before.envio.branchDropOff !== after.envio.branchDropOff)
+    lines.push(
+      `Envío · llevar a sucursal ${before.envio.branchDropOff ? "sí" : "no"} → ${after.envio.branchDropOff ? "sí" : "no"}`,
+    );
+  if (before.envio.originPostalCode !== after.envio.originPostalCode)
+    lines.push(
+      `Envío · CP de origen ${before.envio.originPostalCode} → ${after.envio.originPostalCode}`,
+    );
   return lines;
 }

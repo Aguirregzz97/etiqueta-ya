@@ -26,6 +26,9 @@ function makeOrder(status: OrderStatus, extra: Partial<OrderRecord> = {}) {
     fulfillment: "pickup",
     shippingCentavos: 0,
     shippingPostalCode: null,
+    shippingQuote: null,
+    shippingOffers: null,
+    shippingIssue: null,
     shippingAddress: null,
     carrier: null,
     trackingNumber: null,
@@ -146,6 +149,9 @@ describe("handleCheckoutEvent", () => {
     await handleCheckoutEvent(
       event("checkout.session.completed", {
         amount_total: 65000,
+        shipping_cost: {
+          amount_total: 15000,
+        } as Stripe.Checkout.Session["shipping_cost"],
         collected_information: {
           shipping_details: {
             name: "Ana López",
@@ -167,6 +173,110 @@ describe("handleCheckoutEvent", () => {
       postalCode: "64000",
       city: "Monterrey",
     });
+  });
+
+  it("records the shipping the customer picked in the payment form", async () => {
+    const choice = {
+      speed: "express" as const,
+      mxn: 222,
+      days: 1,
+      carrier: "estafeta",
+      carrierName: "Estafeta",
+      service: "express",
+      serviceName: "Estafeta Siguiente Día",
+      quoteMxn: 191.72,
+    };
+    const { d, now } = deps(
+      makeOrder("pending", {
+        fulfillment: "shipping",
+        shippingCentavos: 15000,
+        totalCentavos: 65000,
+        shippingOffers: [
+          {
+            id: "offer-1",
+            source: "envia",
+            postalCode: "06700",
+            extraMxn: 30,
+            parcels: [],
+            at: "2026-12-10T00:00:00Z",
+            choices: [choice],
+          },
+        ],
+      }),
+    );
+    await handleCheckoutEvent(
+      event("checkout.session.completed", {
+        amount_total: 72200,
+        shipping_cost: {
+          amount_total: 22200,
+        } as Stripe.Checkout.Session["shipping_cost"],
+        collected_information: {
+          shipping_details: {
+            name: "Ana",
+            address: { postal_code: "06700", country: "MX" },
+          },
+        } as Stripe.Checkout.Session["collected_information"],
+      }),
+      d,
+    );
+    expect(now()).toMatchObject({
+      status: "paid",
+      shippingCentavos: 22200,
+      totalCentavos: 72200,
+      shippingPostalCode: "06700",
+      shippingQuote: { speed: "express", carrierName: "Estafeta" },
+    });
+  });
+
+  it("pays an order with unquoted shipping, but flags it for staff", async () => {
+    const { d, now } = deps(
+      makeOrder("pending", {
+        fulfillment: "shipping",
+        shippingCentavos: 0,
+        totalCentavos: 50000,
+        shippingOffers: [],
+      }),
+    );
+    await handleCheckoutEvent(
+      event("checkout.session.completed", {
+        amount_total: 50100,
+        shipping_cost: {
+          amount_total: 100,
+        } as Stripe.Checkout.Session["shipping_cost"],
+      }),
+      d,
+    );
+    // The money was taken: the order is paid, never left pending.
+    expect(now().status).toBe("paid");
+    expect(now().shippingIssue).toMatch(/sin una cotización/);
+    expect(d.onPaid).toHaveBeenCalled();
+    expect(d.log).toHaveBeenCalledWith(
+      expect.stringContaining("unquoted shipping"),
+    );
+  });
+
+  it("still refuses a payment whose products don't add up", async () => {
+    const { d, now } = deps(
+      makeOrder("pending", {
+        fulfillment: "shipping",
+        shippingCentavos: 0,
+        totalCentavos: 50000,
+        shippingOffers: [],
+      }),
+    );
+    await handleCheckoutEvent(
+      event("checkout.session.completed", {
+        amount_total: 100,
+        shipping_cost: {
+          amount_total: 100,
+        } as Stripe.Checkout.Session["shipping_cost"],
+      }),
+      d,
+    );
+    expect(now().status).toBe("pending");
+    expect(d.log).toHaveBeenCalledWith(
+      expect.stringContaining("amount mismatch"),
+    );
   });
 
   it("does not repeat side effects once notified", async () => {

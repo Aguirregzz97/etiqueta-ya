@@ -245,20 +245,49 @@ it("takes the job charge in pesos and centavos only", () => {
 });
 
 describe("envio settings", () => {
-  it("defaults to a flat $150", () => {
-    expect(DEFAULT_SETTINGS.envio).toEqual({ flatMxn: 150 });
+  const at = (envio: Partial<typeof DEFAULT_SETTINGS.envio>) =>
+    validateSettings({
+      ...DEFAULT_SETTINGS,
+      envio: { ...DEFAULT_SETTINGS.envio, ...envio },
+    });
+
+  it("defaults to live quotes + $30 and the four carriers", () => {
+    expect(DEFAULT_SETTINGS.envio).toMatchObject({
+      extraMxn: 30,
+      carriers: ["estafeta", "dhl", "fedex", "paquetexpress"],
+      branchDropOff: false,
+    });
   });
+
   it("accepts 0 to 10,000 with centavos, refuses the rest", () => {
-    const at = (flatMxn: number) =>
-      validateSettings({ ...DEFAULT_SETTINGS, envio: { flatMxn } });
-    expect(at(0).ok).toBe(true);
-    expect(at(99.5).ok).toBe(true);
-    expect(at(10_000).ok).toBe(true);
-    for (const bad of [-1, 10_000.01, 1.234]) {
-      const r = at(bad);
-      expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.errors["envio.flatMxn"]).toBeTruthy();
+    for (const key of ["extraMxn"] as const) {
+      expect(at({ [key]: 0 }).ok).toBe(true);
+      expect(at({ [key]: 99.5 }).ok).toBe(true);
+      expect(at({ [key]: 10_000 }).ok).toBe(true);
+      for (const bad of [-1, 10_000.01, 1.234]) {
+        const r = at({ [key]: bad });
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.errors[`envio.${key}`]).toBeTruthy();
+      }
     }
+  });
+
+  it("needs a carrier and a 5-digit origin postal code", () => {
+    const none = at({ carriers: [] });
+    expect(!none.ok && none.errors["envio.carriers"]).toBeTruthy();
+    const cp = at({ originPostalCode: "640" });
+    expect(!cp.ok && cp.errors["envio.originPostalCode"]).toBeTruthy();
+  });
+
+  it("refuses a bigger box that takes less than a smaller one", () => {
+    const b = DEFAULT_SETTINGS.envio.boxes;
+    const r = at({ boxes: { ...b, large: { ...b.large, maxKg: 2 } } });
+    expect(!r.ok && r.errors["envio.boxes.large.maxKg"]).toBeTruthy();
+  });
+
+  it("reads a version saved with the old flat price, which is gone", () => {
+    const s = readStoredSettings({ envio: { flatMxn: 180 } });
+    expect(s?.envio).toEqual(DEFAULT_SETTINGS.envio);
   });
 });
 

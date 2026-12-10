@@ -31,11 +31,12 @@ describe("LABEL_KINDS", () => {
 });
 
 describe("faqItems", () => {
-  it("answers the six questions, with the shipping price and times", () => {
-    const items = faqItems({ shippingMxn: 150 });
-    expect(items).toHaveLength(6);
+  it("answers the seven questions, with shipping, times and card safety", () => {
+    const items = faqItems();
+    expect(items).toHaveLength(7);
     const text = items.map((i) => i.answer).join(" ");
-    expect(text).toContain("$150.00");
+    expect(text).toContain("con tu dirección");
+    expect(text).toContain("nunca los ve ni los guarda");
     expect(text).toContain("3 días hábiles");
     expect(text).toContain("congelador");
     expect(text).toContain("láser o de tinta");
