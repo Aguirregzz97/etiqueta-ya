@@ -68,15 +68,76 @@ export function pickupOverdue(
   return !!pickup && pickup.date < today;
 }
 
+/** The `n`th Monday (1-based) of a month, as its day of the month. */
+function nthMonday(year: number, month: number, n: number): number {
+  const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  return 1 + ((8 - first) % 7) + (n - 1) * 7;
+}
+
 /**
- * The next business day after `now` in Monterrey (Mon–Fri), YYYY-MM-DD:
- * the default pickup day (carriers book pickups at least a day ahead).
+ * Mexico's federal rest days (Ley Federal del Trabajo, art. 74): New Year,
+ * Constitution (1st Monday of Feb), Juárez (3rd Monday of Mar), Labor Day,
+ * Independence, Revolution (3rd Monday of Nov), Christmas, and Oct 1 when a
+ * president takes office (every six years from 2024). Carriers don't pick
+ * up on them.
+ */
+export function isMxHoliday(date: string): boolean {
+  const [y, m, d] = date.split("-").map(Number);
+  if (
+    (m === 1 && d === 1) ||
+    (m === 5 && d === 1) ||
+    (m === 9 && d === 16) ||
+    (m === 12 && d === 25) ||
+    (m === 10 && d === 1 && (y - 2024) % 6 === 0)
+  )
+    return true;
+  return (
+    (m === 2 && d === nthMonday(y, 2, 1)) ||
+    (m === 3 && d === nthMonday(y, 3, 3)) ||
+    (m === 11 && d === nthMonday(y, 11, 3))
+  );
+}
+
+/** Monday to Friday and not a federal holiday. */
+export function isBusinessDay(date: string): boolean {
+  const day = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return day !== 0 && day !== 6 && !isMxHoliday(date);
+}
+
+function businessDayAfter(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (!isBusinessDay(d.toISOString().slice(0, 10)));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The next business day after `now` in Monterrey, YYYY-MM-DD: the first
+ * day a pickup can be booked (carriers book them at least a day ahead).
  */
 export function nextBusinessDay(now: Date): string {
-  const d = new Date(`${mtyToday(now)}T12:00:00Z`);
-  do d.setUTCDate(d.getUTCDate() + 1);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
-  return d.toISOString().slice(0, 10);
+  return businessDayAfter(mtyToday(now));
+}
+
+/**
+ * The days a pickup can be booked on: the next two business days (Estafeta
+ * takes them up to two business days ahead; Envia refuses later dates).
+ */
+export function pickupDays(now: Date): [string, string] {
+  const first = nextBusinessDay(now);
+  return [first, businessDayAfter(first)];
+}
+
+/** "lun 14 de dic". */
+export function pickupDayText(date: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  })
+    .format(new Date(`${date}T12:00:00Z`))
+    .replace(",", "");
 }
 
 export const PICKUP_HOURS = { from: 9, to: 18 } as const;
@@ -87,11 +148,29 @@ export function pickupText(p: {
   timeFrom: number;
   timeTo: number;
 }): string {
-  const day = new Intl.DateTimeFormat("es-MX", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(`${p.date}T12:00:00Z`));
-  return `${day}, ${p.timeFrom}:00–${p.timeTo}:00`;
+  return `${pickupDayText(p.date)}, ${p.timeFrom}:00–${p.timeTo}:00`;
+}
+
+/**
+ * Envia's public tracking page for a guía. The link Envia returned decides
+ * where the label lives: a production one (envia.com) is used as is; the
+ * sandbox's (test.envia.com) doesn't exist, so its dashboard's page on
+ * dev.envia.com is used. Without one, `production` decides.
+ */
+export function trackingUrl(
+  trackingNumber: string,
+  stored: string | null,
+  production: boolean,
+): string {
+  let host: string | null = null;
+  try {
+    host = stored ? new URL(stored).hostname : null;
+  } catch {
+    host = null;
+  }
+  if (stored && (host === "envia.com" || host === "www.envia.com"))
+    return stored;
+  const sandbox = host ? host.endsWith("envia.com") : !production;
+  const base = sandbox ? "https://dev.envia.com" : "https://envia.com";
+  return `${base}/es-MX/tracking?label=${encodeURIComponent(trackingNumber)}`;
 }

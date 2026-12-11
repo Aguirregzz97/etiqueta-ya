@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import {
+  isMxHoliday,
+  pickupDayText,
+  pickupDays,
   mtyToday,
   mxPhone,
   nextBusinessDay,
@@ -8,6 +11,7 @@ import {
   pickupOverdue,
   pickupText,
   splitStreet,
+  trackingUrl,
 } from "./label";
 
 describe("splitStreet", () => {
@@ -98,5 +102,55 @@ describe("pickup dates", () => {
     expect(pickupOverdue({ date: "2026-12-09" }, "2026-12-10")).toBe(true);
     expect(pickupOverdue({ date: "2026-12-10" }, "2026-12-10")).toBe(false);
     expect(pickupOverdue(null, "2026-12-10")).toBe(false);
+  });
+});
+
+describe("tracking and pickup window", () => {
+  it("uses Envia's production link, and the working sandbox page", () => {
+    const prod = "https://envia.com/rastreo?label=X1&cntry_code=mx";
+    expect(trackingUrl("X1", prod, false)).toBe(prod);
+    expect(
+      trackingUrl("X2", "https://test.envia.com/rastreo?label=X2", true),
+    ).toBe("https://dev.envia.com/es-MX/tracking?label=X2");
+    expect(trackingUrl("A B", null, true)).toBe(
+      "https://envia.com/es-MX/tracking?label=A%20B",
+    );
+    expect(trackingUrl("A", null, false)).toBe(
+      "https://dev.envia.com/es-MX/tracking?label=A",
+    );
+  });
+
+  it("offers the next two business days, never weekends", () => {
+    // Thursday 10 Dec 2026 (afternoon, Monterrey): Fri 11 and Mon 14.
+    expect(pickupDays(new Date("2026-12-10T20:00:00Z"))).toEqual([
+      "2026-12-11",
+      "2026-12-14",
+    ]);
+    // Friday: Mon 14 and Tue 15.
+    expect(pickupDays(new Date("2026-12-11T18:00:00Z"))).toEqual([
+      "2026-12-14",
+      "2026-12-15",
+    ]);
+  });
+
+  it("skips Mexican federal holidays", () => {
+    // Thu 24 Dec 2026: Christmas is a Friday → Mon 28 and Tue 29.
+    expect(pickupDays(new Date("2026-12-24T18:00:00Z"))).toEqual([
+      "2026-12-28",
+      "2026-12-29",
+    ]);
+    // Revolution: 3rd Monday of Nov 2026 is the 16th.
+    expect(isMxHoliday("2026-11-16")).toBe(true);
+    expect(isMxHoliday("2026-11-20")).toBe(false);
+    // Constitution: 1st Monday of Feb 2027 is the 1st; Juárez: Mar 15.
+    expect(isMxHoliday("2027-02-01")).toBe(true);
+    expect(isMxHoliday("2027-03-15")).toBe(true);
+    expect(isMxHoliday("2027-09-16")).toBe(true);
+    expect(isMxHoliday("2030-10-01")).toBe(true);
+    expect(isMxHoliday("2027-10-01")).toBe(false);
+  });
+
+  it("writes a day without the comma some systems add", () => {
+    expect(pickupDayText("2026-12-14")).toMatch(/^lun\.? 14 de dic\.?$/);
   });
 });

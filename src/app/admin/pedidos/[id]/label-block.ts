@@ -9,6 +9,7 @@ import {
   mtyToday,
   originMissing,
   pickupOverdue,
+  trackingUrl,
 } from "@/lib/shipping/label";
 import type { ShipmentRow } from "@/lib/shipping/shipments";
 
@@ -20,6 +21,7 @@ export function labelBlock(
   settings: Settings,
   shipments: ShipmentRow[],
   now: Date = new Date(),
+  production: boolean = process.env.VERCEL_ENV === "production",
 ): {
   views: ShipmentView[];
   blocked: string | null;
@@ -39,7 +41,9 @@ export function labelBlock(
         : s.service,
     trackingNumber: s.trackingNumber,
     labelUrl: s.labelUrl,
-    trackUrl: s.trackUrl,
+    trackUrl: s.trackingNumber
+      ? trackingUrl(s.trackingNumber, s.trackUrl, production)
+      : null,
     costCentavos: s.costCentavos,
     refundedCentavos: s.refundedCentavos,
     pickup: s.pickup ?? null,

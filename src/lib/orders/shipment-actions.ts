@@ -20,6 +20,8 @@ import {
 import {
   LABEL_PRINT,
   STUCK_AFTER_MS,
+  pickupDays,
+  pickupDayText,
   mtyToday,
   mxPhone,
   originMissing,
@@ -276,8 +278,12 @@ export async function scheduleLabelsPickup(
     return fail(
       pickup.error.issues[0]?.message ?? "Revisa el día y el horario.",
     );
-  if (pickup.data.date <= mtyToday(new Date()))
-    return fail("Elige un día a partir de mañana.");
+  // Only the next two business days (no weekends or holidays).
+  const days = pickupDays(new Date());
+  if (!days.includes(pickup.data.date))
+    return fail(
+      `Estafeta recoge en los próximos dos días hábiles: ${days.map(pickupDayText).join(" o ")}. Elige uno.`,
+    );
   const today = mtyToday(new Date());
   const rows = (await getShipments(ids.data)).filter(
     (r) =>

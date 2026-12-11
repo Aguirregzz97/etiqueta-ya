@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PickupPlanner } from "@/components/admin/pickups/pickup-planner";
 import { requireStaff } from "@/lib/admin/staff";
 import { getSettings } from "@/lib/settings/server";
-import { mtyToday, nextBusinessDay, originMissing } from "@/lib/shipping/label";
+import { mtyToday, originMissing, pickupDays } from "@/lib/shipping/label";
 import { listPickupLabels } from "@/lib/shipping/shipments";
 
 export const metadata: Metadata = { title: "Recolecciones" };
@@ -27,7 +27,7 @@ export default async function RecoleccionesPage() {
       <PickupPlanner
         waiting={waiting}
         booked={booked}
-        defaultDate={nextBusinessDay(now)}
+        days={pickupDays(now)}
         originProblem={
           missing.length > 0
             ? `Completa la dirección de origen en Ajustes → Envío (${missing.join(", ")}).`

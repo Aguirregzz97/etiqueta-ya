@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -15,7 +14,12 @@ import {
 } from "@/components/ui/select";
 import { scheduleLabelsPickup } from "@/lib/orders/shipment-actions";
 import { orderLabel } from "@/lib/orders/types";
-import { PICKUP_HOURS, pickupText } from "@/lib/shipping/label";
+import {
+  PICKUP_HOURS,
+  pickupDayText,
+  pickupDays,
+  pickupText,
+} from "@/lib/shipping/label";
 import type { PickupLabel } from "@/lib/shipping/shipments";
 
 const HOURS = Array.from({ length: 14 }, (_, i) => i + 7); // 7:00–20:00
@@ -73,12 +77,17 @@ function LabelRow({
 export function PickupPlanner({
   waiting,
   booked,
-  defaultDate,
+  days: serverDays,
   originProblem,
 }: {
   waiting: PickupLabel[];
   booked: PickupLabel[];
-  defaultDate: string;
+  /**
+   * The days a pickup can be booked (the next two business days), as the
+   * server saw them; the browser works them out again from its own clock
+   * so a page left open past midnight never offers a passed day.
+   */
+  days: [string, string];
   originProblem: string | null;
 }) {
   const router = useRouter();
@@ -93,7 +102,17 @@ export function PickupPlanner({
     setKnown(ids);
     setSelected(new Set(waiting.map((l) => l.id)));
   }
-  const [date, setDate] = useState(defaultDate);
+  const [days, setDays] = useState<string[]>(serverDays);
+  const [date, setDate] = useState(serverDays[0]);
+  // Today's days (the page may have been open since yesterday).
+  const freshDays = () => {
+    const now = pickupDays(new Date());
+    if (now.join() !== days.join()) {
+      setDays(now);
+      if (!now.includes(date)) setDate(now[0]);
+    }
+    return now;
+  };
   const [from, setFrom] = useState<number>(PICKUP_HOURS.from);
   const [to, setTo] = useState<number>(PICKUP_HOURS.to);
   const [message, setMessage] = useState<{
@@ -156,6 +175,13 @@ export function PickupPlanner({
               onSubmit={(e) => {
                 e.preventDefault();
                 setMessage(null);
+                if (!freshDays().includes(date)) {
+                  setMessage({
+                    tone: "error",
+                    text: "Cambió el día: elige de nuevo cuándo recogen.",
+                  });
+                  return;
+                }
                 start(async () => {
                   const r = await scheduleLabelsPickup(
                     chosen.map((l) => l.id),
@@ -175,16 +201,33 @@ export function PickupPlanner({
               }}
             >
               <div className="grid gap-3 sm:grid-cols-3">
-                <label className="space-y-1.5 text-sm font-medium">
+                <div className="space-y-1.5 text-sm font-medium">
                   <span>Día</span>
-                  <Input
-                    type="date"
+                  <Select
+                    items={days.map((d) => ({
+                      value: d,
+                      label: pickupDayText(d),
+                    }))}
                     value={date}
-                    min={defaultDate}
-                    onChange={(e) => setDate(e.target.value)}
-                    required
-                  />
-                </label>
+                    onOpenChange={(open) => {
+                      if (open) freshDays();
+                    }}
+                    onValueChange={(v) => {
+                      if (typeof v === "string") setDate(v);
+                    }}
+                  >
+                    <SelectTrigger className="w-full" aria-label="Día">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {days.map((d) => (
+                        <SelectItem key={d} value={d}>
+                          {pickupDayText(d)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="space-y-1.5 text-sm font-medium">
                   <span>Desde</span>
                   <HourSelect

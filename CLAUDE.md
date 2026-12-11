@@ -544,7 +544,9 @@ queue.
   de nuevo" (check Envia's panel first; it refuses while younger than a
   minute). If a purchase finishes after its record was discarded, staff get
   its tracking number and are told to cancel it in Envia. With a
-  label: "Imprimir guía (4 × 6)", "Rastrear", "Programar en Recolecciones"
+  label: "Imprimir guía (4 × 6)", "Rastrear" (`trackingUrl`: Envia's
+  production link as is; the sandbox's test.envia.com doesn't exist, so
+  dev.envia.com/es-MX/tracking), "Programar en Recolecciones"
   (or the booked pickup) and "Cancelar guía" (confirm; `/ship/cancel/`,
   Envia refunds its balance (it may report 0 once a pickup is booked);
   canceled labels stay listed and a new one can be made; the dialog warns
@@ -553,8 +555,10 @@ queue.
   `src/components/admin/pickups/pickup-planner.tsx`): "Por recoger" lists
   the live labels of orders in Nuevo or En producción (not yet "Enviado")
   without a pickup, or whose booked day passed ("Recolección vencida", the
-  carrier didn't come; they can be booked again) (all selected), with a day (default the next business day in Monterrey)
-  and an hour window; "Programar recolección" books one pickup per carrier
+  carrier didn't come; they can be booked again) (all selected), with a day, one of the next two business days in
+  Monterrey (`pickupDays`: Estafeta's limit; weekends and federal holidays,
+  `isMxHoliday`, skipped; worked out again in the browser and checked on
+  the server), and an hour window; "Programar recolección" books one pickup per carrier
   with all the selected tracking numbers (`scheduleLabelsPickup`,
   `/ship/pickup/`) and records it on each label; "Programadas" groups the
   upcoming ones by day with their confirmation. **Only Estafeta** is
