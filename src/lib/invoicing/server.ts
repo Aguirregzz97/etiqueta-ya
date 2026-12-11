@@ -398,3 +398,59 @@ export async function globalsOf(month: string): Promise<InvoiceRow[]> {
     .orderBy(desc(invoice.createdAt));
   return rows.map(asRow);
 }
+
+/**
+ * What's waiting to be invoiced, for the admin's warning: each month's
+ * delivered orders without an invoice (own or global), split by whether
+ * they have billing data. Months are Monterrey's; one statement.
+ */
+export async function pendingInvoicing(): Promise<
+  {
+    month: string;
+    hasBilling: boolean;
+    orders: number;
+    totalCentavos: number;
+  }[]
+> {
+  const result = await getDb().execute(sql`
+    with delivered as (
+      select o.id, o.total_centavos, o.billing is not null as has_billing,
+        max(e.created_at) as delivered_at,
+        to_char((max(e.created_at) at time zone 'UTC') at time zone 'America/Monterrey', 'YYYY-MM') as month
+      from "order" o
+      join order_event e on e.order_id = o.id and e.stage = 'delivered'
+      where o.status = 'paid' and o.stage = 'delivered'
+      group by o.id
+    )
+    select d.month, d.has_billing, count(*)::int as orders,
+      sum(d.total_centavos)::int as total
+    from delivered d
+    where not exists (
+        select 1 from invoice i
+        where i.order_id = d.id and i.kind = 'order'
+          and i.status in ('creating', 'valid'))
+      and not exists (
+        select 1 from invoice_order io join invoice i on i.id = io.invoice_id
+        where io.order_id = d.id and i.status in ('creating', 'valid'))
+      -- Billing data: its invoice is stamped shortly after delivery, so
+      -- only a late one counts. Without: only months with no global yet
+      -- (one left out of an issued global can't be fixed from here).
+      and case when d.has_billing
+        then d.delivered_at < now() - interval '2 minutes'
+        else not exists (
+          select 1 from invoice g
+          where g.kind = 'global' and g.month = d.month
+            and g.status in ('creating', 'valid'))
+        end
+    group by d.month, d.has_billing
+    order by d.month`);
+  return result.rows.map((raw) => {
+    const r = raw as Record<string, unknown>;
+    return {
+      month: r.month as string,
+      hasBilling: Boolean(r.has_billing),
+      orders: Number(r.orders),
+      totalCentavos: Number(r.total),
+    };
+  });
+}

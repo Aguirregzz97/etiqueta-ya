@@ -43,11 +43,11 @@ export function FacturacionTab({
     <div className="space-y-6">
       <Section
         title="Factura global"
-        description="Al empezar el mes, la app timbra la factura global a público en general del mes anterior: los pedidos entregados sin factura propia. Antes del mes que elijas, la sigue haciendo tu contador, para que ninguna venta se declare dos veces."
+        description="Al cerrar cada mes, se emite desde Facturación la factura global a público en general: los pedidos entregados sin factura propia. El panel avisa cuando falta una. Antes del mes que elijas, la sigue haciendo tu contador, para que ninguna venta se declare dos veces."
       >
         <div className="max-w-xs space-y-1.5">
           <label htmlFor={monthId} className="block text-sm font-medium">
-            La app la emite desde
+            El panel la emite desde
           </label>
           <Input
             id={monthId}
@@ -68,7 +68,7 @@ export function FacturacionTab({
             {err("globalFrom") ??
               (f.globalFrom
                 ? "Bórralo para que la vuelva a hacer tu contador."
-                : "Vacío: la app no emite la global.")}
+                : "Vacío: el panel no emite la global.")}
           </p>
         </div>
       </Section>

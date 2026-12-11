@@ -8,9 +8,5 @@ export default {
   // are no pending migrations.
   buildCommand: "pnpm build && pnpm db:migrate:deploy",
   // Production only. 09:00 UTC = 03:00 in Monterrey. Needs CRON_SECRET.
-  crons: [
-    { path: "/api/cron/design-cleanup", schedule: "0 9 * * *" },
-    // Last month's factura global (a no-op once it exists).
-    { path: "/api/cron/global-invoice", schedule: "0 10 * * *" },
-  ],
+  crons: [{ path: "/api/cron/design-cleanup", schedule: "0 9 * * *" }],
 } satisfies VercelConfig;

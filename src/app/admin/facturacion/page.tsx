@@ -209,14 +209,14 @@ export default async function FacturacionPage({
         ) : !from || month < from ? (
           <p className="text-muted-foreground text-sm">
             {from
-              ? `La app emite la global desde ${monthText(from)}; la de este mes la hace tu contador.`
-              : "La app aún no emite la factura global: actívala en Ajustes → Facturación (la hace tu contador mientras tanto)."}
+              ? `El panel emite la global desde ${monthText(from)}; la de este mes la hace tu contador.`
+              : "El panel aún no emite la factura global: actívala en Ajustes → Facturación (la hace tu contador mientras tanto)."}
           </p>
         ) : !closed ? (
           <p className="text-muted-foreground text-sm">
-            Se emite sola el día 1 del mes siguiente, con los{" "}
-            {pendingGlobal.length} pedidos sin factura propia (
-            {formatCentavos(sum(pendingGlobal))} hasta hoy).
+            Emítela aquí el día 1 del mes siguiente (el SAT la pide en las 24
+            horas siguientes al cierre). Por ahora: {pendingGlobal.length}{" "}
+            pedidos sin factura propia ({formatCentavos(sum(pendingGlobal))}).
           </p>
         ) : pendingGlobal.length === 0 ? (
           <p className="text-muted-foreground text-sm">

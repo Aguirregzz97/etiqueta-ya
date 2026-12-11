@@ -31,6 +31,8 @@ const moveInput = z.object({ orderId: z.uuid(), expected: z.enum(STAGES) });
 function revalidate(orderId: string) {
   revalidatePath("/admin/pedidos");
   revalidatePath(`/admin/pedidos/${orderId}`);
+  // The admin layout's invoicing warning counts delivered orders.
+  revalidatePath("/admin", "layout");
 }
 
 async function move(

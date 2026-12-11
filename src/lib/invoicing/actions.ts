@@ -155,7 +155,7 @@ export async function requestOrderInvoice(
   )
     return { ok: false, message: "Este pedido ya tiene factura." };
   revalidatePath(`/pedido/${found.id}`);
-  revalidatePath(`/admin/pedidos/${found.id}`);
+  revalidatePath("/admin", "layout");
   if (found.stage !== "delivered")
     return {
       ok: true,
@@ -182,7 +182,8 @@ export type StaffInvoiceResult =
 
 function revalidateOrder(orderId: string | null) {
   if (orderId) revalidatePath(`/admin/pedidos/${orderId}`);
-  revalidatePath("/admin/facturacion");
+  // Also the admin layout's invoicing warning.
+  revalidatePath("/admin", "layout");
 }
 
 const uuid = z.uuid();
@@ -275,6 +276,6 @@ export async function staffIssueGlobal(
     byUserId: staff.userId,
     retry: retry?.data,
   });
-  revalidatePath("/admin/facturacion");
+  revalidatePath("/admin", "layout");
   return result;
 }

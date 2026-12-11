@@ -649,9 +649,12 @@ queue.
   delivered in a month (Monterrey, `period.ts`) without billing data or its
   own invoice, one ticket each (01010101/ACT), payment form of the most
   money; its orders in `invoice_order` (a retry stamps exactly those; a
-  claim left with no orders is dropped, never stamped). A daily Vercel Cron
-  (`/api/cron/global-invoice`, 10:00 UTC, CRON_SECRET) issues last month's
-  (no-op once it exists), only from Ajustes → Facturación → "La app la
+  claim left with no orders is dropped, never stamped). Staff issue it by hand on `/admin/facturacion` once the month is over
+  (no cron: someone chooses to); every admin page shows a warning
+  (`pending-banner.tsx`, `pending.ts`, one query `pendingInvoicing`) for each
+  closed month whose global is missing ("El SAT la pide en las 24 horas
+  siguientes al cierre") and for delivered orders with billing data still
+  without their invoice. Only from Ajustes → Facturación → "El panel la
   emite desde" (empty = off; earlier months stay with the accountant, so no
   sale is declared twice). An order in a global can't get its own invoice
   (customers are told to write); one left out (it had billing data) always
