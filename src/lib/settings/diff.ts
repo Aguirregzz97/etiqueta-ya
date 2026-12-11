@@ -1,6 +1,11 @@
 // Spanish one-liners for the settings history ("Láser · utilidad 0 % → 10 %").
 import { LASER_FORMATS } from "@/lib/laser/formats";
-import { BOX_SIZES, SHIPPING_CARRIERS, type Settings } from "./schema";
+import {
+  BOX_SIZES,
+  SHIPPING_CARRIERS,
+  INVOICE_LINE_KINDS,
+  type Settings,
+} from "./schema";
 
 const pct = (n: number) => `${Number((n * 100).toFixed(2))} %`;
 const inch = (n: number) => `${Number(n.toFixed(4))}″`;
@@ -195,5 +200,17 @@ export function diffSettings(before: Settings, after: Settings): string[] {
     lines.push(
       `Envío · CP de origen ${before.envio.originPostalCode} → ${after.envio.originPostalCode}`,
     );
+  if (before.facturacion.globalFrom !== after.facturacion.globalFrom)
+    lines.push(
+      `Facturación · global desde ${before.facturacion.globalFrom || "(contador)"} → ${after.facturacion.globalFrom || "(contador)"}`,
+    );
+  for (const kind of INVOICE_LINE_KINDS) {
+    const a = before.facturacion.keys[kind];
+    const b = after.facturacion.keys[kind];
+    if (a.product !== b.product || a.unit !== b.unit)
+      lines.push(
+        `Facturación · claves ${kind} ${a.product}/${a.unit} → ${b.product}/${b.unit}`,
+      );
+  }
   return lines;
 }

@@ -117,7 +117,7 @@ export function Section({
  */
 export function sectionValid(
   errors: Record<string, string>,
-  section: "digital" | "laser" | "tienda" | "avisos" | "envio",
+  section: "digital" | "laser" | "tienda" | "avisos" | "envio" | "facturacion",
 ): boolean {
   return !Object.keys(errors).some(
     (k) => k === section || k.startsWith(`${section}.`),

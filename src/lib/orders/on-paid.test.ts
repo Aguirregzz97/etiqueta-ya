@@ -20,6 +20,7 @@ const order = {
   shippingOffers: null,
   shippingIssue: null,
   shippingAddress: null,
+  billing: null,
   carrier: null,
   trackingNumber: null,
   stripePaymentIntentId: "pi_1",

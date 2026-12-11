@@ -19,7 +19,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   },
   {
     title: "Mi cuenta",
-    links: [{ href: "/cuenta#pedidos", label: "Mis pedidos" }],
+    links: [{ href: "/cuenta", label: "Mis pedidos" }],
   },
 ];
 

@@ -3,6 +3,7 @@
 // Staff-only order actions. Each one re-checks the role; the client only
 // sends ids and the stage it saw.
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireStaff } from "@/lib/admin/staff";
 import { siteOrigin } from "@/lib/stripe/server";
@@ -13,10 +14,14 @@ import {
   markEventEmailed,
   refundEmailSent,
 } from "./events";
+import { issueOrderInvoice } from "@/lib/invoicing/issue";
 import { sendShopEmail, sendStageEmail } from "./notify";
 import { getOrder } from "./server";
 import type { Shipment } from "@/lib/shipping/delivery";
 import { STAGES, canRefund, nextStage, undoTarget, type Stage } from "./stages";
+
+/** A bit longer than the undo toast (10 s, stage-toast.tsx). */
+const INVOICE_AFTER_UNDO_MS = 15_000;
 
 export type AdminActionResult =
   { ok: true } | { ok: false; reason: "stale" | "email" | "invalid" };
@@ -76,7 +81,27 @@ async function move(
     }
     return { ok: true };
   }
-  const sent = await sendStageEmail(eventId, await siteOrigin());
+  const origin = await siteOrigin();
+  const sent = await sendStageEmail(eventId, origin);
+  // Delivered: the customer's own invoice, if they asked for one (the
+  // rest wait for the month's global). Only once the undo toast is gone,
+  // and only if it's still delivered: an undone click stamps nothing. A
+  // failure shows on the order page to retry.
+  if (to === "delivered")
+    after(async () => {
+      await new Promise((r) => setTimeout(r, INVOICE_AFTER_UNDO_MS));
+      const order = await getOrder(orderId);
+      if (!order?.billing || order.stage !== "delivered") return;
+      const result = await issueOrderInvoice(orderId, {
+        byUserId: staff.userId,
+        origin,
+      });
+      if (!result.ok)
+        console.error(
+          `invoicing: order ${orderId} not invoiced:`,
+          result.message,
+        );
+    });
   return sent ? { ok: true } : { ok: false, reason: "email" };
 }
 

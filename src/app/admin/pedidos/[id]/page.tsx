@@ -28,6 +28,8 @@ import { formatCentavos } from "@/lib/orders/email";
 import { lineImage } from "@/lib/orders/line-image";
 import { getPaidLines } from "@/lib/orders/server";
 import { listAdjustments } from "@/lib/print/adjustments";
+import { InvoiceCard } from "@/components/admin/invoice-card";
+import { adminInvoiceView } from "@/lib/invoicing/admin-view";
 import { getSettings } from "@/lib/settings/server";
 import { timeAgo, whatsAppLink } from "@/lib/orders/format";
 import {
@@ -70,7 +72,7 @@ export default async function AdminOrderPage({
   // The lines' frozen configs are for the Tienda products' pictures; best
   // effort (without them those lines show an empty box), and loaded alongside
   // the order since they need only its id.
-  const [found, paidLines, { settings }, shipments, sheetVersions] =
+  const [found, paidLines, { settings }, shipments, sheetVersions, invoicing] =
     await Promise.all([
       getAdminOrder(id),
       getPaidLines(id).catch((error) => {
@@ -85,6 +87,10 @@ export default async function AdminOrderPage({
       listAdjustments(id).catch((error) => {
         console.error("admin: could not load the sheet adjustments:", error);
         return new Map();
+      }),
+      adminInvoiceView(id).catch((error) => {
+        console.error("admin: could not load the order's invoices:", error);
+        return null;
       }),
     ]);
   if (!found) notFound();
@@ -392,6 +398,11 @@ export default async function AdminOrderPage({
                   Ver en Stripe
                   <ExternalLinkIcon className="size-3.5" aria-hidden />
                 </a>
+              ) : null}
+              {invoicing ? (
+                <div className="mt-4 border-t pt-4">
+                  <InvoiceCard orderId={order.id} {...invoicing} />
+                </div>
               ) : null}
             </section>
 

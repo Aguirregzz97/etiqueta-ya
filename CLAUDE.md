@@ -612,6 +612,60 @@ queue.
   `.async_payment_failed`, `.expired`), and in live mode Settings → Business →
   Customer emails → "Successful payments" on (the customer receipt).
 
+- **Invoicing (CFDI 4.0)** through **Facturapi** (`src/lib/invoicing/`,
+  REST with `fetch` in `facturapi.ts`; `FACTURAPI_KEY`: `sk_test_…` makes
+  practice invoices with no fiscal validity, `sk_live_…` real ones; without
+  it every invoicing screen hides). Customers give their **datos de
+  facturación** (RFC, name as in the constancia without "S.A. de C.V.",
+  fiscal CP, régimen, uso del CFDI, optional email; rules in `billing.ts`,
+  catalogs and which uses each régimen takes in `catalogs.ts`) in
+  `/cuenta/facturacion` ("Datos de facturación", table `billing_profile`; the account menu links
+  it only where `FACTURAPI_KEY` is set, through the build-time flag
+  `NEXT_PUBLIC_INVOICING` in `next.config.ts`) or per order on
+  `/pedido/[id]` ("Necesito factura", also from the email's `?t=` link).
+  "Subir constancia" reads the SAT's Constancia de Situación Fiscal in the
+  browser (pdf.js text laid out by `constancia-text.ts`, parsed by
+  `constancia.ts`; the file is never uploaded) and fills the form; several
+  régimenes → the customer picks one. Saving creates the customer in
+  Facturapi and asks the SAT (`/customers/{id}/tax-info-validation`, works
+  in test mode too: made-up RFCs are refused). Checkout copies a signed-in
+  customer's profile to `order.billing`. **Invoices are stamped on
+  delivery**: "Marcar como entregado" (`admin-actions.ts`, in `after()`,
+  15 s later, once the undo toast is gone, and only if it's still
+  delivered) issues the order's own invoice when it has billing data,
+  stamped with the order's own snapshot inline (not the saved Facturapi
+  customer, which may have changed since) (`issue.ts`:
+  lines with the SAT keys from Ajustes → Facturación (`items.ts`; refused if
+  they don't add up to what was charged), payment form 04/28 from Stripe's
+  card funding, PUE) and emails the customer the PDF and XML (`email.ts`,
+  Resend attachments). Table `invoice`: the row is claimed ("creating")
+  before Facturapi is asked and its id is the idempotency key and external
+  id, so a retry never stamps twice and a lost answer is found again;
+  refusals are kept as "failed" with the reason (Facturapi's "key in use"
+  while the first request is still stamping counts as unknown, never a
+  refusal); unique indexes allow one
+  live invoice per order and one live global per month. **Factura global**
+  (público en general, XAXX010101000, `global` month): every order
+  delivered in a month (Monterrey, `period.ts`) without billing data or its
+  own invoice, one ticket each (01010101/ACT), payment form of the most
+  money; its orders in `invoice_order` (a retry stamps exactly those; a
+  claim left with no orders is dropped, never stamped). A daily Vercel Cron
+  (`/api/cron/global-invoice`, 10:00 UTC, CRON_SECRET) issues last month's
+  (no-op once it exists), only from Ajustes → Facturación → "La app la
+  emite desde" (empty = off; earlier months stay with the accountant, so no
+  sale is declared twice). An order in a global can't get its own invoice
+  (customers are told to write); one left out (it had billing data) always
+  can, even after the global is out. Staff: the order
+  page's "Factura" card (in Pago: billing data, folio/UUID, PDF/XML,
+  Enviar/Reenviar, Cancelar with motive 02/03 (big or old invoices wait for
+  the customer's acceptance: "Revisar cancelación"), Reintentar a stuck
+  one, "Generar factura", "Mandar a la global"); `/admin/facturacion`
+  (staff, Panel nav): the month's delivered orders and how each is
+  invoiced, the global (emit/retry by hand) and a CSV for the accountant.
+  Files: `/api/facturas/[id]/factura.pdf|xml` (staff any; customers their
+  order's own, by browser or `?t=`; 404 otherwise). Refunds don't cancel
+  invoices automatically (the card warns). Tests: `issue.db.test.ts` and
+  `e2e/invoicing.spec.ts` run against Facturapi's test mode (local only).
 - **Admin panel** (`/admin/pedidos`: one header with search and tabs — "En curso" is a board
   of open orders (Nuevo, En producción, Listo / Enviado; oldest first,
   age badges from `src/lib/orders/board.ts`, a next-step button with undo;
@@ -648,7 +702,13 @@ queue.
   to `BETTER_AUTH_URL` in Production (the request's origin elsewhere).
   Status changes happen in the status card: one button for the next step, an
   undo toast right after, and a ⋯ menu to go back or mark a refund.
-  "Mis pedidos" on `/cuenta` (`#pedidos`, also in the account menu) lists the
+  `/cuenta` is a layout (`src/app/cuenta/layout.tsx`: who's signed in, and
+  a section menu, a column on wide screens and pills on phones,
+  `src/components/account/account-nav.tsx`) with one page per section:
+  "Mis pedidos" (`/cuenta`, 10 per page, `?pagina=`, newest first; past
+  the last page goes to the last) and "Datos de facturación"
+  (`/cuenta/facturacion`, only when invoicing is configured); the account
+  menu links both. "Mis pedidos" lists the
   account's paid and in-progress orders (`listOrdersForUser`); pending and
   canceled checkouts stay hidden. "Pedir de nuevo" (on each product of `/pedido/[id]`, and on each "Mis
   pedidos" row; only for whoever placed the order) reopens a custom label in
@@ -784,7 +844,7 @@ src/app/admin/      # admin panel (/admin/pedidos board + lists, /admin/ajustes)
 src/app/api/stripe/webhook/  # Stripe webhook; marks orders paid (so does /pedido/[id] via confirmWithStripe)
 src/app/api/design-files/  # owner-only file and thumbnail routes (/[id], /[id]/thumbnail); staff also for ordered files
 src/app/api/designs/upload/  # Vercel Blob client-upload token route (only for prepared rows)
-src/app/cuenta/     # account page (sign-in required)
+src/app/cuenta/     # account (sign-in required): layout + Mis pedidos, facturacion/
 drizzle/            # generated SQL migrations (commit them)
 scripts/            # Node scripts: db-check.mts, migrate-deploy.mts (runs on every production deploy),
                     # set-role.mts, auth-cli.config.ts (Better Auth CLI entry)

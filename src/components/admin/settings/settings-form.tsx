@@ -17,6 +17,7 @@ import type { SettingsVersion } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
 import { AvisosTab } from "./avisos-tab";
 import { EnvioTab } from "./envio-tab";
+import { FacturacionTab } from "./facturacion-tab";
 import { DigitalTab } from "./digital-tab";
 import { sectionValid } from "./fields";
 import { HistoryTab } from "./history-tab";
@@ -44,7 +45,7 @@ function ErrorDot({
   section,
 }: {
   errors: Record<string, string>;
-  section: "digital" | "laser" | "tienda" | "avisos" | "envio";
+  section: "digital" | "laser" | "tienda" | "avisos" | "envio" | "facturacion";
 }) {
   if (sectionValid(errors, section)) return null;
   return (
@@ -222,6 +223,14 @@ export function SettingsForm({
               <ErrorDot errors={errors} section="avisos" />
             </TabsTrigger>
             <TabsTrigger
+              value="facturacion"
+              data-testid="settings-tab-facturacion"
+              className={TRIGGER}
+            >
+              Facturación
+              <ErrorDot errors={errors} section="facturacion" />
+            </TabsTrigger>
+            <TabsTrigger
               value="historial"
               data-testid="settings-tab-historial"
               className={TRIGGER}
@@ -248,6 +257,9 @@ export function SettingsForm({
             {...tab}
             serverNotifyEmails={serverNotifyEmails}
           />
+        </TabsContent>
+        <TabsContent value="facturacion" className="pt-4">
+          <FacturacionTab key={resets} {...tab} />
         </TabsContent>
         <TabsContent value="historial" className="pt-4">
           <HistoryTab

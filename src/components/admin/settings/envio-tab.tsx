@@ -288,7 +288,7 @@ export function EnvioTab({ draft, setDraft, errors, disabled }: TabProps) {
   );
 }
 
-function TextField({
+export function TextField({
   label,
   value,
   onChange,

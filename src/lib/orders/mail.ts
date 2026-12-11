@@ -14,6 +14,8 @@ export async function sendEmail(msg: {
   text: string;
   /** Where replies go (the sending address can't receive them). */
   replyTo?: string;
+  /** Files to attach (an invoice's PDF and XML). */
+  attachments?: { filename: string; content: Buffer }[];
 }): Promise<SendResult> {
   // Outside production, test addresses (e2e orders use @example.com) never
   // reach Resend: the send counts as done, so flows behave the same without

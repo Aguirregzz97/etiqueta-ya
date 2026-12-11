@@ -30,7 +30,20 @@ import { buildTimeline } from "@/lib/orders/timeline";
 import { getSettings } from "@/lib/settings/server";
 import { siteOrigin } from "@/lib/stripe/server";
 import { cn } from "@/lib/utils";
-import { orderLabel, type OrderStatus } from "@/lib/orders/types";
+import {
+  OrderInvoice,
+  type OrderInvoiceView,
+} from "@/components/invoicing/order-invoice";
+import { EMPTY_BILLING } from "@/lib/invoicing/billing";
+import { facturapiConfigured } from "@/lib/invoicing/facturapi";
+import { folioOf } from "@/lib/invoicing/issue";
+import { getBillingProfile, invoicesOfOrder } from "@/lib/invoicing/server";
+import {
+  orderLabel,
+  type OrderRecord,
+  type OrderStatus,
+} from "@/lib/orders/types";
+import type { BillingData } from "@/lib/invoicing/billing";
 
 export const metadata: Metadata = {
   title: "Tu pedido",
@@ -128,6 +141,17 @@ export default async function OrderPage({
   );
   const pieces = order.lines.reduce((sum, l) => sum + l.quantity, 0);
   const thanks = order.status !== "canceled" && !refunded;
+  // "Factura": paid orders that weren't refunded, best effort.
+  const invoicing =
+    paid && !refunded && facturapiConfigured()
+      ? await invoiceView(order, owner).catch((error) => {
+          console.error(
+            "invoicing: could not load the order's invoice:",
+            error,
+          );
+          return null;
+        })
+      : null;
 
   return (
     <main
@@ -343,8 +367,64 @@ export default async function OrderPage({
               </div>
             )}
           </section>
+          {invoicing ? (
+            <OrderInvoice
+              orderId={order.id}
+              token={typeof t === "string" ? t : null}
+              view={invoicing.view}
+              prefill={invoicing.prefill}
+              emailPlaceholder={order.email ?? "tu correo"}
+            />
+          ) : null}
         </div>
       </div>
     </main>
   );
+}
+
+/** The order's invoice as the customer sees it, and the form's prefill. */
+async function invoiceView(
+  order: OrderRecord,
+  owner: boolean,
+): Promise<{ view: OrderInvoiceView; prefill: BillingData }> {
+  const { own, global } = await invoicesOfOrder(order.id);
+  const profile =
+    !order.billing && owner && order.ownerUserId
+      ? await getBillingProfile(order.ownerUserId)
+      : null;
+  const source = order.billing ?? profile;
+  const prefill: BillingData = source
+    ? {
+        rfc: source.rfc,
+        legalName: source.legalName,
+        zip: source.zip,
+        taxSystem: source.taxSystem,
+        cfdiUse: source.cfdiUse,
+        email: source.email,
+      }
+    : EMPTY_BILLING;
+  const live = own.find((i) => i.status === "valid" || i.status === "creating");
+  if (live?.status === "valid")
+    return {
+      view: {
+        kind: "issued",
+        invoiceId: live.id,
+        folio: folioOf({ series: live.series, folio_number: live.folioNumber }),
+      },
+      prefill,
+    };
+  if (live) return { view: { kind: "creating" }, prefill };
+  if (global) return { view: { kind: "global" }, prefill };
+  const delivered = order.stage === "delivered";
+  if (order.billing)
+    return {
+      view: {
+        kind: "waiting",
+        rfc: order.billing.rfc,
+        legalName: order.billing.legalName,
+        delivered,
+      },
+      prefill,
+    };
+  return { view: { kind: "ask" }, prefill };
 }

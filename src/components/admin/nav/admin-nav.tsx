@@ -3,6 +3,7 @@
 import {
   ChartColumnIcon,
   ClipboardListIcon,
+  ReceiptTextIcon,
   SlidersHorizontalIcon,
   TruckIcon,
   UsersIcon,
@@ -22,6 +23,7 @@ interface Section {
 export const STAFF_SECTIONS: readonly Section[] = [
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardListIcon },
   { href: "/admin/recolecciones", label: "Recolecciones", icon: TruckIcon },
+  { href: "/admin/facturacion", label: "Facturación", icon: ReceiptTextIcon },
   { href: "/admin/ajustes", label: "Ajustes", icon: SlidersHorizontalIcon },
 ];
 

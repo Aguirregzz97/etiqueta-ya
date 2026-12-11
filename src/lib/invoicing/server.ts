@@ -1,0 +1,400 @@
+import "server-only";
+// Invoices and billing data in the database: customers' profiles, orders'
+// billing data, invoice rows (claimed before Facturapi is asked) and the
+// month's orders for the factura global.
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { isUniqueViolation } from "@/lib/db/errors";
+import { billingProfile, invoice, invoiceOrder } from "@/lib/db/schema";
+import type { BillingData, OrderBilling } from "./billing";
+import { monthRange } from "./period";
+
+export type InvoiceStatus = "creating" | "valid" | "failed" | "canceled";
+
+export interface InvoiceRow {
+  id: string;
+  kind: "order" | "global";
+  orderId: string | null;
+  month: string;
+  status: InvoiceStatus;
+  facturapiId: string | null;
+  uuid: string | null;
+  series: string | null;
+  folioNumber: number | null;
+  totalCentavos: number | null;
+  error: string | null;
+  cancellationStatus: string | null;
+  emailedAt: Date | null;
+  emailError: string | null;
+  createdAt: Date;
+  canceledAt: Date | null;
+}
+
+const asRow = (r: typeof invoice.$inferSelect): InvoiceRow => ({
+  ...r,
+  kind: r.kind as InvoiceRow["kind"],
+  status: r.status as InvoiceStatus,
+});
+
+/* ---------- Billing profiles ---------- */
+
+export interface BillingProfile extends BillingData {
+  facturapiCustomerId: string | null;
+}
+
+export async function getBillingProfile(
+  userId: string,
+): Promise<BillingProfile | null> {
+  const [row] = await getDb()
+    .select()
+    .from(billingProfile)
+    .where(eq(billingProfile.userId, userId))
+    .limit(1);
+  if (!row) return null;
+  return {
+    rfc: row.rfc,
+    legalName: row.legalName,
+    zip: row.zip,
+    taxSystem: row.taxSystem,
+    cfdiUse: row.cfdiUse,
+    email: row.email,
+    facturapiCustomerId: row.facturapiCustomerId,
+  };
+}
+
+export async function saveBillingProfile(
+  userId: string,
+  data: BillingData,
+  facturapiCustomerId: string,
+): Promise<void> {
+  const values = { ...data, facturapiCustomerId, updatedAt: new Date() };
+  await getDb()
+    .insert(billingProfile)
+    .values({ userId, ...values })
+    .onConflictDoUpdate({ target: billingProfile.userId, set: values });
+}
+
+export async function deleteBillingProfile(userId: string): Promise<void> {
+  await getDb().delete(billingProfile).where(eq(billingProfile.userId, userId));
+}
+
+/* ---------- Orders' billing data ---------- */
+
+/**
+ * Sets (or clears) the data an order is invoiced to. Only while it has no
+ * live invoice of its own and isn't in a live factura global.
+ */
+export async function setOrderBilling(
+  orderId: string,
+  billing: OrderBilling | null,
+): Promise<boolean> {
+  const result = await getDb().execute(sql`
+    update "order" set billing = ${billing ? JSON.stringify(billing) : null}::jsonb
+    where id = ${orderId} and status = 'paid'
+      and not exists (
+        select 1 from invoice
+        where invoice.order_id = ${orderId} and invoice.kind = 'order'
+          and invoice.status in ('creating', 'valid'))
+      and not exists (
+        select 1 from invoice_order
+        join invoice on invoice.id = invoice_order.invoice_id
+        where invoice_order.order_id = ${orderId}
+          and invoice.status in ('creating', 'valid'))
+    returning id`);
+  return result.rows.length > 0;
+}
+
+/* ---------- Invoices ---------- */
+
+/** An order's own invoices, newest first, and the live global it's in. */
+export async function invoicesOfOrder(orderId: string): Promise<{
+  own: InvoiceRow[];
+  global: InvoiceRow | null;
+}> {
+  const db = getDb();
+  const [own, globals] = await Promise.all([
+    db
+      .select()
+      .from(invoice)
+      .where(and(eq(invoice.orderId, orderId), eq(invoice.kind, "order")))
+      .orderBy(desc(invoice.createdAt)),
+    db
+      .select({ row: invoice })
+      .from(invoiceOrder)
+      .innerJoin(invoice, eq(invoice.id, invoiceOrder.invoiceId))
+      .where(
+        and(
+          eq(invoiceOrder.orderId, orderId),
+          inArray(invoice.status, ["creating", "valid"]),
+        ),
+      )
+      .limit(1),
+  ]);
+  return {
+    own: own.map(asRow),
+    global: globals[0] ? asRow(globals[0].row) : null,
+  };
+}
+
+export async function getInvoiceRow(id: string): Promise<InvoiceRow | null> {
+  const [row] = await getDb()
+    .select()
+    .from(invoice)
+    .where(eq(invoice.id, id))
+    .limit(1);
+  return row ? asRow(row) : null;
+}
+
+/** The month's live factura global, if any. */
+export async function liveGlobal(month: string): Promise<InvoiceRow | null> {
+  const [row] = await getDb()
+    .select()
+    .from(invoice)
+    .where(
+      and(
+        eq(invoice.kind, "global"),
+        eq(invoice.month, month),
+        inArray(invoice.status, ["creating", "valid"]),
+      ),
+    )
+    .limit(1);
+  return row ? asRow(row) : null;
+}
+
+/** Claims an order's invoice ("creating"); null if it already has one. */
+export async function claimOrderInvoice(input: {
+  orderId: string;
+  month: string;
+  byUserId: string | null;
+}): Promise<string | null> {
+  const id = crypto.randomUUID();
+  try {
+    await getDb().insert(invoice).values({
+      id,
+      kind: "order",
+      orderId: input.orderId,
+      month: input.month,
+      status: "creating",
+      createdByUserId: input.byUserId,
+    });
+    return id;
+  } catch (error) {
+    if (isUniqueViolation(error)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Claims the month's factura global with its orders, in one statement.
+ * Orders that got an invoice of their own (or billing data) meanwhile are
+ * left out; "taken" when the month already has a live global, "empty"
+ * (and nothing kept) when none of the orders is left.
+ */
+export async function claimGlobal(input: {
+  month: string;
+  orderIds: string[];
+  byUserId: string | null;
+}): Promise<{ id: string; orderIds: string[] } | "taken" | "empty"> {
+  const id = crypto.randomUUID();
+  try {
+    const result = await getDb().execute(sql`
+      with claimed as (
+        insert into invoice (id, kind, month, status, created_by_user_id)
+        values (${id}, 'global', ${input.month}, 'creating', ${input.byUserId})
+        returning id
+      )
+      insert into invoice_order (invoice_id, order_id)
+      select claimed.id, o.id from claimed, "order" o
+      -- Ids are UUIDs (no commas): one text parameter, split here.
+      where o.id = any(string_to_array(${input.orderIds.join(",")}, ','))
+        and o.billing is null
+        and not exists (
+          select 1 from invoice i
+          where i.order_id = o.id and i.kind = 'order'
+            and i.status in ('creating', 'valid'))
+      returning order_id`);
+    const orderIds = result.rows.map(
+      (r) => (r as { order_id: string }).order_id,
+    );
+    if (orderIds.length === 0) {
+      // Never stamp an empty global (nor let one block the month).
+      await getDb().delete(invoice).where(eq(invoice.id, id));
+      return "empty";
+    }
+    return { id, orderIds };
+  } catch (error) {
+    if (isUniqueViolation(error)) return "taken";
+    throw error;
+  }
+}
+
+/** The orders a factura global claimed, whatever their stage now. */
+export async function globalOrders(invoiceId: string): Promise<
+  {
+    id: string;
+    number: number;
+    totalCentavos: number;
+    stripePaymentIntentId: string | null;
+  }[]
+> {
+  const result = await getDb().execute(sql`
+    select o.id, o.number, o.total_centavos, o.stripe_payment_intent_id
+    from invoice_order io join "order" o on o.id = io.order_id
+    where io.invoice_id = ${invoiceId}
+    order by o.number`);
+  return result.rows.map((raw) => {
+    const r = raw as Record<string, unknown>;
+    return {
+      id: r.id as string,
+      number: Number(r.number),
+      totalCentavos: Number(r.total_centavos),
+      stripePaymentIntentId: (r.stripe_payment_intent_id as string) ?? null,
+    };
+  });
+}
+
+export async function completeInvoice(
+  id: string,
+  fields: {
+    facturapiId: string;
+    uuid: string;
+    series: string | null;
+    folioNumber: number | null;
+    totalCentavos: number;
+  },
+): Promise<void> {
+  await getDb()
+    .update(invoice)
+    .set({ ...fields, status: "valid", error: null })
+    .where(eq(invoice.id, id));
+}
+
+/** Facturapi refused: kept as history, the order can be invoiced again. */
+export async function failInvoice(id: string, error: string): Promise<void> {
+  await getDb()
+    .update(invoice)
+    .set({ status: "failed", error: error.slice(0, 500) })
+    .where(eq(invoice.id, id));
+}
+
+export async function setCancellation(
+  id: string,
+  canceled: boolean,
+  cancellationStatus: string | null,
+): Promise<void> {
+  await getDb()
+    .update(invoice)
+    .set(
+      canceled
+        ? { status: "canceled", canceledAt: new Date(), cancellationStatus }
+        : { cancellationStatus },
+    )
+    .where(eq(invoice.id, id));
+}
+
+export async function recordInvoiceEmail(
+  id: string,
+  error: string | null,
+): Promise<void> {
+  await getDb()
+    .update(invoice)
+    .set(
+      error
+        ? { emailError: error.slice(0, 200) }
+        : { emailedAt: new Date(), emailError: null },
+    )
+    .where(eq(invoice.id, id));
+}
+
+/** When the order was (last) marked delivered; null if it never was. */
+export async function deliveredAt(orderId: string): Promise<Date | null> {
+  const result = await getDb().execute(sql`
+    select max(created_at) as at from order_event
+    where order_id = ${orderId} and stage = 'delivered'`);
+  const at = (result.rows[0] as { at: string | Date | null } | undefined)?.at;
+  return at ? new Date(at) : null;
+}
+
+/* ---------- The month ---------- */
+
+export interface MonthOrder {
+  id: string;
+  number: number;
+  totalCentavos: number;
+  deliveredAt: Date;
+  hasBilling: boolean;
+  stripePaymentIntentId: string | null;
+  /** Its own live invoice. */
+  own: { id: string; status: InvoiceStatus; uuid: string | null } | null;
+  /** Its own newest refused attempt, when it has no live one. */
+  failed: string | null;
+  /** The live factura global it's in. */
+  globalId: string | null;
+}
+
+/**
+ * Orders delivered in the month (Monterrey) that are still delivered (not
+ * refunded or moved back), with how each is invoiced.
+ */
+export async function ordersDeliveredIn(month: string): Promise<MonthOrder[]> {
+  const { from, to } = monthRange(month);
+  const result = await getDb().execute(sql`
+    select o.id, o.number, o.total_centavos, d.at as delivered_at,
+      o.billing is not null as has_billing, o.stripe_payment_intent_id,
+      own.id as own_id, own.status as own_status, own.uuid as own_uuid,
+      failed.error as failed_error, g.invoice_id as global_id
+    from "order" o
+    join lateral (
+      select max(created_at) as at from order_event
+      where order_id = o.id and stage = 'delivered'
+    ) d on true
+    left join lateral (
+      select id, status, uuid from invoice
+      where order_id = o.id and kind = 'order' and status in ('creating', 'valid')
+      limit 1
+    ) own on true
+    left join lateral (
+      select error from invoice
+      where order_id = o.id and kind = 'order' and status = 'failed'
+      order by created_at desc limit 1
+    ) failed on true
+    left join lateral (
+      select io.invoice_id from invoice_order io
+      join invoice i on i.id = io.invoice_id
+      where io.order_id = o.id and i.status in ('creating', 'valid')
+      limit 1
+    ) g on true
+    where o.status = 'paid' and o.stage = 'delivered'
+      and d.at >= ${from.toISOString()} and d.at < ${to.toISOString()}
+    order by d.at`);
+  return result.rows.map((raw) => {
+    const r = raw as Record<string, unknown>;
+    return {
+      id: r.id as string,
+      number: Number(r.number),
+      totalCentavos: Number(r.total_centavos),
+      deliveredAt: new Date(r.delivered_at as string),
+      hasBilling: Boolean(r.has_billing),
+      stripePaymentIntentId: (r.stripe_payment_intent_id as string) ?? null,
+      own: r.own_id
+        ? {
+            id: r.own_id as string,
+            status: r.own_status as InvoiceStatus,
+            uuid: (r.own_uuid as string) ?? null,
+          }
+        : null,
+      failed: r.own_id ? null : ((r.failed_error as string) ?? null),
+      globalId: (r.global_id as string) ?? null,
+    };
+  });
+}
+
+/** The month's globals, newest first (canceled ones too). */
+export async function globalsOf(month: string): Promise<InvoiceRow[]> {
+  const rows = await getDb()
+    .select()
+    .from(invoice)
+    .where(and(eq(invoice.kind, "global"), eq(invoice.month, month)))
+    .orderBy(desc(invoice.createdAt));
+  return rows.map(asRow);
+}

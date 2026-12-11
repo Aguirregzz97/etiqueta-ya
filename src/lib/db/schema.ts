@@ -23,3 +23,6 @@ export * from "./settings-schema";
 
 // Staff's print corrections for laser sheets (src/lib/print).
 export * from "./print-adjustment-schema";
+
+// Invoices (CFDI) through Facturapi, and customers' billing data (src/lib/invoicing).
+export * from "./invoice-schema";

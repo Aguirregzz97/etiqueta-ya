@@ -27,6 +27,8 @@ import { isFulfillment, type Fulfillment } from "@/lib/shipping/delivery";
 import type { OrderLineDraft, OrderRecord, OrderStatus } from "./types";
 import type { WebhookDeps } from "./webhook";
 
+import type { OrderBilling } from "@/lib/invoicing/billing";
+
 const idSchema = z.uuid();
 
 export async function insertOrder(input: {
@@ -39,6 +41,8 @@ export async function insertOrder(input: {
   shippingCentavos: number;
   shippingPostalCode: string | null;
   shippingOffers: ShippingOffer[] | null;
+  /** The signed-in customer's saved datos de facturación, if any. */
+  billing?: OrderBilling | null;
   lines: OrderLineDraft[];
 }): Promise<void> {
   const db = getDb();
@@ -54,6 +58,7 @@ export async function insertOrder(input: {
       shippingCentavos: input.shippingCentavos,
       shippingPostalCode: input.shippingPostalCode,
       shippingOffers: input.shippingOffers,
+      billing: input.billing ?? null,
     }),
     db.insert(orderLine).values(
       input.lines.map((line) => ({
@@ -107,6 +112,7 @@ export async function getOrder(id: string): Promise<OrderRecord | null> {
     shippingOffers: row.shippingOffers ?? null,
     shippingIssue: row.shippingIssue,
     shippingAddress: row.shippingAddress ?? null,
+    billing: row.billing ?? null,
     carrier: row.carrier,
     trackingNumber: row.trackingNumber,
     stripePaymentIntentId: row.stripePaymentIntentId,
@@ -268,10 +274,25 @@ export interface CustomerOrderRow {
   againHref: string | null;
 }
 
-/** "Mis pedidos": this account's placed orders, newest first. */
+/** How many orders "Mis pedidos" lists (paid and in progress). */
+export async function countOrdersForUser(userId: string): Promise<number> {
+  const [row] = await getDb()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(order)
+    .where(
+      and(
+        eq(order.ownerUserId, userId),
+        inArray(order.status, ["paid", "awaiting_payment"]),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+/** "Mis pedidos": this account's placed orders, newest first (a page). */
 export async function listOrdersForUser(
   userId: string,
   limit = MY_ORDERS_LIMIT,
+  offset = 0,
 ): Promise<CustomerOrderRow[]> {
   const db = getDb();
   // Hand-qualified: in a single-table select Drizzle renders columns
@@ -296,7 +317,8 @@ export async function listOrdersForUser(
       ),
     )
     .orderBy(desc(placedAt), desc(order.id))
-    .limit(limit);
+    .limit(limit)
+    .offset(offset);
   if (rows.length === 0) return [];
   const lines = await db
     .select({

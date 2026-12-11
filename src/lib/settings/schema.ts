@@ -146,12 +146,44 @@ export interface ShippingSettings {
   boxes: Record<BoxSize, ShippingBox>;
 }
 
+/** What an invoice line is, for the SAT: product/service key and unit key. */
+export interface SatKeys {
+  /** c_ClaveProdServ, 8 digits (e.g. 55121600 Etiquetas). */
+  product: string;
+  /** c_ClaveUnidad (e.g. H87 Pieza, E48 Servicio, XPK Paquete). */
+  unit: string;
+}
+
+/** The invoice lines' SAT keys, per kind of line. */
+export const INVOICE_LINE_KINDS = [
+  "digital-label",
+  "laser-label",
+  "hojas-laser",
+  "rollos-termicos",
+  "ribbons",
+  "impresoras",
+  "software",
+  "envio",
+] as const;
+export type InvoiceLineKind = (typeof INVOICE_LINE_KINDS)[number];
+
+export interface InvoicingSettings {
+  keys: Record<InvoiceLineKind, SatKeys>;
+  /**
+   * The first month ("2027-01") the app issues the factura global for;
+   * "" = none yet (the accountant still does it). Months before it are
+   * never issued, so no sale is declared twice.
+   */
+  globalFrom: string;
+}
+
 export interface Settings {
   digital: DigitalSettings;
   laser: LaserSettings;
   tienda: TiendaSettings;
   avisos: AvisosSettings;
   envio: ShippingSettings;
+  facturacion: InvoicingSettings;
 }
 
 export const MAX_NOTIFY_EMAILS = 10;
@@ -196,6 +228,20 @@ export const DEFAULT_SETTINGS: Settings = {
     },
   },
   avisos: { notifyEmails: [] },
+  // The SAT catalog's closest keys; the accountant confirms them.
+  facturacion: {
+    keys: {
+      "digital-label": { product: "55121600", unit: "H87" },
+      "laser-label": { product: "55121600", unit: "H87" },
+      "hojas-laser": { product: "55121612", unit: "XPK" },
+      "rollos-termicos": { product: "55121612", unit: "H87" },
+      ribbons: { product: "44103112", unit: "H87" },
+      impresoras: { product: "43212100", unit: "H87" },
+      software: { product: "81112501", unit: "E48" },
+      envio: { product: "78102203", unit: "E48" },
+    },
+    globalFrom: "",
+  },
   envio: {
     extraMxn: 30,
     originPostalCode: "64000",
@@ -444,6 +490,30 @@ const envio = z.object({
     }),
 });
 
+const satKeys = z.object({
+  product: z
+    .string()
+    .trim()
+    .regex(/^\d{8}$/, "La clave de producto tiene 8 dígitos."),
+  unit: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{1,3}$/, "La clave de unidad tiene hasta 3 caracteres."),
+});
+const facturacion = z.object({
+  globalFrom: z
+    .string()
+    .trim()
+    .regex(/^(\d{4}-(0[1-9]|1[0-2]))?$/, "Elige un mes."),
+  keys: z.object(
+    Object.fromEntries(INVOICE_LINE_KINDS.map((k) => [k, satKeys])) as Record<
+      InvoiceLineKind,
+      typeof satKeys
+    >,
+  ),
+});
+
 export const settingsSchema = z.object({
   digital,
   laser,
@@ -459,6 +529,7 @@ export const settingsSchema = z.object({
   }),
   avisos,
   envio,
+  facturacion,
 });
 
 export function validateSettings(

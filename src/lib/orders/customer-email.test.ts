@@ -20,6 +20,7 @@ const order: OrderRecord = {
   shippingOffers: null,
   shippingIssue: null,
   shippingAddress: null,
+  billing: null,
   carrier: null,
   trackingNumber: null,
   stripePaymentIntentId: "pi_123",

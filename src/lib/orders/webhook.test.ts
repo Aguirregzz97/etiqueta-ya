@@ -30,6 +30,7 @@ function makeOrder(status: OrderStatus, extra: Partial<OrderRecord> = {}) {
     shippingOffers: null,
     shippingIssue: null,
     shippingAddress: null,
+    billing: null,
     carrier: null,
     trackingNumber: null,
     stripePaymentIntentId: null,

@@ -44,6 +44,40 @@ test.describe("Mis pedidos", () => {
     await expect(otherPage.getByText(`EY-${mine.number}`)).toHaveCount(0);
     await other.close();
   });
+
+  test("long histories come in pages of 10, newest first", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "customer");
+    created.userIds.push(userId);
+    const numbers: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      const o = await seedPaidOrder({
+        ownerUserId: userId,
+        paidAt: new Date(Date.UTC(2026, 0, 1 + i)),
+      });
+      created.orderIds.push(o.orderId);
+      numbers.push(o.number);
+    }
+    await page.goto("/cuenta");
+    const list = page.locator("#pedidos li");
+    await expect(list).toHaveCount(10);
+    await expect(list.first()).toContainText(`EY-${numbers[10]}`);
+    const pages = page.getByTestId("orders-pages");
+    await expect(pages).toContainText("Página 1 de 2");
+    await pages.getByRole("link", { name: "Más antiguos" }).click();
+    await expect(page).toHaveURL(/\/cuenta\?pagina=2$/);
+    await expect(list).toHaveCount(1);
+    await expect(list.first()).toContainText(`EY-${numbers[0]}`);
+    // Past the last page: back to the last one.
+    await page.goto("/cuenta?pagina=9");
+    await expect(page).toHaveURL(/\/cuenta\?pagina=2$/);
+    // Billing is its own page in the account menu.
+    await page.getByRole("link", { name: "Datos de facturación" }).click();
+    await expect(page).toHaveURL(/\/cuenta\/facturacion$/);
+    await expect(page.getByTestId("billing-form")).toBeVisible();
+  });
 });
 
 test.describe("Pedir de nuevo", () => {

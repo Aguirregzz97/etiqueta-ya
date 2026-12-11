@@ -7,6 +7,15 @@ import { ITEM_KINDS, type ItemKind } from "@/lib/cart/types";
 /** How many orders "Mis pedidos" lists (the most recent ones). */
 export const MY_ORDERS_LIMIT = 50;
 
+/** "Mis pedidos" per page. */
+export const MY_ORDERS_PER_PAGE = 10;
+
+/** "?pagina=3" → 3; anything else → 1. */
+export function parsePage(value: unknown): number {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, 100_000) : 1;
+}
+
 export interface ReorderableLine {
   kind: string;
   config: unknown;

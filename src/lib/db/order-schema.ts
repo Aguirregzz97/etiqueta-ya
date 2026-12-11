@@ -14,6 +14,7 @@ import { designFile } from "./design-file-schema";
 import type { OrderShipping, ShippingOffer } from "@/lib/shipping/choices";
 import type { ShippingAddress } from "@/lib/shipping/delivery";
 import type { LaserPrintSpec, PrintSpec } from "@/lib/print/print-spec";
+import type { OrderBilling } from "@/lib/invoicing/billing";
 
 /** One checkout. Prices are frozen on its lines; Stripe only moves the money. */
 export const order = pgTable(
@@ -60,6 +61,12 @@ export const order = pgTable(
     /** Set when a shipping order is marked "Enviado". */
     carrier: text("carrier"),
     trackingNumber: text("tracking_number"),
+    /**
+     * Datos de facturación for this order's invoice (from the customer's
+     * profile at checkout, or asked for on the order page); null: it goes
+     * in the month's factura global.
+     */
+    billing: jsonb("billing").$type<OrderBilling>(),
     /** Work stage once paid (src/lib/orders/stages.ts). */
     stage: text("stage").default("new").notNull(),
     stripeSessionId: text("stripe_session_id").unique(),

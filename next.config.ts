@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
+  // Whether invoicing is on here (a yes/no, never the key): the account
+  // menu only links "Datos de facturación" where the page exists.
+  env: { NEXT_PUBLIC_INVOICING: process.env.FACTURAPI_KEY ? "1" : "" },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com" },

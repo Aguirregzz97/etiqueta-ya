@@ -1,6 +1,12 @@
 "use client";
 
-import { LogInIcon, LogOutIcon, PackageIcon, UserIcon } from "lucide-react";
+import {
+  LogInIcon,
+  LogOutIcon,
+  PackageIcon,
+  ReceiptTextIcon,
+  UserIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -117,13 +123,15 @@ export function UserMenu() {
         <DropdownMenuGroup>
           {staff ? <MenuHeading>Tu cuenta</MenuHeading> : null}
           <DropdownMenuItem render={<Link href="/cuenta" />}>
-            <UserIcon />
-            Mi cuenta
-          </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/cuenta#pedidos" />}>
             <PackageIcon />
             Mis pedidos
           </DropdownMenuItem>
+          {process.env.NEXT_PUBLIC_INVOICING === "1" ? (
+            <DropdownMenuItem render={<Link href="/cuenta/facturacion" />}>
+              <ReceiptTextIcon />
+              Datos de facturación
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuGroup>
         {staff ? (
           <>

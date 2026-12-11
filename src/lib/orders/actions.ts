@@ -4,6 +4,7 @@
 // the browser only says which guest items it holds.
 import { unstable_rethrow } from "next/navigation";
 import { getSession } from "@/lib/auth/server";
+import { getBillingProfile } from "@/lib/invoicing/server";
 import { designFileIdOf } from "@/lib/cart/kinds/digital-label";
 import { isForeignKeyViolation } from "@/lib/db/errors";
 import { loadAccountCart } from "@/lib/cart/server";
@@ -87,6 +88,14 @@ export async function startCheckout(
     }
 
     const email = signedIn ? ((await getSession())?.user.email ?? null) : null;
+    // Signed-in customers with datos de facturación get their own invoice
+    // on delivery (the rest go in the month's factura global).
+    const profile = who.userId
+      ? await getBillingProfile(who.userId).catch((error) => {
+          console.error("checkout: billing profile unreadable:", error);
+          return null;
+        })
+      : null;
     // Guests need the cookie to see their order page afterwards.
     const ownerGuestId = signedIn ? null : await ensureGuestId();
     const orderId = crypto.randomUUID();
@@ -101,6 +110,17 @@ export async function startCheckout(
         shippingCentavos,
         shippingPostalCode: null,
         shippingOffers: offers,
+        billing: profile?.facturapiCustomerId
+          ? {
+              rfc: profile.rfc,
+              legalName: profile.legalName,
+              zip: profile.zip,
+              taxSystem: profile.taxSystem,
+              cfdiUse: profile.cfdiUse,
+              email: profile.email,
+              facturapiCustomerId: profile.facturapiCustomerId,
+            }
+          : null,
         lines,
       });
     } catch (error) {

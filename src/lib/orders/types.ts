@@ -2,6 +2,7 @@
 // Pure: no server-only imports.
 
 import type { OrderShipping, ShippingOffer } from "@/lib/shipping/choices";
+import type { OrderBilling } from "@/lib/invoicing/billing";
 import type { Fulfillment, ShippingAddress } from "@/lib/shipping/delivery";
 import type { LaserPrintSpec, PrintSpec } from "@/lib/print/print-spec";
 import type { Stage } from "./stages";
@@ -64,6 +65,8 @@ export interface OrderRecord {
   shippingIssue: string | null;
   /** The address Stripe collected (shipping orders). */
   shippingAddress: ShippingAddress | null;
+  /** Datos de facturación for its own invoice; null: the factura global. */
+  billing: OrderBilling | null;
   carrier: string | null;
   trackingNumber: string | null;
   stripePaymentIntentId: string | null;
