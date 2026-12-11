@@ -341,7 +341,30 @@ queue.
   a letter page with the design in every label of the format, fitted like
   the preview ("contain"/"cover"), clipped to the label's corners, no marks
   or cut file (the sheets are die-cut). It asks viewers to print at 100 %
-  (`/PrintScaling /None`) and says "Imprime al 100 %". Each custom line's
+  (`/PrintScaling /None`) and says "Imprime al 100 %". Printers don't
+  always land on the die cuts, so staff can correct one line's sheet:
+  "Ajustar impresión" (`src/components/admin/sheet-adjust/`) moves the
+  whole print right/left and down/up (±5 mm) and adds a bleed (up to 2 mm;
+  only half a gap toward a neighbor and none where labels touch, never past
+  the paper). The bleed never moves or grows the design: past each cut the
+  design reaches, the thin strip right at the cut is stretched over the
+  bleed (`bleedPieces`, like Acrobat's "add bleed"); where the design
+  already continues past the cut ("cover") the real design shows (only the
+  rest of the bleed beyond it is stretched), and where
+  it doesn't reach it ("contain") the paper stays white, with a live preview (one label or
+  the sheet, the die cuts dashed) drawn from the same geometry as the PDF
+  (`src/lib/print/sheet-adjust.ts`). Each save is a new, unchangeable
+  version in `print_adjustment` (Original → Ajuste 1 → Ajuste 2…, with an
+  optional note, who and when; `adjustments.ts`, `adjustment-actions.ts`),
+  listed on the line with a download each (`hoja.pdf?ajuste=N`, whole
+  numbers only; saving downloads it through fetch, so an error stays on
+  the page; the newest
+  is the main button) and the next one starts from the newest. Nothing is
+  a shop-wide default: every printer and design differs. The laser
+  designer's staff "Archivos de impresión" dialog has the same panel
+  (`sheet-adjust-panel.tsx`) to try a correction without an order (file
+  "Prueba … ajuste X+0.5 Y-0.25 S0.75.pdf"; kept while the page is open,
+  never saved). Each custom line's
   block (`print-files.tsx`) leads with three facts: Imprime (sheets),
   Impresión (Blanco y negro / A color, `LASER_PRINT_TEXT`, with a swatch;
   digital is always color; B/N isn't converted, the file name says "BN")

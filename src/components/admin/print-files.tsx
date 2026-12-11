@@ -8,10 +8,15 @@ import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { digitalLabelKind } from "@/lib/cart/kinds/digital-label";
 import { LASER_PRINT_TEXT, laserLabelKind } from "@/lib/cart/kinds/laser-label";
+import type { DesignFormat } from "@/lib/design-file/types";
+import { laserFormats, type LaserFormatId } from "@/lib/laser/formats";
 import type { LaserPrint } from "@/lib/laser/pricing";
 import { printFacts, sheetsText } from "@/lib/print/facts";
+import { laserForLine } from "@/lib/print/print-spec";
+import type { SheetAdjustVersion } from "@/lib/print/sheet-adjust";
 import type { DigitalSettings, LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
+import { SheetVersions } from "./sheet-adjust/sheet-versions";
 
 /** Lines whose work this block lays out (the rest keep a plain design link). */
 export function hasPrintWork(kind: string): boolean {
@@ -33,6 +38,7 @@ export function PrintFiles({
   designFileId,
   digital,
   laser,
+  sheetVersions = [],
 }: {
   orderId: string;
   position: number;
@@ -50,6 +56,8 @@ export function PrintFiles({
   designFileId: string | null;
   digital: DigitalSettings;
   laser: LaserSettings;
+  /** Laser lines: staff's saved corrections of the sheet, oldest first. */
+  sheetVersions?: SheetAdjustVersion[];
 }) {
   if (!hasPrintWork(kind)) return null;
   const testId = `print-files-${position}`;
@@ -110,7 +118,21 @@ export function PrintFiles({
       design={design}
       files={
         <>
-          <div className="flex flex-wrap gap-2">{files}</div>
+          {facts.kind === "laser" ? (
+            <LaserSheet
+              orderId={orderId}
+              position={position}
+              path={facts.files[0].path}
+              config={config}
+              printSpec={printSpec}
+              laser={laser}
+              designFileId={designFileId}
+              versions={sheetVersions}
+              fallback={files}
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">{files}</div>
+          )}
           {facts.kind === "laser" ? (
             <p className="text-muted-foreground text-xs">
               Imprime al 100 % (tamaño real), sin ajustar a la página.
@@ -121,6 +143,62 @@ export function PrintFiles({
     >
       {notices.length ? notices : null}
     </Work>
+  );
+}
+
+/**
+ * A laser line's sheet with its versions and "Ajustar impresión": the
+ * format laid out as the line was paid, and the design for the preview.
+ */
+function LaserSheet({
+  orderId,
+  position,
+  path,
+  config,
+  printSpec,
+  laser,
+  designFileId,
+  versions,
+  fallback,
+}: {
+  orderId: string;
+  position: number;
+  path: string;
+  config: unknown;
+  printSpec: unknown;
+  laser: LaserSettings;
+  designFileId: string | null;
+  versions: SheetAdjustVersion[];
+  fallback: ReactNode;
+}) {
+  const parsed = laserLabelKind.schema.safeParse(config);
+  if (!parsed.success)
+    return <div className="flex flex-wrap gap-2">{fallback}</div>;
+  const { formatId, fit, design } = parsed.data;
+  const id = formatId as LaserFormatId;
+  const format = laserFormats(laserForLine(laser, id, printSpec).laser).find(
+    (f) => f.id === id,
+  );
+  if (!format) return <div className="flex flex-wrap gap-2">{fallback}</div>;
+  // The preview loads the line's own file (the one the PDF places).
+  const previewDesign =
+    designFileId && design.designFileId === designFileId
+      ? {
+          id: designFileId,
+          fileName: design.fileName,
+          format: design.format as DesignFormat,
+        }
+      : null;
+  return (
+    <SheetVersions
+      orderId={orderId}
+      position={position}
+      path={path}
+      versions={versions}
+      format={format}
+      fit={fit}
+      design={previewDesign}
+    />
   );
 }
 

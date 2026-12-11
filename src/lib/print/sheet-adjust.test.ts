@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import { findLaserFormat, labelRects } from "@/lib/laser/formats";
+import {
+  BLEED_SAMPLE_IN,
+  NO_ADJUST,
+  bleedPieces,
+  fitRect,
+  adjustText,
+  adjustedLabels,
+  sheetAdjustSchema,
+} from "./sheet-adjust";
+
+const IN = 25.4;
+
+describe("adjustedLabels", () => {
+  it("is the die cuts when nothing changes", () => {
+    const format = findLaserFormat("30")!;
+    const labels = adjustedLabels(format, NO_ADJUST);
+    expect(labels.map(({ x, y }) => ({ x, y }))).toEqual(
+      labelRects(format).map(({ x, y }) => ({ x, y })),
+    );
+    for (const l of labels)
+      expect(l.reach).toEqual({ left: 0, top: 0, right: 0, bottom: 0 });
+  });
+
+  it("moves every label right and up", () => {
+    const format = findLaserFormat("80")!;
+    const [first] = adjustedLabels(format, {
+      offsetXMm: 0.5 * IN,
+      offsetYMm: -0.25 * IN,
+      bleedMm: 0,
+    });
+    const [die] = labelRects(format);
+    expect(first.x).toBeCloseTo(die.x + 0.5);
+    expect(first.y).toBeCloseTo(die.y - 0.25);
+  });
+
+  it("bleeds into gaps only halfway, and fully toward the paper's edge", () => {
+    // 80 per sheet: 0.25 in between columns, none between rows.
+    const format = findLaserFormat("80")!;
+    const labels = adjustedLabels(format, {
+      offsetXMm: 0,
+      offsetYMm: 0,
+      bleedMm: 0.2 * IN,
+    });
+    const topLeft = labels[0];
+    expect(topLeft.reach.left).toBeCloseTo(0.2);
+    expect(topLeft.reach.top).toBeCloseTo(0.2);
+    expect(topLeft.reach.right).toBeCloseTo(0.125);
+    expect(topLeft.reach.bottom).toBe(0);
+    const inner = labels[format.cols + 1];
+    expect(inner.reach.top).toBe(0);
+    expect(inner.reach.left).toBeCloseTo(0.125);
+  });
+
+  it("never bleeds past the paper", () => {
+    const format = findLaserFormat("1")!;
+    const [only] = adjustedLabels(format, {
+      offsetXMm: -5,
+      offsetYMm: 0,
+      bleedMm: 2,
+    });
+    expect(only.reach.left).toBe(0);
+  });
+});
+
+describe("sheetAdjustSchema", () => {
+  it("rounds to hundredths and refuses big moves", () => {
+    expect(
+      sheetAdjustSchema.parse({ offsetXMm: 0.333, offsetYMm: 0, bleedMm: 1 }),
+    ).toEqual({ offsetXMm: 0.33, offsetYMm: 0, bleedMm: 1 });
+    expect(
+      sheetAdjustSchema.safeParse({ offsetXMm: 6, offsetYMm: 0, bleedMm: 0 })
+        .success,
+    ).toBe(false);
+    expect(
+      sheetAdjustSchema.safeParse({ offsetXMm: 0, offsetYMm: 0, bleedMm: -1 })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("adjustText", () => {
+  it("reads as arrows", () => {
+    expect(adjustText(NO_ADJUST)).toBe("Sin cambios");
+    expect(
+      adjustText({ offsetXMm: -0.5, offsetYMm: 0.25, bleedMm: 0.75 }),
+    ).toBe("← 0.5 mm · ↓ 0.25 mm · sangrado 0.75 mm");
+  });
+});
+
+describe("bleedPieces", () => {
+  const reach = { lowX: 0.04, highX: 0.04, lowY: 0.04, highY: 0.04 };
+
+  it("stretches the strip at the cut over the bleed, on every side and corner", () => {
+    // A design that fills the 2 × 1 label exactly.
+    const pieces = bleedPieces({ x: 0, y: 0, w: 2, h: 1 }, 2, 1, reach);
+    expect(pieces).toHaveLength(8);
+    const left = pieces.find((p) => p.clip.x < 0 && p.clip.y === 0)!;
+    expect(left.clip).toEqual({ x: -0.04, y: 0, w: 0.04, h: 1 });
+    // Its first BLEED_SAMPLE_IN (at the cut) now spans the bleed and back to it.
+    const k = left.target.w / 2;
+    expect(left.target.x).toBeCloseTo(-0.04);
+    expect(left.target.x + BLEED_SAMPLE_IN * k).toBeCloseTo(BLEED_SAMPLE_IN);
+    expect(left.target.y).toBe(0);
+    expect(left.target.h).toBe(1);
+    const right = pieces.find((p) => p.clip.x === 2 && p.clip.y === 0)!;
+    const kr = right.target.w / 2;
+    // The design's right end lands on the bleed's outer edge.
+    expect(right.target.x + right.target.w).toBeCloseTo(2.04);
+    expect(right.target.x + (2 - BLEED_SAMPLE_IN) * kr).toBeCloseTo(
+      2 - BLEED_SAMPLE_IN,
+    );
+  });
+
+  it("adds nothing where the design doesn't reach the cut", () => {
+    // Whole and centered: white bands left and right.
+    const pieces = bleedPieces({ x: 0.5, y: 0, w: 1, h: 1 }, 2, 1, reach);
+    expect(pieces.every((p) => p.clip.x >= 0 && p.clip.x + p.clip.w <= 2)).toBe(
+      true,
+    );
+    expect(pieces).toHaveLength(2);
+  });
+
+  it("shows the real design where it already continues past the cut", () => {
+    // Cropped top and bottom by a lot: only the sides are stretched.
+    const pieces = bleedPieces({ x: 0, y: -0.5, w: 2, h: 2 }, 2, 1, reach);
+    expect(pieces.every((p) => p.target.h === 2 && p.target.y === -0.5)).toBe(
+      true,
+    );
+    // Cropped by less than the bleed: the real design stays, the rest is
+    // stretched from the design's own edge.
+    const slight = bleedPieces({ x: -0.01, y: 0, w: 2.02, h: 1 }, 2, 1, reach);
+    expect(slight).toHaveLength(8);
+    const left = slight.find((p) => p.clip.x < 0 && p.clip.y === 0)!;
+    expect(left.clip.x).toBeCloseTo(-0.04);
+    expect(left.clip.x + left.clip.w).toBeCloseTo(-0.01);
+    const k = left.target.w / 2.02;
+    expect(left.target.x).toBeCloseTo(-0.04);
+    // The design's edge strip ends where the design really ends + s.
+    expect(left.target.x + BLEED_SAMPLE_IN * k).toBeCloseTo(
+      -0.01 + BLEED_SAMPLE_IN,
+    );
+    const right = slight.find((p) => p.clip.x > 2 && p.clip.y === 0)!;
+    expect(right.clip.x).toBeCloseTo(2.01);
+    expect(right.target.x + right.target.w).toBeCloseTo(2.04);
+  });
+
+  it("is nothing without a bleed", () => {
+    expect(
+      bleedPieces({ x: 0, y: 0, w: 2, h: 1 }, 2, 1, {
+        lowX: 0,
+        highX: 0,
+        lowY: 0,
+        highY: 0,
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("fitRect", () => {
+  it("centers, filling or whole", () => {
+    const box = { x: 0, y: 0, w: 2, h: 1 };
+    expect(fitRect({ w: 1, h: 1 }, box, "contain")).toEqual({
+      x: 0.5,
+      y: 0,
+      w: 1,
+      h: 1,
+    });
+    expect(fitRect({ w: 1, h: 1 }, box, "cover")).toEqual({
+      x: 0,
+      y: -0.5,
+      w: 2,
+      h: 2,
+    });
+  });
+});

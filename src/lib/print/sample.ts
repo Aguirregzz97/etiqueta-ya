@@ -16,6 +16,7 @@ import { buildPlanillaPdf } from "./planilla-pdf";
 import { PDFDocument } from "pdf-lib";
 import { designArt } from "./design-art";
 import { SampleError, digitalSampleName } from "./sample-facts";
+import { NO_ADJUST, isNoAdjust, type SheetAdjust } from "./sheet-adjust";
 
 export interface SampleFile {
   label: "Planilla (PDF)" | "Corte (PLT)" | "Hoja (PDF)";
@@ -87,23 +88,40 @@ export async function buildLaserSampleFiles({
   fit,
   print,
   design,
+  adjust = NO_ADJUST,
 }: {
   format: LaserFormat;
   fit: FitMode;
   print: "bw" | "color";
   design: SampleDesign | null;
+  /** A printer correction to try (move and bleed). */
+  adjust?: SheetAdjust;
 }): Promise<SampleFile[]> {
   const pdf = await buildLaserSheetPdf({
     format,
     fit,
     design: await placedDesign(design),
+    adjust,
   });
   return [
     {
       label: "Hoja (PDF)",
-      fileName: `Prueba ${format.perSheet} por hoja ${print === "bw" ? "BN" : "Color"}.pdf`,
+      fileName: `Prueba ${format.perSheet} por hoja ${print === "bw" ? "BN" : "Color"}${adjustName(adjust)}.pdf`,
       type: "application/pdf",
       data: pdf,
     },
   ];
+}
+
+const signed = (v: number) => `${v > 0 ? "+" : ""}${v}`;
+
+/** " ajuste X+0.5 Y-0.25 S0.75" for a corrected sheet, "" for the original. */
+export function adjustName(a: SheetAdjust): string {
+  if (isNoAdjust(a)) return "";
+  const parts = [
+    a.offsetXMm ? `X${signed(a.offsetXMm)}` : "",
+    a.offsetYMm ? `Y${signed(a.offsetYMm)}` : "",
+    a.bleedMm ? `S${a.bleedMm}` : "",
+  ].filter(Boolean);
+  return ` ajuste ${parts.join(" ")}`;
 }

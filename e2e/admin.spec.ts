@@ -732,6 +732,81 @@ test.describe("with the staging database", () => {
     await customer.close();
   });
 
+  test("staff save adjusted versions of a laser sheet and download any of them", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder({
+      line: {
+        kind: "laser-label",
+        title: "Etiquetas láser personalizadas",
+        config: {
+          formatId: "80",
+          print: "color",
+          fit: "cover",
+          labels: 80,
+          design: {
+            designFileId: crypto.randomUUID(),
+            fileName: "logo.png",
+            format: "png",
+          },
+        },
+      },
+    });
+    created.orderIds.push(seeded.orderId);
+    const url = `/api/admin/pedidos/${seeded.orderId}/lineas/0/hoja.pdf`;
+
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    const versions = page.getByTestId("sheet-versions-0");
+    await versions.getByTestId("sheet-adjust-open").click();
+    const dialog = page.getByRole("dialog", { name: "Ajustar impresión" });
+    await expect(dialog.getByTestId("adjusted-sheet")).toBeVisible();
+    const save = dialog.getByTestId("adjust-save");
+    await expect(save).toBeDisabled();
+    await dialog.getByRole("button", { name: "Mover a la derecha" }).click();
+    await dialog.getByRole("button", { name: "Mover a la derecha" }).click();
+    await dialog.getByTestId("adjust-bleed").fill("0.75");
+    await dialog.getByTestId("adjust-bleed").press("Enter");
+    await expect(dialog.getByTestId("adjust-summary")).toHaveText(
+      "→ 0.5 mm · sangrado 0.75 mm",
+    );
+    const download = page.waitForEvent("download");
+    await save.click();
+    expect((await download).suggestedFilename()).toContain("ajuste 1");
+    await expect(dialog).toBeHidden();
+    await expect(versions.getByTestId("sheet-version-1")).toContainText(
+      "Ajuste 1 · → 0.5 mm · sangrado 0.75 mm",
+    );
+    await expect(versions.getByTestId("sheet-download-latest")).toHaveText(
+      /Ajuste 1/,
+    );
+
+    // The next one starts from the newest; back to the original is Ajuste 2.
+    await versions.getByTestId("sheet-adjust-open").click();
+    await expect(dialog.getByTestId("adjust-x")).toHaveValue("0.5");
+    await dialog.getByRole("button", { name: "Como el original" }).click();
+    await expect(dialog.getByTestId("adjust-summary")).toHaveText(
+      "Sin cambios",
+    );
+    const second = page.waitForEvent("download");
+    await dialog.getByTestId("adjust-save").click();
+    await second;
+    await expect(versions.getByTestId("sheet-version-2")).toContainText(
+      "Ajuste 2 · Sin cambios",
+    );
+    await expect(versions.getByTestId("sheet-version-0")).toContainText(
+      "Original",
+    );
+
+    const old = await page.request.get(`${url}?ajuste=1`);
+    expect(old.status()).toBe(200);
+    expect(old.headers()["content-disposition"]).toContain("ajuste 1.pdf");
+    expect((await page.request.get(`${url}?ajuste=3`)).status()).toBe(404);
+    expect((await page.request.get(`${url}?ajuste=x`)).status()).toBe(404);
+  });
+
   test("staff make test print files from both designers; customers see no button", async ({
     browser,
     context,
@@ -783,6 +858,20 @@ test.describe("with the staging database", () => {
     await dialog.getByRole("button", { name: "Generar archivos" }).click();
     await expect(dialog).toContainText("Prueba 50 por hoja BN.pdf");
     await expect(dialog.locator("iframe")).toBeVisible();
+
+    // The same correction as on orders, to try a printer before an order.
+    await dialog.getByRole("button", { name: "Volver a los datos" }).click();
+    const adjust = dialog.getByTestId("print-sample-adjust");
+    await expect(adjust.getByTestId("adjusted-sheet")).toBeVisible();
+    await adjust.getByRole("button", { name: "Mover a la izquierda" }).click();
+    await adjust.getByRole("button", { name: "Más sangrado" }).click();
+    await expect(adjust.getByTestId("adjust-summary")).toHaveText(
+      "← 0.25 mm · sangrado 0.25 mm",
+    );
+    await dialog.getByRole("button", { name: "Generar archivos" }).click();
+    await expect(dialog).toContainText(
+      "Prueba 50 por hoja BN ajuste X-0.25 S0.25.pdf",
+    );
 
     // Customers and guests never get the button.
     const customer = await browser.newContext();

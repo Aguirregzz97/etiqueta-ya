@@ -703,13 +703,15 @@ export function LaserDesigner({
             },
           ]}
           notices={sample.notices}
-          generate={async () => {
+          adjustable={{ format, fit }}
+          generate={async (adjust) => {
             const { buildLaserSampleFiles } =
               await import("@/lib/print/sample");
             return buildLaserSampleFiles({
               format,
               fit,
               print,
+              adjust,
               design:
                 asset.kind === "image"
                   ? {

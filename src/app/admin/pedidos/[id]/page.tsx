@@ -27,6 +27,7 @@ import { labelBlock } from "./label-block";
 import { formatCentavos } from "@/lib/orders/email";
 import { lineImage } from "@/lib/orders/line-image";
 import { getPaidLines } from "@/lib/orders/server";
+import { listAdjustments } from "@/lib/print/adjustments";
 import { getSettings } from "@/lib/settings/server";
 import { timeAgo, whatsAppLink } from "@/lib/orders/format";
 import {
@@ -69,18 +70,23 @@ export default async function AdminOrderPage({
   // The lines' frozen configs are for the Tienda products' pictures; best
   // effort (without them those lines show an empty box), and loaded alongside
   // the order since they need only its id.
-  const [found, paidLines, { settings }, shipments] = await Promise.all([
-    getAdminOrder(id),
-    getPaidLines(id).catch((error) => {
-      console.error("admin: could not load the order's lines:", error);
-      return [];
-    }),
-    getSettings(),
-    listShipments(id).catch((error) => {
-      console.error("admin: could not load the order's labels:", error);
-      return [];
-    }),
-  ]);
+  const [found, paidLines, { settings }, shipments, sheetVersions] =
+    await Promise.all([
+      getAdminOrder(id),
+      getPaidLines(id).catch((error) => {
+        console.error("admin: could not load the order's lines:", error);
+        return [];
+      }),
+      getSettings(),
+      listShipments(id).catch((error) => {
+        console.error("admin: could not load the order's labels:", error);
+        return [];
+      }),
+      listAdjustments(id).catch((error) => {
+        console.error("admin: could not load the sheet adjustments:", error);
+        return new Map();
+      }),
+    ]);
   if (!found) notFound();
   const { order, events, webhookAt } = found;
   const noWebhook = webhookMissing(order, webhookAt);
@@ -306,6 +312,7 @@ export default async function AdminOrderPage({
                       laser={settings.laser}
                       quantity={line.quantity}
                       designFileId={line.designFileId}
+                      sheetVersions={sheetVersions.get(line.position)}
                     />
                   </li>
                 );

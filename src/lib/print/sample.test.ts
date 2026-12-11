@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "@/lib/configurator/options";
 import { laserFormats } from "@/lib/laser/formats";
 import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
-import { buildDigitalSampleFiles, buildLaserSampleFiles } from "./sample";
+import {
+  adjustName,
+  buildDigitalSampleFiles,
+  buildLaserSampleFiles,
+} from "./sample";
 import {
   SampleError,
   digitalSampleFacts,
@@ -102,6 +106,21 @@ describe("laser sample", () => {
     expect(files.map((f) => f.fileName)).toEqual(["Prueba 30 por hoja BN.pdf"]);
     const pdf = await PDFDocument.load(files[0].data as Uint8Array);
     expect(pdf.getPage(0).getSize()).toEqual({ width: 612, height: 792 });
+  });
+
+  it("names a corrected sheet by its moves and bleed", async () => {
+    expect(adjustName({ offsetXMm: 0, offsetYMm: 0, bleedMm: 0 })).toBe("");
+    expect(
+      adjustName({ offsetXMm: 0.5, offsetYMm: -0.25, bleedMm: 0.75 }),
+    ).toBe(" ajuste X+0.5 Y-0.25 S0.75");
+    const files = await buildLaserSampleFiles({
+      format,
+      fit: "cover",
+      print: "color",
+      design: { format: "png", bytes: PNG },
+      adjust: { offsetXMm: 0, offsetYMm: 1, bleedMm: 0 },
+    });
+    expect(files[0].fileName).toBe("Prueba 30 por hoja Color ajuste Y+1.pdf");
   });
 
   it("warns only about designs it can't place", () => {

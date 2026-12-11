@@ -6,15 +6,30 @@ import {
   PDFDocument,
   PrintScaling,
   StandardFonts,
+  clip,
   concatTransformationMatrix,
+  endPath,
   popGraphicsState,
   pushGraphicsState,
+  rectangle,
 } from "pdf-lib";
 import type { DesignFormat } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
-import { LETTER_IN, labelRects, type LaserFormat } from "@/lib/laser/formats";
-import { clipTo, designArt, drawFitted, drawPlaceholder } from "./design-art";
+import { LETTER_IN, type LaserFormat } from "@/lib/laser/formats";
+import {
+  clipTo,
+  designArt,
+  drawFitted,
+  drawInRect,
+  drawPlaceholder,
+} from "./design-art";
 import { labelOutline } from "./outline";
+import {
+  NO_ADJUST,
+  adjustedLabels,
+  bleedPieces,
+  type SheetAdjust,
+} from "./sheet-adjust";
 
 const PT_PER_IN = 72;
 
@@ -22,11 +37,14 @@ export async function buildLaserSheetPdf({
   format,
   fit,
   design,
+  adjust = NO_ADJUST,
 }: {
   /** The format with the line's layout (margins and gaps). */
   format: LaserFormat;
   fit: FitMode;
   design: { format: DesignFormat; bytes: Uint8Array } | null;
+  /** Staff's correction for the printer (moves and bleed); none by default. */
+  adjust?: SheetAdjust;
 }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle("Hoja de etiquetas");
@@ -49,7 +67,7 @@ export async function buildLaserSheetPdf({
       ? labelOutline("rounded", w, h, 0, undefined, format.cornerRadiusIn)
       : labelOutline("rectangle", w, h);
 
-  for (const r of labelRects(format)) {
+  for (const l of adjustedLabels(format, adjust)) {
     // Label space: inches, origin at the label's bottom-left, y up.
     page.pushOperators(
       pushGraphicsState(),
@@ -58,17 +76,68 @@ export async function buildLaserSheetPdf({
         0,
         0,
         PT_PER_IN,
-        r.x * PT_PER_IN,
-        (LETTER_IN.height - r.y - h) * PT_PER_IN,
+        l.x * PT_PER_IN,
+        (LETTER_IN.height - l.y - h) * PT_PER_IN,
       ),
     );
     if (art) {
-      clipTo(page, outline, h);
-      drawFitted(page, art, { x: 0, y: 0, w, h }, fit);
+      const { left, top, right, bottom } = l.reach;
+      // With a bleed, the clip is the label grown by its reach on each side
+      // (rounded corners grow with it); without, the label itself.
+      const clipOutline =
+        left || top || right || bottom
+          ? reachOutline(w, h, l.reach, format.cornerRadiusIn)
+          : outline;
+      clipTo(page, clipOutline, h);
+      // The design as it is; then the bleed stretches its edges past the
+      // cut (label space here is y up: the bottom is the low side).
+      const placed = drawFitted(page, art, { x: 0, y: 0, w, h }, fit);
+      for (const piece of bleedPieces(placed, w, h, {
+        lowX: left,
+        highX: right,
+        lowY: bottom,
+        highY: top,
+      })) {
+        const c = piece.clip;
+        page.pushOperators(
+          pushGraphicsState(),
+          rectangle(c.x, c.y, c.w, c.h),
+          clip(),
+          endPath(),
+        );
+        drawInRect(page, art, piece.target);
+        page.pushOperators(popGraphicsState());
+      }
     } else {
       drawPlaceholder(page, font, outline, w, h);
     }
     page.pushOperators(popGraphicsState());
   }
   return doc.save();
+}
+
+/**
+ * The label grown by `reach` on each side, in label inches (y down, origin
+ * at the label's top-left, as `clipTo` takes them).
+ */
+function reachOutline(
+  w: number,
+  h: number,
+  reach: { left: number; top: number; right: number; bottom: number },
+  cornerRadiusIn: number,
+) {
+  const grownW = w + reach.left + reach.right;
+  const grownH = h + reach.top + reach.bottom;
+  const radius =
+    cornerRadiusIn > 0
+      ? cornerRadiusIn +
+        Math.min(reach.left, reach.top, reach.right, reach.bottom)
+      : 0;
+  const pts =
+    radius > 0
+      ? labelOutline("rounded", grownW, grownH, 0, undefined, radius)
+      : labelOutline("rectangle", grownW, grownH);
+  return pts.map(
+    ([x, y]) => [x - reach.left, y - reach.top] as [number, number],
+  );
 }

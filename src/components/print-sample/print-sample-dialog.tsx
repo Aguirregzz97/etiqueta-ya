@@ -8,6 +8,7 @@ import {
   Loader2Icon,
   PrinterIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -20,10 +21,32 @@ import {
 } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth/client";
 import { isStaffRole } from "@/lib/design-files/access";
+import type { FitMode } from "@/lib/laser/fit";
+import type { LaserFormat } from "@/lib/laser/formats";
 import type { PrintNotice } from "@/lib/print/facts";
 import type { SampleFile } from "@/lib/print/sample";
 import { SampleError } from "@/lib/print/sample-facts";
+import {
+  NO_ADJUST,
+  adjustText,
+  isNoAdjust,
+  type SheetAdjust,
+} from "@/lib/print/sheet-adjust";
 import { cn } from "@/lib/utils";
+
+// Staff only: kept out of the designers' bundle until the dialog shows it.
+const SheetAdjustPanel = dynamic(
+  () =>
+    import("@/components/admin/sheet-adjust/sheet-adjust-panel").then(
+      (m) => m.SheetAdjustPanel,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <p className="text-muted-foreground text-xs">Cargando ajuste…</p>
+    ),
+  },
+);
 
 /** True for signed-in shop staff (staff or owner). */
 export function useIsStaff(): boolean {
@@ -79,8 +102,13 @@ interface PrintSampleDialogProps {
   fileName: string;
   facts: { label: string; value: string }[];
   notices: PrintNotice[];
-  /** Builds the files from the form's current values. */
-  generate: () => Promise<SampleFile[]>;
+  /** Builds the files from the form's current values (and the correction). */
+  generate: (adjust: SheetAdjust) => Promise<SampleFile[]>;
+  /**
+   * Laser sheets: offer "Ajustar impresión" (move and bleed, as on an
+   * order) to test a printer's correction before an order needs it.
+   */
+  adjustable?: { format: LaserFormat; fit: FitMode };
 }
 
 /**
@@ -95,8 +123,11 @@ export function PrintSampleDialog({
   facts,
   notices,
   generate,
+  adjustable,
 }: PrintSampleDialogProps) {
   const [step, setStep] = useState<Step>({ kind: "confirm" });
+  // Kept while the page is open, so staff can print, tweak and print again.
+  const [adjust, setAdjust] = useState<SheetAdjust>(NO_ADJUST);
   const blocked = notices.some((n) => n.tone === "error");
 
   // Each run has an id; closing the dialog bumps it, so files that finish
@@ -124,7 +155,7 @@ export function PrintSampleDialog({
     const id = ++runId.current;
     setStep({ kind: "working" });
     try {
-      const files = await generate();
+      const files = await generate(adjustable ? adjust : NO_ADJUST);
       if (id !== runId.current) return;
       const ready = files.map((file) => ({
         file,
@@ -279,6 +310,43 @@ export function PrintSampleDialog({
                 </p>
               ) : null}
             </div>
+            {adjustable ? (
+              <section
+                className="space-y-3 border-t pt-4 sm:col-span-2"
+                aria-label="Ajustar impresión"
+                data-testid="print-sample-adjust"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-medium">Ajustar impresión</h3>
+                  <p className="text-muted-foreground text-xs">
+                    {isNoAdjust(adjust) ? (
+                      "Sin cambios: la hoja tal cual."
+                    ) : (
+                      <>
+                        <span data-testid="adjust-summary">
+                          {adjustText(adjust)}
+                        </span>{" "}
+                        ·{" "}
+                        <button
+                          type="button"
+                          className="text-brand-ink font-medium hover:underline"
+                          onClick={() => setAdjust(NO_ADJUST)}
+                        >
+                          Como el original
+                        </button>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <SheetAdjustPanel
+                  src={designSrc}
+                  format={adjustable.format}
+                  fit={adjustable.fit}
+                  adjust={adjust}
+                  onChange={setAdjust}
+                />
+              </section>
+            ) : null}
           </div>
         )}
 

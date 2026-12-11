@@ -44,6 +44,25 @@ describe("buildLaserSheetPdf", () => {
     expect(r.placements).toBe(30);
   });
 
+  it("places a moved and bled sheet the same way", async () => {
+    const plain = await buildLaserSheetPdf({
+      format,
+      fit: "cover",
+      design: { format: "png", bytes: PNG },
+    });
+    const moved = await buildLaserSheetPdf({
+      format,
+      fit: "cover",
+      design: { format: "png", bytes: PNG },
+      adjust: { offsetXMm: -0.5, offsetYMm: 0.25, bleedMm: 0.75 },
+    });
+    const r = await read(moved);
+    // Still embedded once; the bleed draws it again at each edge.
+    expect(r.embedded).toBe(1);
+    expect(r.placements).toBeGreaterThan(30);
+    expect(Buffer.from(moved).equals(Buffer.from(plain))).toBe(false);
+  });
+
   it("asks viewers to print at 100 %", async () => {
     const bytes = await buildLaserSheetPdf({
       format,

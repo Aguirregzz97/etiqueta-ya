@@ -20,3 +20,6 @@ export * from "./shipment-schema";
 
 // Admin settings versions (src/lib/settings).
 export * from "./settings-schema";
+
+// Staff's print corrections for laser sheets (src/lib/print).
+export * from "./print-adjustment-schema";

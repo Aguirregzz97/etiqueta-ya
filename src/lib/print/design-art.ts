@@ -19,6 +19,7 @@ import {
 import type { DesignFormat } from "@/lib/design-file/types";
 import { jpegRotation, type Turn } from "./exif";
 import type { Point } from "./outline";
+import { fitRect, type Rect } from "./sheet-adjust";
 
 const GRAY = cmyk(0, 0, 0, 0.45);
 
@@ -121,23 +122,29 @@ export function clipTo(page: PDFPage, pts: Point[], h: number) {
 
 /**
  * The design as the customer saw it, centered in the box: "cover" fills it
- * (xMidYMid slice), "contain" shows it whole (xMidYMid meet).
+ * (xMidYMid slice), "contain" shows it whole (xMidYMid meet). Returns where
+ * it went.
  */
 export function drawFitted(
   page: PDFPage,
   art: Art,
   box: { x: number; y: number; w: number; h: number },
   fit: "cover" | "contain" = "cover",
-) {
+): Rect {
+  const rect = fitRect(displayedSize(art), box, fit);
+  drawInRect(page, art, rect);
+  return rect;
+}
+
+/**
+ * The design (as shown, turned) filling a rectangle exactly, stretched if
+ * the rectangle's proportion differs (the bleed stretches its edges).
+ */
+export function drawInRect(page: PDFPage, art: Art, rect: Rect) {
   const shown = displayedSize(art);
-  const scale =
-    fit === "cover"
-      ? Math.max(box.w / shown.w, box.h / shown.h)
-      : Math.min(box.w / shown.w, box.h / shown.h);
-  const dw = shown.w * scale;
-  const dh = shown.h * scale;
-  const left = box.x + (box.w - dw) / 2;
-  const bottom = box.y + (box.h - dh) / 2;
+  const sx = rect.w / shown.w;
+  const sy = rect.h / shown.h;
+  const { x: left, y: bottom, w: dw, h: dh } = rect;
   // pdf-lib turns counter-clockwise about (x, y): pick the corner that puts
   // the turned design exactly on [left, left + dw] × [bottom, bottom + dh].
   const origin: Record<Turn, [number, number]> = {
@@ -147,11 +154,13 @@ export function drawFitted(
     270: [left + dw, bottom],
   };
   const [x, y] = origin[art.turn];
+  // Stored width runs along the shown height when turned a quarter.
+  const quarter = art.turn === 90 || art.turn === 270;
   const options = {
     x,
     y,
-    width: art.w * scale,
-    height: art.h * scale,
+    width: art.w * (quarter ? sy : sx),
+    height: art.h * (quarter ? sx : sy),
     rotate: degrees(-art.turn),
   };
   if (art.kind === "image") page.drawImage(art.obj, options);
