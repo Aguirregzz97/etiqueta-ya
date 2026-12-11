@@ -47,6 +47,7 @@ export function OrderStatusPanel({
   previous,
   fulfillment,
   refundEmailed = false,
+  shipDefaults,
   children,
 }: {
   orderId: string;
@@ -57,6 +58,8 @@ export function OrderStatusPanel({
   fulfillment: Fulfillment;
   /** The customer already got this order's refund email. */
   refundEmailed?: boolean;
+  /** Carrier and tracking of the Envia label, for "Marcar como enviado". */
+  shipDefaults?: Shipment;
   /** The timeline and email rows, rendered on the server. */
   children: React.ReactNode;
 }) {
@@ -246,6 +249,7 @@ export function OrderStatusPanel({
         onOpenChange={setShipOpen}
         pending={pending}
         onConfirm={ship}
+        defaults={shipDefaults}
       />
       <StageToast
         toast={toast}

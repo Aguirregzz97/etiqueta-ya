@@ -18,14 +18,14 @@ const shippingApi = () =>
     ? "https://api.envia.com"
     : "https://api-test.envia.com";
 
-interface Place {
+export interface Place {
   city: string;
   state: string;
   postalCode: string;
 }
 
 /** City and state of a Mexican postal code; null when it doesn't exist. */
-async function place(postalCode: string): Promise<Place | null> {
+export async function place(postalCode: string): Promise<Place | null> {
   const res = await fetch(
     `https://geocodes.envia.com/zipcode/MX/${postalCode}`,
     { signal: AbortSignal.timeout(TIMEOUT_MS) },
@@ -126,4 +126,148 @@ export async function enviaRates({
     ok: true,
     rates: settled.flatMap((s) => (s.status === "fulfilled" ? s.value : [])),
   };
+}
+
+/** Envia refused (its message, in Spanish when it gives one). */
+export class EnviaError extends Error {}
+
+async function call<T>(path: string, body: unknown, meta: string): Promise<T> {
+  const token = enviaToken();
+  if (!token)
+    throw new EnviaError("Envia no está configurado (ENVIA_API_TOKEN).");
+  const res = await fetch(`${shippingApi()}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    // Buying a label can take a while at some carriers.
+    signal: AbortSignal.timeout(30_000),
+  });
+  const json = (await res.json().catch(() => null)) as {
+    meta?: string;
+    data?: T[];
+    error?: { message?: string; description?: string };
+  } | null;
+  if (json?.meta === meta && Array.isArray(json.data) && json.data[0])
+    return json.data[0];
+  // Only an explicit refusal means nothing happened. A server error or an
+  // answer we can't read may come after Envia did act (a label bought):
+  // that's an unknown result, not a refusal.
+  const refusal = json?.error?.message || json?.error?.description;
+  if (res.status < 500 && (refusal || json?.meta === "error"))
+    throw new EnviaError(
+      refusal || `Envia rechazó la solicitud (${res.status}).`,
+    );
+  throw new Error(`envia: unexpected answer (HTTP ${res.status})`);
+}
+
+export interface LabelAddress {
+  name: string;
+  company?: string;
+  email?: string;
+  phone: string;
+  street: string;
+  number: string;
+  district?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  reference?: string;
+}
+
+export interface CreatedLabel {
+  carrier: string;
+  service: string;
+  shipmentId?: number;
+  trackingNumber: string;
+  trackUrl?: string;
+  label: string;
+  totalPrice?: number;
+  currency?: string;
+}
+
+/** Buys a label (charges the Envia balance). */
+export function createLabel(input: {
+  origin: LabelAddress;
+  destination: LabelAddress;
+  parcels: Parcel[];
+  carrier: string;
+  service: string;
+  reference: string;
+  print: { printFormat: string; printSize: string };
+}): Promise<CreatedLabel> {
+  const address = (a: LabelAddress) => ({ ...a, country: "MX" });
+  return call<CreatedLabel>(
+    "/ship/generate/",
+    {
+      origin: address(input.origin),
+      destination: address(input.destination),
+      packages: input.parcels.map((p) => ({
+        type: "box",
+        content: "Etiquetas",
+        amount: 1,
+        declaredValue: 0,
+        weight: p.weightKg,
+        weightUnit: "KG",
+        lengthUnit: "CM",
+        dimensions: {
+          length: p.lengthCm,
+          width: p.widthCm,
+          height: p.heightCm,
+        },
+      })),
+      shipment: {
+        type: 1,
+        carrier: input.carrier,
+        service: input.service,
+        orderReference: input.reference,
+      },
+      settings: { ...input.print, currency: "MXN" },
+    },
+    "generate",
+  );
+}
+
+/** Cancels a label; Envia returns its cost to the balance. */
+export function cancelLabel(input: {
+  carrier: string;
+  trackingNumber: string;
+}): Promise<{ refundedAmount?: number; balanceReturned?: number }> {
+  return call("/ship/cancel/", input, "cancel");
+}
+
+/** Books a carrier pickup at the origin. */
+export function schedulePickup(input: {
+  origin: LabelAddress;
+  carrier: string;
+  date: string;
+  timeFrom: number;
+  timeTo: number;
+  trackingNumbers: string[];
+  totalPackages: number;
+  totalWeightKg: number;
+}): Promise<{ confirmation?: string; status?: string }> {
+  return call(
+    "/ship/pickup/",
+    {
+      origin: { ...input.origin, country: "MX" },
+      shipment: {
+        type: 1,
+        carrier: input.carrier,
+        pickup: {
+          carrier: input.carrier,
+          date: input.date,
+          timeFrom: input.timeFrom,
+          timeTo: input.timeTo,
+          totalPackages: input.totalPackages,
+          totalWeight: input.totalWeightKg,
+          weightUnit: "KG",
+          trackingNumbers: input.trackingNumbers,
+        },
+      },
+    },
+    "pickup",
+  );
 }

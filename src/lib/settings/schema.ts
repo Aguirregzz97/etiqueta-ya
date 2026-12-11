@@ -85,13 +85,13 @@ export interface AvisosSettings {
   notifyEmails: string[];
 }
 
-/** Carriers quoted through Envia (their Envia ids), in display order. */
-export const SHIPPING_CARRIERS = [
-  "estafeta",
-  "dhl",
-  "fedex",
-  "paquetexpress",
-] as const;
+/**
+ * Carriers quoted through Envia (their Envia ids). Only Estafeta: one
+ * company keeps pickups to one truck (and it has both Terrestre and Día
+ * Siguiente, so Estándar and Express still work). Adding one back here
+ * brings back its checkbox in Ajustes.
+ */
+export const SHIPPING_CARRIERS = ["estafeta"] as const;
 export type ShippingCarrier = (typeof SHIPPING_CARRIERS)[number];
 
 /** Box sizes, smallest first: each fits what the smaller ones fit. */
@@ -111,6 +111,21 @@ export interface ShippingSettings {
   extraMxn: number;
   /** Where packages leave from. */
   originPostalCode: string;
+  /**
+   * The sender on shipping labels (city and state come from the postal
+   * code). Labels can't be made until name, phone, street, number and
+   * colonia are filled in.
+   */
+  origin: {
+    name: string;
+    company: string;
+    phone: string;
+    email: string;
+    street: string;
+    number: string;
+    district: string;
+    reference: string;
+  };
   /** Carriers to quote; at least one. */
   carriers: ShippingCarrier[];
   /**
@@ -184,6 +199,16 @@ export const DEFAULT_SETTINGS: Settings = {
   envio: {
     extraMxn: 30,
     originPostalCode: "64000",
+    origin: {
+      name: "",
+      company: "EtiquetaYa",
+      phone: "",
+      email: "",
+      street: "",
+      number: "",
+      district: "",
+      reference: "",
+    },
     carriers: [...SHIPPING_CARRIERS],
     branchDropOff: false,
     weights: {
@@ -361,10 +386,37 @@ const envio = z.object({
   originPostalCode: z
     .string()
     .regex(/^\d{5}$/, "Escribe un código postal de 5 dígitos."),
-  carriers: z
-    .array(z.enum(SHIPPING_CARRIERS))
-    .min(1, "Elige al menos una paquetería.")
-    .refine((c) => new Set(c).size === c.length, "Paquetería repetida."),
+  carriers: z.preprocess(
+    // Versions saved with carriers no longer offered keep only the ones
+    // that are (Estafeta when none is left).
+    (v) => {
+      if (!Array.isArray(v)) return v;
+      const known = v.filter((c) =>
+        (SHIPPING_CARRIERS as readonly unknown[]).includes(c),
+      );
+      return known.length > 0 ? known : [...SHIPPING_CARRIERS];
+    },
+    z
+      .array(z.enum(SHIPPING_CARRIERS))
+      .min(1, "Elige al menos una paquetería.")
+      .refine((c) => new Set(c).size === c.length, "Paquetería repetida."),
+  ),
+  origin: z.object({
+    name: z.string().trim().max(60, "Máximo 60 caracteres."),
+    company: z.string().trim().max(60, "Máximo 60 caracteres."),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^(\d{10})?$/, "Escribe 10 dígitos, sin espacios ni +52."),
+    email: z.union([
+      z.literal(""),
+      z.string().trim().pipe(z.email("Escribe un correo válido.")),
+    ]),
+    street: z.string().trim().max(80, "Máximo 80 caracteres."),
+    number: z.string().trim().max(20, "Máximo 20 caracteres."),
+    district: z.string().trim().max(60, "Máximo 60 caracteres."),
+    reference: z.string().trim().max(100, "Máximo 100 caracteres."),
+  }),
   branchDropOff: z.boolean(),
   weights: z.object({
     planillaG: grams,

@@ -11,3 +11,14 @@ export function isForeignKeyViolation(error: unknown): boolean {
   }
   return false;
 }
+
+const UNIQUE_VIOLATION = "23505";
+
+/** A write that collided with a unique index. */
+export function isUniqueViolation(error: unknown): boolean {
+  for (let e: unknown = error, depth = 0; e && depth < 3; depth++) {
+    if ((e as { code?: unknown }).code === UNIQUE_VIOLATION) return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}

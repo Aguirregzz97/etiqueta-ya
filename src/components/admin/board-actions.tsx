@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { advanceOrder, undoOrder } from "@/lib/orders/admin-actions";
 import { BOARD_STAGES, dropAction, type BoardStage } from "@/lib/orders/board";
 import { nextActionLabel, nextStage, stageLabel } from "@/lib/orders/stages";
-import type { Fulfillment } from "@/lib/shipping/delivery";
+import type { Fulfillment, Shipment } from "@/lib/shipping/delivery";
 import { ShipDialog } from "./ship-dialog";
 import { StageToast, advancedToast, useStageToast } from "./stage-toast";
 
@@ -58,7 +58,14 @@ function useFinePointer(): boolean {
  * above the cards because a moved card remounts in its new column, which
  * would drop anything kept inside it.
  */
-export function BoardActions({ children }: { children: React.ReactNode }) {
+export function BoardActions({
+  children,
+  shipDefaults = {},
+}: {
+  children: React.ReactNode;
+  /** Per order: the quoted carrier and the Envia label's tracking. */
+  shipDefaults?: Record<string, Shipment>;
+}) {
   const { toast, pending, run, undo, dismiss } = useStageToast();
   const [shipping, setShipping] = useState<{
     orderId: string;
@@ -129,6 +136,7 @@ export function BoardActions({ children }: { children: React.ReactNode }) {
           if (!open) setShipping(null);
         }}
         pending={pending}
+        defaults={shipping ? shipDefaults[shipping.orderId] : undefined}
         onConfirm={(shipment) => {
           if (!shipping) return;
           const { orderId, stage } = shipping;

@@ -466,7 +466,7 @@ queue.
   in Ajustes → Envío; digital labels need the tabloid box, printers the
   large; past the large box's limit, several large boxes); `envia.ts`
   turns postal codes into city/state (geocodes.envia.com, no token) and
-  asks each allowed carrier (Estafeta, DHL, FedEx, Paquetexpress) in
+  asks each allowed carrier (only Estafeta today, `SHIPPING_CARRIERS`) in
   parallel (`ENVIA_API_TOKEN`; api.envia.com in production, the sandbox
   api-test.envia.com elsewhere); `choices.ts` keeps door deliveries only
   (`dropOff` 0, plus 1 "we take it to a branch" when
@@ -521,6 +521,49 @@ queue.
   (`stageLabel`); "Marcar como enviado" asks for carrier and tracking
   (optional, stored with the stage move) for the customer email and order
   page. Board cards show "Envío · CP" or "Recoger".
+
+  **Shipping labels (guías)** through Envia, on the admin order page's
+  Entrega card (`src/components/admin/shipment-label.tsx`, actions in
+  `src/lib/orders/shipment-actions.ts`, staff only): "Generar guía" buys the
+  label with the frozen quote's carrier, service and boxes
+  (`/ship/generate/`, 4 × 6 in PDF, `LABEL_PRINT`), the sender from Ajustes →
+  Envío → "Dirección de origen" (`envio.origin`: name, company, phone,
+  email, street, number, colonia, references; city and state from the
+  origin CP; the button stays off until name, phone, street, number and
+  colonia are set, `originMissing`) and the customer's Stripe address
+  (`splitStreet` takes the number off line 1, "S/N" when there's none;
+  `mxPhone` keeps 10 digits). Labels live in `order_shipment`
+  (`src/lib/db/shipment-schema.ts`, `src/lib/shipping/shipments.ts`): the
+  row is claimed as "creating" before Envia is asked, and a unique partial
+  index allows one live label per order, so a double click never buys two.
+  Both postal codes are looked up before the slot is taken (a failed lookup
+  buys nothing). Only an explicit Envia refusal (4xx or its error message;
+  `EnviaError`) frees the slot; a 5xx, a timeout or an unreadable answer is
+  an unknown result and leaves it "creating": "Generando guía…" for the
+  first minute (`STUCK_AFTER_MS`), then a warning and "Descartar e intentar
+  de nuevo" (check Envia's panel first; it refuses while younger than a
+  minute). If a purchase finishes after its record was discarded, staff get
+  its tracking number and are told to cancel it in Envia. With a
+  label: "Imprimir guía (4 × 6)", "Rastrear", "Programar en Recolecciones"
+  (or the booked pickup) and "Cancelar guía" (confirm; `/ship/cancel/`,
+  Envia refunds its balance (it may report 0 once a pickup is booked);
+  canceled labels stay listed and a new one can be made; the dialog warns
+  when a pickup is booked, which Envia keeps: adjust it in its panel). **Recolecciones**
+  (`/admin/recolecciones`, staff, in the Panel nav;
+  `src/components/admin/pickups/pickup-planner.tsx`): "Por recoger" lists
+  the live labels of orders in Nuevo or En producción (not yet "Enviado")
+  without a pickup, or whose booked day passed ("Recolección vencida", the
+  carrier didn't come; they can be booked again) (all selected), with a day (default the next business day in Monterrey)
+  and an hour window; "Programar recolección" books one pickup per carrier
+  with all the selected tracking numbers (`scheduleLabelsPickup`,
+  `/ship/pickup/`) and records it on each label; "Programadas" groups the
+  upcoming ones by day with their confirmation. **Only Estafeta** is
+  offered (`SHIPPING_CARRIERS`), so pickups are one truck; versions saved
+  with other carriers read as Estafeta, and adding one back to the list
+  brings back the checkboxes in Ajustes. "Marcar como enviado" (order page and board) comes filled in with
+  the quoted carrier and the label's tracking.
+  `shipment-actions.db.test.ts` runs the whole flow against Envia's sandbox
+  (local only).
 
   Env: `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (test keys in
   Preview/Development; Production stays empty until the company's live keys),

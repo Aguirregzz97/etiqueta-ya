@@ -7,6 +7,8 @@ import {
   hasDb,
   seedPaidOrder,
   signInAs,
+  seedShipment,
+  setStage,
 } from "./fixtures/db";
 
 test("the admin panel is not found for guests", async ({ page }) => {
@@ -424,6 +426,80 @@ test.describe("with the staging database", () => {
     await expect(page.getByTestId("board-column-new")).toBeVisible();
   });
 
+  test("Recolecciones lists labels waiting for a pickup and the ones booked", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const a = await seedPaidOrder({ shipping: { postalCode: "06700" } });
+    const b = await seedPaidOrder({ shipping: { postalCode: "97000" } });
+    const c = await seedPaidOrder({ shipping: { postalCode: "44100" } });
+    const late = await seedPaidOrder({ shipping: { postalCode: "64000" } });
+    const sent = await seedPaidOrder({ shipping: { postalCode: "66220" } });
+    created.orderIds.push(
+      a.orderId,
+      b.orderId,
+      c.orderId,
+      late.orderId,
+      sent.orderId,
+    );
+    // Booked for a day that passed: the carrier didn't come.
+    await seedShipment(late.orderId, {
+      trackingNumber: "E2EOVERDUE1",
+      pickup: {
+        date: "2000-01-03",
+        timeFrom: 9,
+        timeTo: 18,
+        confirmation: "PKP-OLD",
+      },
+    });
+    // Marked "Enviado" (dropped at a branch): nothing to pick up.
+    await seedShipment(sent.orderId, { trackingNumber: "E2ESENT0001" });
+    await setStage(sent.orderId, "ready");
+    await seedShipment(a.orderId, { trackingNumber: "E2EWAIT0001" });
+    await seedShipment(b.orderId, { trackingNumber: "E2EWAIT0002" });
+    await seedShipment(c.orderId, {
+      trackingNumber: "E2EBOOKED01",
+      pickup: {
+        date: "2999-01-04",
+        timeFrom: 9,
+        timeTo: 18,
+        confirmation: "PKP-E2E",
+      },
+    });
+
+    await page.goto("/admin/recolecciones");
+    const waiting = page.getByTestId("pickups-waiting");
+    await expect(waiting).toContainText("E2EWAIT0001");
+    await expect(waiting).toContainText("E2EWAIT0002");
+    await expect(waiting).not.toContainText("E2EBOOKED01");
+    await expect(waiting).not.toContainText("E2ESENT0001");
+    await expect(
+      waiting.getByRole("listitem").filter({ hasText: "E2EOVERDUE1" }),
+    ).toContainText("Recolección vencida");
+    const booked = page.getByTestId("pickups-booked");
+    await expect(booked).toContainText("E2EBOOKED01");
+    await expect(booked).toContainText("confirmación PKP-E2E");
+
+    // Everything waiting starts selected; unchecking updates the button.
+    const book = page.getByTestId("book-pickup");
+    const before = await book.textContent();
+    await waiting
+      .getByRole("listitem")
+      .filter({ hasText: "E2EWAIT0001" })
+      .getByRole("checkbox")
+      .uncheck();
+    await expect(book).not.toHaveText(before ?? "");
+    await expect(book).toContainText(/caja/);
+
+    // The order page links here instead of booking on its own.
+    await page.goto(`/admin/pedidos/${a.orderId}`);
+    await expect(
+      page.getByRole("link", { name: "Programar en Recolecciones" }),
+    ).toHaveAttribute("href", "/admin/recolecciones");
+  });
+
   test("staff mark a shipping order as sent with tracking, and the customer sees it", async ({
     browser,
     context,
@@ -445,6 +521,27 @@ test.describe("with the staging database", () => {
     );
     await expect(quote).toContainText("1 × caja tabloide 46 × 31 × 10 cm");
 
+    // The label block: blocked or ready to generate (depends on Ajustes →
+    // Envío's origin), then, with a label, print / track / pickup / cancel.
+    await expect(page.getByTestId("generate-label")).toBeVisible();
+    await seedShipment(seeded.orderId);
+    await page.reload();
+    const label = page.getByTestId("shipment-label");
+    await expect(page.getByTestId("shipment-tracking")).toHaveText(
+      "E2E123456789",
+    );
+    await expect(
+      label.getByRole("link", { name: /Imprimir guía/ }),
+    ).toHaveAttribute("href", "https://example.com/guia.pdf");
+    await expect(label.getByRole("link", { name: "Rastrear" })).toBeVisible();
+    await expect(
+      label.getByRole("link", { name: "Programar en Recolecciones" }),
+    ).toBeVisible();
+    await expect(
+      label.getByRole("button", { name: "Cancelar guía" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("generate-label")).toHaveCount(0);
+
     await page.goto("/admin/pedidos");
     const card = (stage: string) =>
       page
@@ -458,7 +555,11 @@ test.describe("with the staging database", () => {
       .getByRole("button", { name: "Marcar como enviado" })
       .click();
     const dialog = page.getByRole("dialog", { name: "Marcar como enviado" });
-    await dialog.getByLabel("Paquetería").fill("Estafeta");
+    // Filled in from the label.
+    await expect(dialog.getByLabel("Paquetería")).toHaveValue("Estafeta");
+    await expect(dialog.getByLabel("Número de guía")).toHaveValue(
+      "E2E123456789",
+    );
     await dialog.getByLabel("Número de guía").fill("ABC123");
     await dialog.getByRole("button", { name: "Marcar como enviado" }).click();
     await expect(card("ready")).toBeVisible();

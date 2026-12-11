@@ -20,14 +20,28 @@ export function ShipDialog({
   onOpenChange,
   pending,
   onConfirm,
+  defaults,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pending: boolean;
   onConfirm: (shipment: Shipment) => void;
+  /** The label bought through Envia, if any: filled in for staff. */
+  defaults?: Shipment;
 }) {
-  const [carrier, setCarrier] = useState("");
-  const [trackingNumber, setTrackingNumber] = useState("");
+  const [carrier, setCarrier] = useState(defaults?.carrier ?? "");
+  const [trackingNumber, setTrackingNumber] = useState(
+    defaults?.trackingNumber ?? "",
+  );
+  // Each opening starts from the current label (one may have been made).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setCarrier(defaults?.carrier ?? "");
+      setTrackingNumber(defaults?.trackingNumber ?? "");
+    }
+  }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>

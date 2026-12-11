@@ -113,6 +113,9 @@ export async function listAdminOrders(
 export interface AdminBoardRow extends AdminOrderRow {
   /** When the order entered its current stage. */
   stageSince: Date;
+  /** The quoted carrier's name and the Envia label's tracking, if any. */
+  labelCarrier: string | null;
+  labelTracking: string | null;
 }
 
 /**
@@ -149,6 +152,13 @@ export async function listBoardOrders(
           lineCount: lineCountColumn,
           emailProblem: emailProblemColumn,
           stageSince,
+          labelCarrier: sql<
+            string | null
+          >`"order"."shipping_quote" ->> 'carrierName'`,
+          labelTracking: sql<string | null>`(
+            select s.tracking_number from order_shipment s
+            where s.order_id = "order"."id" and s.status = 'created'
+            limit 1)`,
         })
         .from(order)
         .where(and(eq(order.status, "paid"), eq(order.stage, stage)))

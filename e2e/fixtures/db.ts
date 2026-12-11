@@ -163,3 +163,32 @@ export async function maxSettingsVersionId(): Promise<number> {
 export async function deleteSettingsVersionsAfter(id: number) {
   await sql()`delete from settings_version where id > ${id}`;
 }
+
+/** A label already bought for an order (no Envia call). */
+export async function seedShipment(
+  orderId: string,
+  opts: {
+    trackingNumber?: string;
+    pickup?: {
+      date: string;
+      timeFrom: number;
+      timeTo: number;
+      confirmation: string;
+    };
+  } = {},
+): Promise<string> {
+  const db = sql();
+  const id = randomUUID();
+  await db`
+    insert into order_shipment (id, order_id, status, carrier, service, tracking_number, label_url, track_url, cost_centavos, parcels, pickup)
+    values (${id}, ${orderId}, 'created', 'estafeta', 'ground', ${opts.trackingNumber ?? "E2E123456789"}, 'https://example.com/guia.pdf', 'https://example.com/rastreo', 17542,
+      ${JSON.stringify([{ box: "tabloid", lengthCm: 46, widthCm: 31, heightCm: 10, weightKg: 1.3 }])}::jsonb,
+      ${opts.pickup ? JSON.stringify(opts.pickup) : null}::jsonb)`;
+  return id;
+}
+
+/** Moves a seeded order to a stage directly (no event, no email). */
+export async function setStage(orderId: string, stage: string): Promise<void> {
+  const db = sql();
+  await db`update "order" set stage = ${stage} where id = ${orderId}`;
+}

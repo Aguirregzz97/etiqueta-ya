@@ -15,5 +15,8 @@ export * from "./design-file-schema";
 // Orders from checkout (src/lib/orders).
 export * from "./order-schema";
 
+// Shipping labels bought through Envia (src/lib/shipping).
+export * from "./shipment-schema";
+
 // Admin settings versions (src/lib/settings).
 export * from "./settings-schema";

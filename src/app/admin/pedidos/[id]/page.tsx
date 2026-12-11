@@ -21,6 +21,9 @@ import { requireStaff } from "@/lib/admin/staff";
 import { getAdminOrder } from "@/lib/orders/admin";
 import { addressLines, postalCodeMismatch } from "@/lib/shipping/delivery";
 import { orderShippingLines } from "@/lib/shipping/describe";
+import { listShipments } from "@/lib/shipping/shipments";
+import { ShipmentLabel } from "@/components/admin/shipment-label";
+import { labelBlock } from "./label-block";
 import { formatCentavos } from "@/lib/orders/email";
 import { lineImage } from "@/lib/orders/line-image";
 import { getPaidLines } from "@/lib/orders/server";
@@ -66,13 +69,17 @@ export default async function AdminOrderPage({
   // The lines' frozen configs are for the Tienda products' pictures; best
   // effort (without them those lines show an empty box), and loaded alongside
   // the order since they need only its id.
-  const [found, paidLines, { settings }] = await Promise.all([
+  const [found, paidLines, { settings }, shipments] = await Promise.all([
     getAdminOrder(id),
     getPaidLines(id).catch((error) => {
       console.error("admin: could not load the order's lines:", error);
       return [];
     }),
     getSettings(),
+    listShipments(id).catch((error) => {
+      console.error("admin: could not load the order's labels:", error);
+      return [];
+    }),
   ]);
   if (!found) notFound();
   const { order, events, webhookAt } = found;
@@ -88,6 +95,7 @@ export default async function AdminOrderPage({
   const wa = whatsAppLink(order.phone);
   const mismatch = postalCodeMismatch(order);
   const shipped = order.fulfillment === "shipping";
+  const label = shipped ? labelBlock(order, settings, shipments) : null;
   const stripeUrl = order.stripePaymentIntentId
     ? `https://dashboard.stripe.com/${stripeTestMode() ? "test/" : ""}payments/${encodeURIComponent(order.stripePaymentIntentId)}`
     : null;
@@ -177,6 +185,7 @@ export default async function AdminOrderPage({
             fulfillment={order.fulfillment}
             previous={previous}
             refundEmailed={Boolean(refundEvent?.emailSentAt)}
+            shipDefaults={label?.shipDefaults}
           >
             <div className="border-t pt-5">
               <OrderTimeline steps={steps} details={staffStepDetails} />
@@ -430,6 +439,13 @@ export default async function AdminOrderPage({
                     <p key={i}>{line}</p>
                   ))}
                 </div>
+              ) : null}
+              {label ? (
+                <ShipmentLabel
+                  orderId={order.id}
+                  shipments={label.views}
+                  blocked={label.blocked}
+                />
               ) : null}
               {mismatch ? (
                 <p role="alert" className="text-destructive mt-2 text-sm">

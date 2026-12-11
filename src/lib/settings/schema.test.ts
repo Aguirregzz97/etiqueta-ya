@@ -251,10 +251,10 @@ describe("envio settings", () => {
       envio: { ...DEFAULT_SETTINGS.envio, ...envio },
     });
 
-  it("defaults to live quotes + $30 and the four carriers", () => {
+  it("defaults to live quotes + $30 with Estafeta", () => {
     expect(DEFAULT_SETTINGS.envio).toMatchObject({
       extraMxn: 30,
-      carriers: ["estafeta", "dhl", "fedex", "paquetexpress"],
+      carriers: ["estafeta"],
       branchDropOff: false,
     });
   });
@@ -272,9 +272,9 @@ describe("envio settings", () => {
     }
   });
 
-  it("needs a carrier and a 5-digit origin postal code", () => {
+  it("needs a 5-digit origin postal code (no carrier list falls back to Estafeta)", () => {
     const none = at({ carriers: [] });
-    expect(!none.ok && none.errors["envio.carriers"]).toBeTruthy();
+    expect(none.ok && none.settings.envio.carriers).toEqual(["estafeta"]);
     const cp = at({ originPostalCode: "640" });
     expect(!cp.ok && cp.errors["envio.originPostalCode"]).toBeTruthy();
   });
@@ -378,5 +378,17 @@ describe("storedSettings", () => {
       laserPackSheets: 50,
     });
     expect(readStoredSettings(stored)?.tienda).toEqual(s.tienda);
+  });
+});
+
+describe("carriers", () => {
+  it("offers only Estafeta, even for versions saved with more", () => {
+    const s = readStoredSettings({
+      envio: { carriers: ["estafeta", "dhl", "fedex", "paquetexpress"] },
+    });
+    expect(s?.envio.carriers).toEqual(["estafeta"]);
+    expect(
+      readStoredSettings({ envio: { carriers: ["dhl"] } })?.envio.carriers,
+    ).toEqual(["estafeta"]);
   });
 });

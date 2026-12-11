@@ -15,9 +15,6 @@ import { NumberField, Section } from "./fields";
 
 export const CARRIER_LABEL: Record<ShippingCarrier, string> = {
   estafeta: "Estafeta",
-  dhl: "DHL",
-  fedex: "FedEx",
-  paquetexpress: "Paquetexpress",
 };
 
 const BOX_LABEL: Record<BoxSize, { title: string; note: string }> = {
@@ -44,7 +41,8 @@ export function EnvioTab({ draft, setDraft, errors, disabled }: TabProps) {
   const e = draft.envio;
   const set = (patch: Partial<ShippingSettings>) =>
     setDraft({ ...draft, envio: { ...e, ...patch } });
-  const cpId = useId();
+  const setOrigin = (patch: Partial<ShippingSettings["origin"]>) =>
+    set({ origin: { ...e.origin, ...patch } });
   const err = (path: string) => errors[`envio.${path}`];
 
   return (
@@ -68,12 +66,21 @@ export function EnvioTab({ draft, setDraft, errors, disabled }: TabProps) {
       </Section>
 
       <Section
-        title="Paqueterías"
-        description="Con cuáles cotizar. Se ofrece la más barata de cada tipo; el cliente no ve el nombre."
+        title="Paquetería"
+        description={
+          SHIPPING_CARRIERS.length === 1
+            ? `Todos los envíos van con ${CARRIER_LABEL[SHIPPING_CARRIERS[0]]}: Estándar es su servicio terrestre y Express el de día siguiente. Así las recolecciones son de una sola paquetería.`
+            : "Con cuáles cotizar. Se ofrece la más barata de cada tipo; el cliente no ve el nombre."
+        }
       >
         <fieldset className="space-y-3">
           <legend className="sr-only">Paqueterías</legend>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <div
+            className={cn(
+              "flex flex-wrap gap-x-6 gap-y-2",
+              SHIPPING_CARRIERS.length === 1 && "hidden",
+            )}
+          >
             {SHIPPING_CARRIERS.map((c) => (
               <label key={c} className="flex items-center gap-2 text-sm">
                 <input
@@ -113,35 +120,86 @@ export function EnvioTab({ draft, setDraft, errors, disabled }: TabProps) {
             </span>
           </label>
         </fieldset>
-        <div className="max-w-xs space-y-1.5">
-          <label htmlFor={cpId} className="block text-sm font-medium">
-            Código postal de origen
-          </label>
-          <Input
-            id={cpId}
-            inputMode="numeric"
-            maxLength={5}
+      </Section>
+
+      <Section
+        title="Dirección de origen"
+        description="El remitente de las guías y donde la paquetería recoge. Ciudad y estado salen del código postal. Para generar guías faltan nombre, teléfono, calle, número y colonia."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Nombre de quien envía"
+            value={e.origin.name}
+            onChange={(v) => setOrigin({ name: v })}
+            error={err("origin.name")}
             disabled={disabled}
-            value={e.originPostalCode}
-            aria-invalid={err("originPostalCode") ? true : undefined}
-            className={cn(err("originPostalCode") && "border-destructive")}
-            onChange={(ev) =>
-              set({
-                originPostalCode: ev.target.value
-                  .replace(/\D/g, "")
-                  .slice(0, 5),
-              })
-            }
           />
-          {err("originPostalCode") ? (
-            <p className="text-destructive text-xs">
-              {err("originPostalCode")}
-            </p>
-          ) : (
-            <p className="text-muted-foreground text-xs">
-              De donde salen los paquetes.
-            </p>
-          )}
+          <TextField
+            label="Empresa"
+            value={e.origin.company}
+            onChange={(v) => setOrigin({ company: v })}
+            error={err("origin.company")}
+            disabled={disabled}
+          />
+          <TextField
+            label="Teléfono (10 dígitos)"
+            value={e.origin.phone}
+            inputMode="tel"
+            onChange={(v) =>
+              setOrigin({ phone: v.replace(/\D/g, "").slice(0, 10) })
+            }
+            error={err("origin.phone")}
+            disabled={disabled}
+          />
+          <TextField
+            label="Correo"
+            value={e.origin.email}
+            inputMode="email"
+            onChange={(v) => setOrigin({ email: v })}
+            error={err("origin.email")}
+            disabled={disabled}
+          />
+          <TextField
+            label="Calle"
+            value={e.origin.street}
+            onChange={(v) => setOrigin({ street: v })}
+            error={err("origin.street")}
+            disabled={disabled}
+          />
+          <TextField
+            label="Número"
+            value={e.origin.number}
+            onChange={(v) => setOrigin({ number: v })}
+            error={err("origin.number")}
+            disabled={disabled}
+          />
+          <TextField
+            label="Colonia"
+            value={e.origin.district}
+            onChange={(v) => setOrigin({ district: v })}
+            error={err("origin.district")}
+            disabled={disabled}
+          />
+          <TextField
+            label="Código postal"
+            value={e.originPostalCode}
+            inputMode="numeric"
+            onChange={(v) =>
+              set({ originPostalCode: v.replace(/\D/g, "").slice(0, 5) })
+            }
+            error={err("originPostalCode")}
+            disabled={disabled}
+          />
+          <div className="sm:col-span-2">
+            <TextField
+              label="Referencias (opcional)"
+              value={e.origin.reference}
+              onChange={(v) => setOrigin({ reference: v })}
+              error={err("origin.reference")}
+              disabled={disabled}
+              hint="Entre qué calles, color de la fachada… ayuda a la paquetería."
+            />
+          </div>
         </div>
       </Section>
 
@@ -226,6 +284,47 @@ export function EnvioTab({ draft, setDraft, errors, disabled }: TabProps) {
           })}
         </div>
       </Section>
+    </div>
+  );
+}
+
+function TextField({
+  label,
+  value,
+  onChange,
+  error,
+  disabled,
+  hint,
+  inputMode,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  disabled?: boolean;
+  hint?: string;
+  inputMode?: "text" | "numeric" | "tel" | "email";
+}) {
+  const id = useId();
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      <Input
+        id={id}
+        value={value}
+        inputMode={inputMode}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        className={cn(error && "border-destructive")}
+        onChange={(ev) => onChange(ev.target.value)}
+      />
+      {error ? (
+        <p className="text-destructive text-xs">{error}</p>
+      ) : hint ? (
+        <p className="text-muted-foreground text-xs">{hint}</p>
+      ) : null}
     </div>
   );
 }

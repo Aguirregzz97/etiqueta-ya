@@ -187,6 +187,10 @@ export function diffSettings(before: Settings, after: Settings): string[] {
     lines.push(
       `Envío · llevar a sucursal ${before.envio.branchDropOff ? "sí" : "no"} → ${after.envio.branchDropOff ? "sí" : "no"}`,
     );
+  if (
+    JSON.stringify(before.envio.origin) !== JSON.stringify(after.envio.origin)
+  )
+    lines.push("Envío · dirección de origen actualizada");
   if (before.envio.originPostalCode !== after.envio.originPostalCode)
     lines.push(
       `Envío · CP de origen ${before.envio.originPostalCode} → ${after.envio.originPostalCode}`,

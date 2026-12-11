@@ -40,7 +40,20 @@ export function OrderBoard({
   now: Date;
 }) {
   return (
-    <BoardActions>
+    <BoardActions
+      shipDefaults={Object.fromEntries(
+        columns
+          .flatMap((c) => c.cards)
+          .filter((o) => o.labelCarrier || o.labelTracking)
+          .map((o) => [
+            o.id,
+            {
+              carrier: o.labelCarrier ?? undefined,
+              trackingNumber: o.labelTracking ?? undefined,
+            },
+          ]),
+      )}
+    >
       <div className="grid items-start gap-4 md:grid-cols-3">
         {columns.map((column) => (
           <DropColumn

@@ -67,9 +67,8 @@ describe("shippingChoices", () => {
   });
 
   it("skips carriers not allowed in Ajustes and unusable prices", () => {
-    expect(shippingChoices([rate({})], { ...env, carriers: ["dhl"] })).toEqual(
-      [],
-    );
+    // A carrier Envia answered for that isn't ours (only Estafeta).
+    expect(shippingChoices([rate({ carrier: "dhl" })], env)).toEqual([]);
     expect(shippingChoices([rate({ totalPrice: 0 })], env)).toEqual([]);
     expect(shippingChoices([rate({ currency: "USD" })], env)).toEqual([]);
   });
@@ -78,11 +77,11 @@ describe("shippingChoices", () => {
     const [standard] = shippingChoices(
       [
         rate({ deliveryDate: { dateDifference: 5 } }),
-        rate({ carrier: "dhl", deliveryDate: { dateDifference: 3 } }),
+        rate({ service: "saver", deliveryDate: { dateDifference: 3 } }),
       ],
       env,
     );
-    expect(standard.carrier).toBe("dhl");
+    expect(standard.service).toBe("saver");
   });
 });
 

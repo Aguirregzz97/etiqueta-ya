@@ -4,6 +4,7 @@ import {
   ChartColumnIcon,
   ClipboardListIcon,
   SlidersHorizontalIcon,
+  TruckIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -20,6 +21,7 @@ interface Section {
 /** Every staff member's pages. */
 export const STAFF_SECTIONS: readonly Section[] = [
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardListIcon },
+  { href: "/admin/recolecciones", label: "Recolecciones", icon: TruckIcon },
   { href: "/admin/ajustes", label: "Ajustes", icon: SlidersHorizontalIcon },
 ];
 
