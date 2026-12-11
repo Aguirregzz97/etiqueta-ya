@@ -679,9 +679,13 @@ queue.
   "Entregados" and "Reembolsados" are lists (`?etapa=`), and a search lists
   matches across all stages; plus
   `/admin/pedidos/[id]` detail, actions, history) for `role` staff/owner;
-  everyone else gets 404. Every `/admin` page shares one nav bar
-  (`src/components/admin/nav/admin-nav.tsx`, in the admin layout): "Panel"
-  (Pedidos, Ajustes) for staff, then "Dueño" (Ventas, Usuarios) for owners;
+  everyone else gets 404. Every `/admin` page shares one menu
+  (`src/components/admin/nav/admin-nav.tsx`, in the admin layout, like
+  `/cuenta`'s: a sticky column beside the content from `xl` (laptops keep their width for the board), a sideways
+  scrolling row of pills below it that keeps the current one in view; the
+  admin is `max-w-7xl` so the board fits beside it): "Panel" (Pedidos,
+  Recolecciones, Facturación, Ajustes) for staff, then "Dueño" (Ventas,
+  Usuarios) for owners;
   the account menu repeats the same groups under "Tu cuenta", "Panel" and
   "Dueño", and pages don't link to each other otherwise. Roles are changed by
   owners at `/admin/usuarios` (search, Todos / Personal y dueños / Clientes,

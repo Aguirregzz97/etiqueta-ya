@@ -278,7 +278,8 @@ export function SettingsForm({
       </Tabs>
       {canEdit && dirty ? (
         <div className="bg-background/90 fixed inset-x-0 bottom-0 z-40 border-t shadow-[0_-4px_16px_-8px_rgb(0_0_0/0.15)] backdrop-blur">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8">
+          {/* Lined up with the admin's content column (after the xl menu). */}
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8 xl:pl-64">
             <p
               className={cn(
                 "flex items-center gap-2 text-sm font-medium",

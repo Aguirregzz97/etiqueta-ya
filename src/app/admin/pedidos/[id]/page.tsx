@@ -189,7 +189,7 @@ export default async function AdminOrderPage({
       ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <aside className="lg:sticky lg:top-[calc(1.5rem+env(safe-area-inset-top,0px))] lg:order-last">
+        <aside className="lg:sticky lg:top-24 lg:order-last">
           <OrderStatusPanel
             orderId={order.id}
             stage={order.stage}
