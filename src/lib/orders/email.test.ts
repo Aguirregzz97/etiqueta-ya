@@ -47,6 +47,7 @@ const digitalFacts: PrintFacts = {
   ok: true,
   sheets: 24,
   perSheet: 21,
+  version: 0,
   quantity: 2,
   material: "BOPP blanco",
   laminate: "Laminado mate",

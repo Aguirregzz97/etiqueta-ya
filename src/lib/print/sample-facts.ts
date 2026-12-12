@@ -1,5 +1,6 @@
 // What the staff test print files will hold, for the designers' confirm
 // step (sample.ts builds them). Pure and light: no pdf-lib.
+import { bleedInOf, originalPlanilla } from "./planilla-adjust";
 import { SHAPES } from "@/lib/configurator/options";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { DesignFormat } from "@/lib/design-file/types";
@@ -67,7 +68,8 @@ export function digitalSampleFacts(
     return { layout, notices };
   }
   notices.push(...designNotices(design.format, design.readable, "la planilla"));
-  if (!marksClear(layout, digital.bleedMm / 25.4))
+  // The bleed the planilla uses: today's, at most half the space.
+  if (!marksClear(layout, bleedInOf(originalPlanilla(digital))))
     notices.push({
       tone: "error",
       text: "Los márgenes de la planilla tocan las marcas de registro: revisa Ajustes.",

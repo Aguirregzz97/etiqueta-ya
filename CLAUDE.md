@@ -322,7 +322,24 @@ queue.
   arrow; artwork is cover-fitted like the preview, PDF/AI designs embedded
   as vector pages, PNG/JPG as images, others get "Colocar diseño
   manualmente" placeholders; the artwork bleeds `digital.bleedMm`
-  (Ajustes, default 1 mm, at most half the gap). The `.plt` is HPGL at 40
+  (Ajustes, default 1 mm, at most half the gap) the same way as laser
+  sheets: the design keeps its size and its edge colors are stretched past
+  the cut (`bleedPieces`), clipped to the shape grown by the bleed.
+  **"Ajustar planilla"** (`src/components/admin/planilla-adjust/`, geometry
+  in `src/lib/print/planilla-adjust.ts`) lets staff change one digital
+  line's space between labels (0 to 15 mm) and bleed (at most half the
+  space) with a live preview (one label or the planilla, cuts dashed,
+  registration marks); the layout is the customer's with the new gap, so
+  labels per planilla and planillas to print can change (shown, with a
+  warning when fewer fit). It says how wide the space can go while the same
+  labels fit (`maxGapKeeping`, "Usar X mm y sangrado de X/2 mm") and warns
+  when a label's bleed comes within 1 mm of a registration mark
+  (`bleedNearMarks`, per outline). Each save is a version in
+  `print_adjustment` (`gap_mm` set only on planillas; offsets 0), and each
+  version has its own planilla and cut file (`planilla.pdf?ajuste=N` +
+  `corte.plt?ajuste=N`, both from `planilla-version.ts` so they always
+  match). The configurator's staff test files dialog has the same panel
+  ("Prueba … ajuste G4 S2"). The `.plt` is HPGL at 40
   units/mm with the plugin's header, `CR;NAME…;SIZE…;COR…;SC1;MN4;MK1;MR1;TB25;16472,10376,400,400;CT1;`
   followed by 1025 spaces (`writePlt` reproduces the shop's example files
   byte for byte); the cutter's frame is the landscape sheet with its origin

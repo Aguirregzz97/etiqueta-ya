@@ -807,6 +807,85 @@ test.describe("with the staging database", () => {
     expect((await page.request.get(`${url}?ajuste=x`)).status()).toBe(404);
   });
 
+  test("staff save adjusted planillas (space and bleed) with matching cut files", async ({
+    context,
+    page,
+  }) => {
+    const { userId } = await signInAs(context, "staff");
+    created.userIds.push(userId);
+    const seeded = await seedPaidOrder({
+      line: {
+        kind: "digital-label",
+        title: "Etiquetas personalizadas",
+        config: {
+          material: "satin-gloss",
+          laminate: "none",
+          shape: "rounded",
+          widthIn: 3,
+          heightIn: 2,
+          unit: "in",
+          labels: 500,
+          design: {
+            designFileId: crypto.randomUUID(),
+            fileName: "logo.pdf",
+            format: "pdf",
+          },
+        },
+      },
+    });
+    created.orderIds.push(seeded.orderId);
+    const base = `/api/admin/pedidos/${seeded.orderId}/lineas/0`;
+
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    const versions = page.getByTestId("planilla-versions-0");
+    await versions.getByTestId("planilla-adjust-open").click();
+    const dialog = page.getByRole("dialog", { name: "Ajustar planilla" });
+    await expect(dialog.getByTestId("planilla-preview")).toBeVisible();
+    const save = dialog.getByTestId("planilla-save");
+    await expect(save).toBeDisabled();
+    await dialog.getByTestId("planilla-gap").fill("4");
+    await dialog.getByTestId("planilla-gap").press("Enter");
+    await dialog.getByTestId("planilla-bleed").fill("2");
+    await dialog.getByTestId("planilla-bleed").press("Enter");
+    await expect(dialog.getByTestId("planilla-summary")).toHaveText(
+      "Separación 4 mm · sangrado 2 mm",
+    );
+    // The bleed never passes half the space.
+    await dialog.getByTestId("planilla-bleed").fill("3");
+    await dialog.getByTestId("planilla-bleed").press("Enter");
+    await expect(dialog.getByTestId("planilla-bleed")).toHaveValue("2");
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(versions.getByTestId("planilla-version-1")).toContainText(
+      "Ajuste 1 · Separación 4 mm · sangrado 2 mm",
+    );
+    await expect(versions.getByTestId("planilla-download-latest")).toHaveText(
+      /Ajuste 1/,
+    );
+    // The counts above follow the version the buttons download.
+    await expect(page.getByTestId("print-files-0")).toContainText(
+      /por planilla · Ajuste 1/,
+    );
+
+    // Each version has its own planilla and cut file; the cut follows it.
+    const pdf = await page.request.get(`${base}/planilla.pdf?ajuste=1`);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-disposition"]).toContain("ajuste 1.pdf");
+    const cut = await page.request.get(`${base}/corte.plt?ajuste=1`);
+    expect(cut.status()).toBe(200);
+    expect(cut.headers()["content-disposition"]).toContain("ajuste 1.plt");
+    const originalCut = await (
+      await page.request.get(`${base}/corte.plt`)
+    ).text();
+    expect(await cut.text()).not.toBe(originalCut);
+    expect(
+      (await page.request.get(`${base}/planilla.pdf?ajuste=2`)).status(),
+    ).toBe(404);
+    expect(
+      (await page.request.get(`${base}/corte.plt?ajuste=x`)).status(),
+    ).toBe(404);
+  });
+
   test("staff make test print files from both designers; customers see no button", async ({
     browser,
     context,
@@ -836,11 +915,26 @@ test.describe("with the staging database", () => {
     await dialog.getByRole("button", { name: "Generar archivos" }).click();
     const plt = dialog.getByRole("link", { name: "Descargar" }).nth(1);
     await expect(dialog).toContainText("Prueba 2 in Círculo.pdf");
-    const download = page.waitForEvent("download");
+    // Headless Chrome may also download the PDF preview: wait for the cut.
+    const download = page.waitForEvent("download", (d) =>
+      d.suggestedFilename().endsWith(".plt"),
+    );
     await plt.click();
     expect((await download).suggestedFilename()).toBe(
       "Prueba 2 in Círculo.plt",
     );
+
+    // The planilla correction, as on orders: more space between labels.
+    await dialog.getByRole("button", { name: "Volver a los datos" }).click();
+    const planilla = dialog.getByTestId("print-sample-planilla");
+    await expect(planilla.getByTestId("planilla-preview")).toBeVisible();
+    for (let i = 0; i < 4; i++)
+      await planilla.getByRole("button", { name: "Más separación" }).click();
+    await expect(planilla.getByTestId("planilla-summary")).toHaveText(
+      "Separación 3 mm · sangrado 1 mm",
+    );
+    await dialog.getByRole("button", { name: "Generar archivos" }).click();
+    await expect(dialog).toContainText("Prueba 2 in Círculo ajuste G3 S1.pdf");
     await page.keyboard.press("Escape");
 
     // Laser: one letter sheet.

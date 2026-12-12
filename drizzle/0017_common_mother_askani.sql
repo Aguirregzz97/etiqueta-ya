@@ -1,0 +1,1 @@
+ALTER TABLE "print_adjustment" ADD COLUMN "gap_mm" double precision;

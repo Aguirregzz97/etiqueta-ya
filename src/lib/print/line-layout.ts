@@ -8,7 +8,8 @@ import {
   type Placement,
 } from "@/lib/configurator/sheet-layout";
 import type { DigitalSettings } from "@/lib/settings/schema";
-import { MARK, pageIn, type Orientation } from "./frame";
+import { MARK, markCentersIn, pageIn, type Orientation } from "./frame";
+import { labelOutline, placeOutline } from "./outline";
 
 export interface PrintLayout {
   orientation: Orientation;
@@ -62,4 +63,56 @@ export function marksClear(l: PrintLayout, bleedIn = 0): boolean {
     l.origin.ox - bleedIn >= MARK_REACH_IN &&
     l.origin.oy - bleedIn >= MARK_REACH_IN
   );
+}
+
+/** Room the cutter's camera needs around a mark, past its edge. */
+const MARK_CLEARANCE_IN = 1 / 25.4;
+
+/**
+ * True when some label's outline, grown by its bleed, comes within a
+ * millimeter of a registration mark (the cutter might not read it). Exact
+ * per label and shape, unlike `marksClear`, which keeps the whole printable
+ * edge away from the corners.
+ */
+export function bleedNearMarks(
+  l: PrintLayout,
+  config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn">,
+  bleedIn: number,
+): boolean {
+  const reach = MARK.diameterMm / 2 / 25.4 + MARK_CLEARANCE_IN;
+  const grown = labelOutline(
+    config.shape,
+    config.widthIn,
+    config.heightIn,
+    bleedIn,
+  );
+  return markCentersIn(l.orientation).some(([mx, my]) =>
+    l.placements.some((p) => {
+      // Only labels whose box (grown) comes near the mark can touch it.
+      const x0 = l.origin.ox + p.x - bleedIn;
+      const y0 = l.origin.oy + p.y - bleedIn;
+      const x1 = l.origin.ox + p.x + p.w + bleedIn;
+      const y1 = l.origin.oy + p.y + p.h + bleedIn;
+      const dx = Math.max(x0 - mx, 0, mx - x1);
+      const dy = Math.max(y0 - my, 0, my - y1);
+      if (Math.hypot(dx, dy) >= reach) return false;
+      const pts = placeOutline(grown, p, l.origin);
+      return (
+        pts.some(([x, y]) => Math.hypot(x - mx, y - my) < reach) ||
+        inside(pts, mx, my)
+      );
+    }),
+  );
+}
+
+/** Ray casting: is (x, y) inside the closed outline? */
+function inside(pts: [number, number][], x: number, y: number): boolean {
+  let hit = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
+      hit = !hit;
+  }
+  return hit;
 }

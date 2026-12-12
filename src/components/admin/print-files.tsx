@@ -12,10 +12,11 @@ import type { DesignFormat } from "@/lib/design-file/types";
 import { laserFormats, type LaserFormatId } from "@/lib/laser/formats";
 import type { LaserPrint } from "@/lib/laser/pricing";
 import { printFacts, sheetsText } from "@/lib/print/facts";
-import { laserForLine } from "@/lib/print/print-spec";
-import type { SheetAdjustVersion } from "@/lib/print/sheet-adjust";
+import type { SavedVersion } from "@/lib/print/adjustments";
+import { digitalForLine, laserForLine } from "@/lib/print/print-spec";
 import type { DigitalSettings, LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
+import { PlanillaVersions } from "./planilla-adjust/planilla-versions";
 import { SheetVersions } from "./sheet-adjust/sheet-versions";
 
 /** Lines whose work this block lays out (the rest keep a plain design link). */
@@ -56,13 +57,32 @@ export function PrintFiles({
   designFileId: string | null;
   digital: DigitalSettings;
   laser: LaserSettings;
-  /** Laser lines: staff's saved corrections of the sheet, oldest first. */
-  sheetVersions?: SheetAdjustVersion[];
+  /** Staff's saved corrections of the sheet or planilla, oldest first. */
+  sheetVersions?: SavedVersion[];
 }) {
   if (!hasPrintWork(kind)) return null;
   const testId = `print-files-${position}`;
+  // A digital line prints its newest planilla version (when staff saved one).
+  const newestPlanilla = sheetVersions.findLast((v) => v.gapMm !== null);
   const facts = printFacts(
-    { orderId, position, kind, config, printSpec, quantity },
+    {
+      orderId,
+      position,
+      kind,
+      config,
+      printSpec,
+      quantity,
+      planilla:
+        kind === "digital-label" && newestPlanilla?.gapMm != null
+          ? {
+              version: newestPlanilla.version,
+              adjust: {
+                gapMm: newestPlanilla.gapMm,
+                bleedMm: newestPlanilla.bleedMm,
+              },
+            }
+          : null,
+    },
     { digital, laser },
   );
   const design = designOf(designFileId, designRefOf(kind, config));
@@ -98,7 +118,7 @@ export function PrintFiles({
             <SheetsFact
               facts={facts}
               word="planilla"
-              detail={`${facts.perSheet} por planilla`}
+              detail={`${facts.perSheet} por planilla${facts.version ? ` · Ajuste ${facts.version}` : ""}`}
             />
             <ColorFact print="color" />
             <Fact
@@ -127,11 +147,22 @@ export function PrintFiles({
               printSpec={printSpec}
               laser={laser}
               designFileId={designFileId}
-              versions={sheetVersions}
+              versions={sheetVersions.filter((v) => v.gapMm === null)}
               fallback={files}
             />
           ) : (
-            <div className="flex flex-wrap gap-2">{files}</div>
+            <DigitalPlanilla
+              orderId={orderId}
+              position={position}
+              pdfPath={facts.files[0].path}
+              pltPath={facts.files[1].path}
+              config={config}
+              printSpec={printSpec}
+              digital={digital}
+              designFileId={designFileId}
+              versions={sheetVersions}
+              fallback={files}
+            />
           )}
           {facts.kind === "laser" ? (
             <p className="text-muted-foreground text-xs">
@@ -168,7 +199,7 @@ function LaserSheet({
   printSpec: unknown;
   laser: LaserSettings;
   designFileId: string | null;
-  versions: SheetAdjustVersion[];
+  versions: SavedVersion[];
   fallback: ReactNode;
 }) {
   const parsed = laserLabelKind.schema.safeParse(config);
@@ -197,6 +228,71 @@ function LaserSheet({
       versions={versions}
       format={format}
       fit={fit}
+      design={previewDesign}
+    />
+  );
+}
+
+/**
+ * A digital line's planilla and cut file with their versions and "Ajustar
+ * planilla": laid out with the settings the line was paid with, and the
+ * design for the preview.
+ */
+function DigitalPlanilla({
+  orderId,
+  position,
+  pdfPath,
+  pltPath,
+  config,
+  printSpec,
+  digital,
+  designFileId,
+  versions,
+  fallback,
+}: {
+  orderId: string;
+  position: number;
+  pdfPath: string;
+  pltPath: string;
+  config: unknown;
+  printSpec: unknown;
+  digital: DigitalSettings;
+  designFileId: string | null;
+  versions: SavedVersion[];
+  fallback: ReactNode;
+}) {
+  const parsed = digitalLabelKind.schema.safeParse(config);
+  if (!parsed.success)
+    return <div className="flex flex-wrap gap-2">{fallback}</div>;
+  const line = parsed.data;
+  const { design } = line;
+  // The preview loads the line's own file (the one the PDF places).
+  const previewDesign =
+    designFileId &&
+    "designFileId" in design &&
+    design.designFileId === designFileId
+      ? {
+          id: designFileId,
+          fileName: design.fileName,
+          format: design.format as DesignFormat,
+        }
+      : null;
+  return (
+    <PlanillaVersions
+      orderId={orderId}
+      position={position}
+      pdfPath={pdfPath}
+      pltPath={pltPath}
+      versions={versions.flatMap((v) =>
+        v.gapMm === null ? [] : [{ ...v, gapMm: v.gapMm }],
+      )}
+      config={{
+        shape: line.shape,
+        widthIn: line.widthIn,
+        heightIn: line.heightIn,
+        labels: line.labels,
+      }}
+      digital={digitalForLine(digital, printSpec).digital}
       design={previewDesign}
     />
   );

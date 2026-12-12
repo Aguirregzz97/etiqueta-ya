@@ -15,6 +15,14 @@ import { placeable } from "./placeable";
 import { buildPlanillaPdf } from "./planilla-pdf";
 import { PDFDocument } from "pdf-lib";
 import { designArt } from "./design-art";
+import {
+  bleedInOf,
+  originalPlanilla,
+  planillaAdjustName,
+  samePlanilla,
+  withPlanilla,
+  type PlanillaAdjust,
+} from "./planilla-adjust";
 import { SampleError, digitalSampleName } from "./sample-facts";
 import { NO_ADJUST, isNoAdjust, type SheetAdjust } from "./sheet-adjust";
 
@@ -51,19 +59,26 @@ export async function buildDigitalSampleFiles({
   config,
   digital,
   design,
+  adjust = originalPlanilla(digital),
 }: {
   config: LabelConfig;
   digital: DigitalSettings;
   design: SampleDesign | null;
+  /** A planilla correction to try (space between labels and bleed). */
+  adjust?: PlanillaAdjust;
 }): Promise<SampleFile[]> {
   const placed = await placedDesign(design);
-  const layout = printLayout(config, digital);
+  const layout = printLayout(config, withPlanilla(digital, adjust));
   if (layout.perSheet === 0) throw new Error("size does not fit the planilla");
-  const name = digitalSampleName(config);
+  const name = `${digitalSampleName(config)}${
+    samePlanilla(adjust, originalPlanilla(digital))
+      ? ""
+      : planillaAdjustName(adjust)
+  }`;
   const pdf = await buildPlanillaPdf({
     layout,
     config,
-    bleedIn: digital.bleedMm / 25.4,
+    bleedIn: bleedInOf(adjust),
     design: placed,
   });
   return [

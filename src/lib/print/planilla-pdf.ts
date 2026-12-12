@@ -5,15 +5,24 @@
 import {
   PDFDocument,
   StandardFonts,
+  clip,
   cmyk,
   concatTransformationMatrix,
+  endPath,
   popGraphicsState,
   pushGraphicsState,
+  rectangle,
 } from "pdf-lib";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { MARK, arrowIn, markCentersIn } from "./frame";
-import { clipTo, designArt, drawFitted, drawPlaceholder } from "./design-art";
+import {
+  clipTo,
+  designArt,
+  drawFitted,
+  drawInRect,
+  drawPlaceholder,
+} from "./design-art";
 export { placeable } from "./placeable";
 export {
   PLACE_BY_HAND,
@@ -23,6 +32,7 @@ export {
 } from "./design-art";
 import type { PrintLayout } from "./line-layout";
 import { labelOutline } from "./outline";
+import { bleedPieces } from "./sheet-adjust";
 
 const PT_PER_IN = 72;
 const MM = 1 / 25.4;
@@ -37,7 +47,10 @@ export async function buildPlanillaPdf({
 }: {
   layout: PrintLayout;
   config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn">;
-  /** Artwork past the cut line. */
+  /**
+   * How far the artwork reaches past the cut. The design keeps its size:
+   * its edge colors are stretched over the bleed (`bleedPieces`).
+   */
   bleedIn: number;
   design: { format: DesignFormat; bytes: Uint8Array } | null;
 }): Promise<Uint8Array> {
@@ -53,7 +66,7 @@ export async function buildPlanillaPdf({
   const { shape, widthIn: w, heightIn: h } = config;
   const bleed = bleedIn;
   const clipPts = labelOutline(shape, w, h, bleed);
-  const box = { x: -bleed, y: -bleed, w: w + 2 * bleed, h: h + 2 * bleed };
+  const reach = { lowX: bleed, highX: bleed, lowY: bleed, highY: bleed };
 
   for (const p of layout.placements) {
     const left = layout.origin.ox + p.x;
@@ -90,12 +103,20 @@ export async function buildPlanillaPdf({
     );
     if (art) {
       clipTo(page, clipPts, h);
-      drawFitted(page, art, {
-        x: box.x,
-        y: h - box.y - box.h,
-        w: box.w,
-        h: box.h,
-      });
+      // The design as the preview shows it, then its edges stretched past
+      // the cut (only where it reaches the cut; the shape clips the rest).
+      const placed = drawFitted(page, art, { x: 0, y: 0, w, h });
+      for (const piece of bleedPieces(placed, w, h, reach)) {
+        const c = piece.clip;
+        page.pushOperators(
+          pushGraphicsState(),
+          rectangle(c.x, c.y, c.w, c.h),
+          clip(),
+          endPath(),
+        );
+        drawInRect(page, art, piece.target);
+        page.pushOperators(popGraphicsState());
+      }
     } else {
       drawPlaceholder(page, font, labelOutline(shape, w, h), w, h);
     }

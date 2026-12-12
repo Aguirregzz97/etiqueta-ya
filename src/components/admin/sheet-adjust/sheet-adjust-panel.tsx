@@ -150,8 +150,8 @@ export function SheetAdjustPanel({
   );
 }
 
-/** One measure: a button each way and the value in mm, editable. */
-function Control({
+/** One measure: a button each way and the value in mm, editable (also the planilla panel). */
+export function Control({
   label,
   value,
   min,

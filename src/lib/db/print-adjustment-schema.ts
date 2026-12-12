@@ -10,10 +10,12 @@ import { user } from "./auth-schema";
 import { order } from "./order-schema";
 
 /**
- * A saved correction of a laser line's print sheet (move right/down, bleed),
- * made by staff when a printer doesn't land on the sheet. Versions are
- * numbered per line (Ajuste 1, 2…) and never changed, so any earlier sheet
- * can be downloaded again; version 0 is the original, not stored.
+ * A saved correction of a line's print file, made by staff. Laser sheets:
+ * move right/down and bleed, when a printer doesn't land on the sheet.
+ * Digital planillas: the space between labels (`gap_mm`, set only on them)
+ * and the bleed; offsets stay 0. Versions are numbered per line (Ajuste 1,
+ * 2…) and never changed, so any earlier file can be downloaded again;
+ * version 0 is the original, not stored.
  */
 export const printAdjustment = pgTable(
   "print_adjustment",
@@ -28,6 +30,8 @@ export const printAdjustment = pgTable(
     offsetXMm: doublePrecision("offset_x_mm").notNull(),
     offsetYMm: doublePrecision("offset_y_mm").notNull(),
     bleedMm: doublePrecision("bleed_mm").notNull(),
+    /** Digital planillas only: the space between labels. */
+    gapMm: doublePrecision("gap_mm"),
     note: text("note"),
     createdByUserId: text("created_by_user_id").references(() => user.id, {
       onDelete: "set null",

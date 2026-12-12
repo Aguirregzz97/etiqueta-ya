@@ -1,10 +1,11 @@
 // The planilla print file (PDF with marks) for one digital-label line.
-// Staff only.
+// Staff only. `?ajuste=N` builds staff's saved correction N (space between
+// labels and bleed) instead of the original; its cut file is corte.plt with
+// the same `?ajuste=N`.
 import { getStaff } from "@/lib/admin/staff";
 import { contentDisposition } from "@/lib/design-files/data-url";
-import { printLayout } from "@/lib/print/line-layout";
-import { digitalForLine } from "@/lib/print/print-spec";
 import { placeable } from "@/lib/print/placeable";
+import { planillaVersion, versionParam } from "@/lib/print/planilla-version";
 import { buildPlanillaPdf } from "@/lib/print/planilla-pdf";
 import { getPrintSource, readDesignBytes } from "@/lib/print/server";
 import { getSettings } from "@/lib/settings/server";
@@ -12,18 +13,25 @@ import { getSettings } from "@/lib/settings/server";
 const notFound = () => new Response(null, { status: 404 });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string; posicion: string }> },
 ): Promise<Response> {
   if (!(await getStaff())) return notFound();
   const { id, posicion } = await params;
+  const version = versionParam(request);
+  if (Number.isNaN(version)) return notFound();
   try {
     const source = await getPrintSource(id, posicion);
     if (!source) return notFound();
     const { settings } = await getSettings();
-    const { digital } = digitalForLine(settings.digital, source.printSpec);
-    const layout = printLayout(source.config, digital);
-    if (layout.perSheet === 0) return notFound();
+    const planilla = await planillaVersion(
+      id,
+      posicion,
+      source,
+      settings.digital,
+      version,
+    );
+    if (!planilla) return notFound();
     // Only designs the file can place are worth downloading.
     const bytes =
       source.design && placeable(source.design.format)
@@ -41,16 +49,18 @@ export async function GET(
       );
     }
     const pdf = await buildPlanillaPdf({
-      layout,
+      layout: planilla.layout,
       config: source.config,
-      bleedIn: settings.digital.bleedMm / 25.4,
+      bleedIn: planilla.bleedIn,
       design:
         source.design && bytes ? { format: source.design.format, bytes } : null,
     });
     return new Response(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": contentDisposition(`${source.name}.pdf`),
+        "Content-Disposition": contentDisposition(
+          `${source.name}${version ? ` ajuste ${version}` : ""}.pdf`,
+        ),
         "Cache-Control": "private, no-store",
       },
     });

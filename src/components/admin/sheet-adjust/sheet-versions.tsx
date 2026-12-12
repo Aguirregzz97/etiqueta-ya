@@ -169,7 +169,7 @@ const same = (a: SheetAdjust, b: SheetAdjust) =>
   a.bleedMm === b.bleedMm;
 
 /** The design as an image for the preview (null while loading or unreadable). */
-function useDesignSrc(
+export function useDesignSrc(
   design: { id: string; fileName: string; format: DesignFormat } | null,
 ): { src: string | null; state: "loading" | "ready" | "none" } {
   const [result, setResult] = useState<{

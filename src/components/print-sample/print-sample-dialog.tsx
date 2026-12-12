@@ -21,9 +21,18 @@ import {
 } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth/client";
 import { isStaffRole } from "@/lib/design-files/access";
+import type { LabelConfig } from "@/lib/configurator/types";
 import type { FitMode } from "@/lib/laser/fit";
 import type { LaserFormat } from "@/lib/laser/formats";
 import type { PrintNotice } from "@/lib/print/facts";
+import { printLayout } from "@/lib/print/line-layout";
+import {
+  originalPlanilla,
+  planillaAdjustText,
+  samePlanilla,
+  withPlanilla,
+  type PlanillaAdjust,
+} from "@/lib/print/planilla-adjust";
 import type { SampleFile } from "@/lib/print/sample";
 import { SampleError } from "@/lib/print/sample-facts";
 import {
@@ -32,9 +41,22 @@ import {
   isNoAdjust,
   type SheetAdjust,
 } from "@/lib/print/sheet-adjust";
+import type { DigitalSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 
 // Staff only: kept out of the designers' bundle until the dialog shows it.
+const PlanillaAdjustPanel = dynamic(
+  () =>
+    import("@/components/admin/planilla-adjust/planilla-adjust-panel").then(
+      (m) => m.PlanillaAdjustPanel,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <p className="text-muted-foreground text-xs">Cargando ajuste…</p>
+    ),
+  },
+);
 const SheetAdjustPanel = dynamic(
   () =>
     import("@/components/admin/sheet-adjust/sheet-adjust-panel").then(
@@ -100,15 +122,36 @@ interface PrintSampleDialogProps {
   /** The design as the preview shows it; null when it can't be drawn. */
   designSrc: string | null;
   fileName: string;
-  facts: { label: string; value: string }[];
+  /**
+   * The confirm step's rows; a function gets the planilla correction, so
+   * its counts and bleed follow the panel.
+   */
+  facts:
+    | { label: string; value: string }[]
+    | ((planilla: PlanillaAdjust | null) => { label: string; value: string }[]);
   notices: PrintNotice[];
-  /** Builds the files from the form's current values (and the correction). */
-  generate: (adjust: SheetAdjust) => Promise<SampleFile[]>;
+  /**
+   * Builds the files from the form's current values and the correction:
+   * the laser sheet's (`adjust`) or the planilla's (`planilla`, null when
+   * the dialog has no planilla panel).
+   */
+  generate: (
+    adjust: SheetAdjust,
+    planilla: PlanillaAdjust | null,
+  ) => Promise<SampleFile[]>;
   /**
    * Laser sheets: offer "Ajustar impresión" (move and bleed, as on an
    * order) to test a printer's correction before an order needs it.
    */
   adjustable?: { format: LaserFormat; fit: FitMode };
+  /**
+   * Digital labels: offer "Ajustar planilla" (space between labels and
+   * bleed, as on an order) with today's settings.
+   */
+  planillaAdjustable?: {
+    config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn" | "labels">;
+    digital: DigitalSettings;
+  };
 }
 
 /**
@@ -124,11 +167,39 @@ export function PrintSampleDialog({
   notices,
   generate,
   adjustable,
+  planillaAdjustable,
 }: PrintSampleDialogProps) {
   const [step, setStep] = useState<Step>({ kind: "confirm" });
   // Kept while the page is open, so staff can print, tweak and print again.
   const [adjust, setAdjust] = useState<SheetAdjust>(NO_ADJUST);
-  const blocked = notices.some((n) => n.tone === "error");
+  // A planilla correction kept as a change from today's settings: null
+  // follows them (and the form) until staff move a control.
+  const [planillaChange, setPlanillaChange] = useState<PlanillaAdjust | null>(
+    null,
+  );
+  const planillaOriginal = planillaAdjustable
+    ? originalPlanilla(planillaAdjustable.digital)
+    : null;
+  const planilla = planillaChange ?? planillaOriginal;
+  const rows = typeof facts === "function" ? facts(planilla) : facts;
+  // A correction kept from an earlier size may fit nothing now: say so.
+  const shown =
+    planillaAdjustable &&
+    planilla &&
+    printLayout(
+      planillaAdjustable.config,
+      withPlanilla(planillaAdjustable.digital, planilla),
+    ).perSheet === 0 &&
+    !notices.some((n) => n.tone === "error")
+      ? [
+          ...notices,
+          {
+            tone: "error" as const,
+            text: "Con la separación del ajuste no cabe ninguna etiqueta: bájala o vuelve al original.",
+          },
+        ]
+      : notices;
+  const blocked = shown.some((n) => n.tone === "error");
 
   // Each run has an id; closing the dialog bumps it, so files that finish
   // after it closed (from the form's old values) are dropped.
@@ -155,7 +226,7 @@ export function PrintSampleDialog({
     const id = ++runId.current;
     setStep({ kind: "working" });
     try {
-      const files = await generate(adjustable ? adjust : NO_ADJUST);
+      const files = await generate(adjustable ? adjust : NO_ADJUST, planilla);
       if (id !== runId.current) return;
       const ready = files.map((file) => ({
         file,
@@ -280,14 +351,14 @@ export function PrintSampleDialog({
             </div>
             <div className="space-y-3">
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-                {facts.map((f) => (
+                {rows.map((f) => (
                   <div key={f.label} className="contents">
                     <dt className="text-muted-foreground">{f.label}</dt>
                     <dd className="font-medium tabular-nums">{f.value}</dd>
                   </div>
                 ))}
               </dl>
-              {notices.map((n) => {
+              {shown.map((n) => {
                 const Icon = NOTICE_ICON[n.tone];
                 return (
                   <p
@@ -310,6 +381,43 @@ export function PrintSampleDialog({
                 </p>
               ) : null}
             </div>
+            {planillaAdjustable && planilla && planillaOriginal ? (
+              <section
+                className="space-y-3 border-t pt-4 sm:col-span-2"
+                aria-label="Ajustar planilla"
+                data-testid="print-sample-planilla"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-medium">Ajustar planilla</h3>
+                  <p className="text-muted-foreground text-xs">
+                    {samePlanilla(planilla, planillaOriginal) ? (
+                      "Sin cambios: la planilla tal cual."
+                    ) : (
+                      <>
+                        <span data-testid="planilla-summary">
+                          {planillaAdjustText(planilla)}
+                        </span>{" "}
+                        ·{" "}
+                        <button
+                          type="button"
+                          className="text-brand-ink font-medium hover:underline"
+                          onClick={() => setPlanillaChange(null)}
+                        >
+                          Como el original
+                        </button>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <PlanillaAdjustPanel
+                  src={designSrc}
+                  config={planillaAdjustable.config}
+                  digital={planillaAdjustable.digital}
+                  adjust={planilla}
+                  onChange={setPlanillaChange}
+                />
+              </section>
+            ) : null}
             {adjustable ? (
               <section
                 className="space-y-3 border-t pt-4 sm:col-span-2"

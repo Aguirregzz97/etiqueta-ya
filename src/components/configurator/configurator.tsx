@@ -24,7 +24,8 @@ import type { ExchangeRate } from "@/lib/fx/banxico";
 import { OptionsPanel } from "./options-panel";
 import type { DigitalSettings } from "@/lib/settings/schema";
 import type { LabelConfig } from "@/lib/configurator/types";
-import type { PrintLayout } from "@/lib/print/line-layout";
+import { printLayout, type PrintLayout } from "@/lib/print/line-layout";
+import { originalPlanilla, withPlanilla } from "@/lib/print/planilla-adjust";
 import { PreviewPanel } from "./preview-panel";
 import { PricePill, PriceSummary } from "./price-summary";
 import {
@@ -332,14 +333,23 @@ export function Configurator({
           onOpenChange={setSampleOpen}
           designSrc={sampleAsset.kind === "image" ? sampleAsset.src : null}
           fileName={sampleAsset.fileName}
-          facts={sampleFacts(state.config, sample.layout, digital.bleedMm)}
+          facts={(planilla) => {
+            const adjust = planilla ?? originalPlanilla(digital);
+            return sampleFacts(
+              state.config,
+              printLayout(state.config, withPlanilla(digital, adjust)),
+              adjust.bleedMm,
+            );
+          }}
           notices={sample.notices}
-          generate={async () => {
+          planillaAdjustable={{ config: state.config, digital }}
+          generate={async (_adjust, planilla) => {
             const { buildDigitalSampleFiles } =
               await import("@/lib/print/sample");
             return buildDigitalSampleFiles({
               config: state.config,
               digital,
+              adjust: planilla ?? undefined,
               design:
                 sampleAsset.kind === "image"
                   ? {
