@@ -3,60 +3,74 @@
 Open items that block or affect going live. Check items off (or delete them)
 as they land. Code that waits on the owner is marked `TODO(owner)`.
 
-## Waiting on the owner
+Last checked against Vercel's Production variables: 2026-12-12.
 
-- [ ] **Laser sheet margins and gaps**: enter the real values in
-      `/admin/ajustes` → Etiqueta láser → Formatos. Provisional defaults
-      today: 30 and 80 use the matching Avery layouts (5160, 5167), 1 and 2
-      have none, 50 is centered with no gap.
-- [ ] **Small-order pricing**: confirm the starting values in
-      `/admin/ajustes` — per-job charge 150 MXN (digital, laser bw and color),
-      minimum 10 sheets (digital and laser), laser sheet cost 0.39 USD (bw) /
-      0.55 USD (color), blank sheets 0.39 USD per sheet in packs of 100.
+## Production variables (Vercel → Settings → Environment Variables → Production)
+
+### Missing: set these
+
+| Variable | Where it comes from | Without it |
+| --- | --- | --- |
+| `STRIPE_SECRET_KEY` | Company's Stripe account, **live** mode → Developers → API keys | Cart shows "Finalizar compra · Próximamente" |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Same page (`pk_live_…`); needs a redeploy (build-time) | Same |
+| `STRIPE_WEBHOOK_SECRET` | Live webhook endpoint `https://<domain>/api/stripe/webhook`, events `checkout.session.completed`, `.async_payment_succeeded`, `.async_payment_failed`, `.expired` | Orders only confirm when the customer returns to `/pedido` |
+| `RESEND_API_KEY` | Resend, key for the verified domain | No emails at all (the shop email makes the webhook retry) |
+| `ORDER_FROM_EMAIL` | An address on the verified domain | Sends from `onboarding@resend.dev` (only reaches the Resend owner) |
+| `ORDER_NOTIFY_EMAIL` | Optional fallback while Ajustes → Avisos is empty (comma-separated) | — if Avisos is filled |
+| `ENVIA_API_TOKEN` | Envia **production** token (api.envia.com) | Shipping can't be quoted: pickup only |
+| `FACTURAPI_KEY` | Facturapi **live** key (`sk_live_…`), after uploading the CSD; needs a redeploy (it sets the build-time `NEXT_PUBLIC_INVOICING`) | Every invoicing screen hides |
+| `BANXICO_TOKEN` | Free token from Banxico (check: may already be set) | Prices use the 19.75 fallback rate |
+
+### Already set in Production
+
+`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`,
+`BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+`ETIQUETA_YA_DESIGNS_READ_WRITE_TOKEN`, `CRON_SECRET`,
+`NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`.
+
+When the real domain is connected: update `BETTER_AUTH_URL` to it and add
+its redirect URI (`https://<domain>/api/auth/callback/google`) in Google
+Cloud Console.
+
+## Accounts and services
+
+- [ ] **Stripe:** company account activated, live keys and webhook (above);
+      Settings → Business → Customer emails → "Successful payments" on.
+- [ ] **Resend:** verify the sending domain (DNS records), then set
+      `ORDER_FROM_EMAIL`.
+- [ ] **Envia:** production account with balance, production token.
+- [ ] **Facturapi:** live organization with the company's data, upload the
+      CSD (.cer, .key, password), live key.
+
+## Ajustes in production (`/admin/ajustes`)
+
+- [ ] **Envío → Dirección de origen:** the shop's real address (needed for
+      guías), boxes and weights.
+- [ ] **Facturación:** the accountant confirms the SAT product/unit keys and
+      sets "El panel la emite desde" (the first month the panel issues the
+      factura global; earlier months stay with the accountant).
+- [ ] **Avisos:** who gets the new-order email.
+- [ ] **Small-order pricing:** confirm the per-job charges, waiver amounts,
+      minimum sheets and sheet costs.
+
+## Waiting on the owner (code)
+
 - [ ] **Tienda prices and specs** for thermal rolls, ribbons, printers and
       DinLabel (`src/lib/catalog/products.ts`). They show "Precio por
       confirmar" and can't be added to the cart until priced.
 - [ ] **Contact email and WhatsApp** (`CONTACT` in `src/lib/site.ts`):
-      provisional values for now; replace them with the shop's own. They show
-      in the footer and in the cart's large-order notice.
+      provisional (personal) values today; replace with the shop's own.
 
-## Production setup (Vercel → Production environment)
-
-Set every variable the code reads:
-
-| Variable | Notes |
-| --- | --- |
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Production Neon branch |
-| `BETTER_AUTH_SECRET` | New random secret, not the dev one |
-| `BETTER_AUTH_URL` | The real domain, e.g. `https://…` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Also add the production redirect URI in Google Cloud Console |
-| `STRIPE_SECRET_KEY` | The company's **live** key |
-| `STRIPE_WEBHOOK_SECRET` | From a live-mode webhook endpoint pointing at `https://<domain>/api/stripe/webhook` |
-| `RESEND_API_KEY` | Resend key for the verified domain |
-| `ORDER_FROM_EMAIL` | Sender address on the verified domain (falls back to `onboarding@resend.dev`) |
-| `ORDER_NOTIFY_EMAIL` | Fallback for the new-order email while `/admin/ajustes` → Avisos is empty; several addresses separated by commas |
-| `BANXICO_TOKEN` | Live exchange rate; without it prices use the 19.75 fallback |
-| `ETIQUETA_YA_DESIGNS_READ_WRITE_TOKEN` | Production Blob store for design files |
-
-Then:
+## Launch day
 
 - Migrations need no manual step: every production deploy runs
-  `pnpm db:migrate:deploy` (`vercel.ts`), so the first deploy of `main`
-  creates `settings_version`.
+  `pnpm db:migrate:deploy` (`vercel.ts`).
 - [ ] Make the owner account an owner: `pnpm auth:set-role <email> owner`
-      (with `DATABASE_URL` pointing at production), so `/admin` works and
-      `/admin/ajustes` can be edited (`staff` can only look). The person
-      must have signed in with Google once.
+      with `DATABASE_URL` pointing at production (the person must have
+      signed in with Google once).
 - [ ] Place one real low-value order end to end (payment, webhook, both
-      emails, admin panel) and refund it.
-
-## Email (Resend)
-
-- [ ] Verify the sending domain in Resend (add its DNS records).
-- [ ] Set `ORDER_FROM_EMAIL` to an address on that domain.
-- [ ] Decide which admins get the new-order email and enter them in
-      `/admin/ajustes` → Avisos (up to 10). While that list is empty,
-      `ORDER_NOTIFY_EMAIL` is used (comma-separated for several).
+      emails, guía, delivery → invoice) and refund it (cancel its invoice,
+      motive 03, and the guía).
 
 ## Open decisions
 
