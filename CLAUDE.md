@@ -702,6 +702,12 @@ queue.
   "Entregados" and "Reembolsados" are lists (`?etapa=`), and a search lists
   matches across all stages; plus
   `/admin/pedidos/[id]` detail, actions, history) for `role` staff/owner;
+  the detail page leads with a summary (stage, delivery, sheets, guía and
+  factura chips, and every warning in one "Avisos" list, from the pure
+  `orderOverview()` in `src/lib/orders/overview.ts`), then numbered
+  sections in work order: 1 Imprimir (custom lines with their print block,
+  then "Del inventario"), 2 Enviar, 3 Pago y factura, 4 Cliente
+  (`src/components/admin/order/`), with status and timeline beside them;
   everyone else gets 404. Every `/admin` page shares one menu
   (`src/components/admin/nav/admin-nav.tsx`, in the admin layout, like
   `/cuenta`'s: a sticky column beside the content from `xl` (laptops keep their width for the board), a sideways

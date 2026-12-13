@@ -11,7 +11,8 @@ import { LASER_PRINT_TEXT, laserLabelKind } from "@/lib/cart/kinds/laser-label";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { laserFormats, type LaserFormatId } from "@/lib/laser/formats";
 import type { LaserPrint } from "@/lib/laser/pricing";
-import { printFacts, sheetsText } from "@/lib/print/facts";
+import { sheetsText } from "@/lib/print/facts";
+import { lineFacts } from "@/lib/print/line-facts";
 import type { SavedVersion } from "@/lib/print/adjustments";
 import { digitalForLine, laserForLine } from "@/lib/print/print-spec";
 import type { DigitalSettings, LaserSettings } from "@/lib/settings/schema";
@@ -62,28 +63,10 @@ export function PrintFiles({
 }) {
   if (!hasPrintWork(kind)) return null;
   const testId = `print-files-${position}`;
-  // A digital line prints its newest planilla version (when staff saved one).
-  const newestPlanilla = sheetVersions.findLast((v) => v.gapMm !== null);
-  const facts = printFacts(
-    {
-      orderId,
-      position,
-      kind,
-      config,
-      printSpec,
-      quantity,
-      planilla:
-        kind === "digital-label" && newestPlanilla?.gapMm != null
-          ? {
-              version: newestPlanilla.version,
-              adjust: {
-                gapMm: newestPlanilla.gapMm,
-                bleedMm: newestPlanilla.bleedMm,
-              },
-            }
-          : null,
-    },
+  const facts = lineFacts(
+    { orderId, position, kind, config, printSpec, quantity },
     { digital, laser },
+    sheetVersions,
   );
   const design = designOf(designFileId, designRefOf(kind, config));
   if (!facts) return <Work testId={testId} design={design} />;

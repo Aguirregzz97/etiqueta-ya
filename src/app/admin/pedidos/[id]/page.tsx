@@ -1,49 +1,45 @@
-import {
-  ArrowLeftIcon,
-  DownloadIcon,
-  ExternalLinkIcon,
-  MailIcon,
-  MessageCircleIcon,
-  PhoneIcon,
-  StoreIcon,
-  TruckIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, MailIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CartLineImage } from "@/components/cart/cart-line-image";
 import { OrderStatusPanel } from "@/components/admin/order-status-panel";
-import { PrintFiles, hasPrintWork } from "@/components/admin/print-files";
-import { labelKind, labelKindOfItem } from "@/lib/label-kinds";
+import { hasPrintWork } from "@/components/admin/print-files";
 import { ResendButton } from "@/components/admin/resend-button";
 import { staffStepDetails } from "@/components/admin/staff-step-details";
+import {
+  OrderCustomer,
+  OrderDelivery,
+  OrderPayment,
+} from "@/components/admin/order/order-details";
+import { OrderLines } from "@/components/admin/order/order-lines";
+import {
+  OrderSection,
+  OrderSummary,
+} from "@/components/admin/order/order-summary";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { requireStaff } from "@/lib/admin/staff";
-import { getAdminOrder } from "@/lib/orders/admin";
-import { addressLines, postalCodeMismatch } from "@/lib/shipping/delivery";
-import { orderShippingLines } from "@/lib/shipping/describe";
-import { listShipments } from "@/lib/shipping/shipments";
-import { ShipmentLabel } from "@/components/admin/shipment-label";
-import { labelBlock } from "./label-block";
-import { formatCentavos } from "@/lib/orders/email";
-import { lineImage } from "@/lib/orders/line-image";
-import { getPaidLines } from "@/lib/orders/server";
-import { listAdjustments } from "@/lib/print/adjustments";
-import { InvoiceCard } from "@/components/admin/invoice-card";
 import { adminInvoiceView } from "@/lib/invoicing/admin-view";
-import { getSettings } from "@/lib/settings/server";
-import { timeAgo, whatsAppLink } from "@/lib/orders/format";
+import { getAdminOrder } from "@/lib/orders/admin";
+import { isBoardStage } from "@/lib/orders/board";
+import { formatCentavos } from "@/lib/orders/email";
+import { timeAgo } from "@/lib/orders/format";
+import { SECTION, orderOverview } from "@/lib/orders/overview";
+import { getPaidLines } from "@/lib/orders/server";
 import {
+  emailTracked,
   nextStage,
   stageLabel,
-  emailTracked,
   undoTarget,
   type EventKind,
 } from "@/lib/orders/stages";
 import { buildTimeline, refundedFrom } from "@/lib/orders/timeline";
 import { orderLabel } from "@/lib/orders/types";
-import { isBoardStage } from "@/lib/orders/board";
 import { webhookMissing } from "@/lib/orders/webhook";
+import { listAdjustments } from "@/lib/print/adjustments";
+import { lineFacts } from "@/lib/print/line-facts";
+import { getSettings } from "@/lib/settings/server";
+import { listShipments } from "@/lib/shipping/shipments";
 import { stripeTestMode } from "@/lib/stripe/server";
+import { labelBlock } from "./label-block";
 
 const KIND_LABEL: Record<EventKind, string> = {
   paid: "Pago recibido",
@@ -57,10 +53,6 @@ const dateFormat = new Intl.DateTimeFormat("es-MX", {
   timeStyle: "short",
   timeZone: "America/Monterrey",
 });
-
-const card = "bg-card rounded-2xl border p-5";
-const cardTitle =
-  "text-muted-foreground mb-3 text-xs font-medium tracking-wide uppercase";
 
 export default async function AdminOrderPage({
   params,
@@ -104,14 +96,11 @@ export default async function AdminOrderPage({
     order.stage,
     order.stage === "refunded" ? refundedFrom(events) : null,
   );
-  const wa = whatsAppLink(order.phone);
-  const mismatch = postalCodeMismatch(order);
   const shipped = order.fulfillment === "shipping";
   const label = shipped ? labelBlock(order, settings, shipments) : null;
   const stripeUrl = order.stripePaymentIntentId
     ? `https://dashboard.stripe.com/${stripeTestMode() ? "test/" : ""}payments/${encodeURIComponent(order.stripePaymentIntentId)}`
     : null;
-  const products = order.lines.reduce((sum, l) => sum + l.quantity, 0);
   // A refunded order's latest refund, when its customer email is tracked.
   const lastRefund =
     order.stage === "refunded"
@@ -119,6 +108,49 @@ export default async function AdminOrderPage({
       : undefined;
   const refundEvent =
     lastRefund && emailTracked(lastRefund) ? lastRefund : null;
+  const extras = (line: (typeof order.lines)[number]) => {
+    const paid = paidLines.find((l) => l.cartLineId === line.cartLineId);
+    return {
+      config: configByCartLine.get(line.cartLineId),
+      printSpec: paid?.printSpec,
+      versions: sheetVersions.get(line.position),
+    };
+  };
+  const customLines = order.lines.filter((l) => hasPrintWork(l.kind));
+  const overview = orderOverview({
+    order,
+    webhookMissing: noWebhook,
+    printLines: customLines.map((line) => {
+      const x = extras(line);
+      return {
+        title: line.title,
+        facts: lineFacts(
+          {
+            orderId: order.id,
+            position: line.position,
+            kind: line.kind,
+            config: x.config,
+            printSpec: x.printSpec,
+            quantity: line.quantity,
+          },
+          settings,
+          x.versions,
+        ),
+      };
+    }),
+    shipments: label?.views ?? [],
+    refundEmail: refundEvent
+      ? { sent: Boolean(refundEvent.emailSentAt) }
+      : null,
+    invoicing,
+  });
+  const sections = [
+    customLines.length > 0 ? "print" : "products",
+    "ship",
+    "pay",
+    "customer",
+  ] as const;
+  const numberOf = (s: (typeof sections)[number]) => sections.indexOf(s) + 1;
 
   return (
     <>
@@ -169,27 +201,13 @@ export default async function AdminOrderPage({
         </div>
       </div>
 
-      {noWebhook ? (
-        <div
-          role="alert"
-          data-testid="webhook-missing"
-          className="border-destructive/40 bg-destructive/5 space-y-1 rounded-2xl border p-4 text-sm"
-        >
-          <p className="text-destructive font-medium">
-            Stripe no avisó de este pago.
-          </p>
-          <p className="text-muted-foreground text-pretty">
-            El pago se confirmó cuando el cliente regresó a la tienda, pero el
-            webhook de Stripe nunca llegó. Revisa en Stripe (Developers →
-            Webhooks) que el endpoint de este sitio exista y responda 200: sin
-            él, los pedidos de clientes que cierran la página antes de volver se
-            quedan sin confirmar.
-          </p>
-        </div>
-      ) : null}
+      <OrderSummary overview={overview} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <aside className="lg:sticky lg:top-24 lg:order-last">
+        <aside
+          id={SECTION.status}
+          className="scroll-mt-24 lg:sticky lg:top-24 lg:order-last"
+        >
           <OrderStatusPanel
             orderId={order.id}
             stage={order.stage}
@@ -241,240 +259,53 @@ export default async function AdminOrderPage({
         </aside>
 
         <div className="min-w-0 space-y-6">
-          <section className={card}>
-            <h2 className={cardTitle}>
-              Productos · {products} {products === 1 ? "pieza" : "piezas"}
-            </h2>
-            <ul className="divide-y">
-              {order.lines.map((line) => {
-                const image = line.designFileId
-                  ? null
-                  : lineImage(
-                      line.kind,
-                      configByCartLine.get(line.cartLineId),
-                      // Staff may open the designs of paid orders.
-                      true,
-                    );
-                return (
-                  <li key={line.position} className="py-4 first:pt-0 last:pb-0">
-                    <div className="flex gap-4">
-                      {line.designFileId ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked route
-                        <img
-                          src={`/api/design-files/${line.designFileId}/thumbnail`}
-                          alt=""
-                          loading="lazy"
-                          className="bg-muted size-20 shrink-0 rounded-xl border object-contain"
-                        />
-                      ) : image ? (
-                        <CartLineImage
-                          image={image}
-                          laserLayouts={settings.laser.formats}
-                          className="rounded-xl"
-                        />
-                      ) : (
-                        <div
-                          aria-hidden
-                          className="bg-muted size-20 shrink-0 rounded-xl border"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <p className="font-medium">
-                            {line.title}
-                            {staffHintOf(line.kind)}
-                          </p>
-                          <p className="font-medium tabular-nums">
-                            {formatCentavos(line.unitCentavos * line.quantity)}
-                          </p>
-                        </div>
-                        <p className="text-muted-foreground text-sm">
-                          {line.details.join(" · ")}
-                        </p>
-                        <p className="text-muted-foreground text-sm">
-                          {line.quantity} × {formatCentavos(line.unitCentavos)}
-                        </p>
-                        {line.designFileId && !hasPrintWork(line.kind) ? (
-                          <a
-                            href={`/api/design-files/${line.designFileId}`}
-                            className="text-brand-ink inline-flex items-center gap-1 pt-1 text-sm font-medium hover:underline"
-                          >
-                            <DownloadIcon className="size-4" aria-hidden />
-                            Descargar diseño
-                          </a>
-                        ) : null}
-                      </div>
-                    </div>
-                    <PrintFiles
-                      orderId={order.id}
-                      position={line.position}
-                      kind={line.kind}
-                      config={configByCartLine.get(line.cartLineId)}
-                      printSpec={
-                        paidLines.find((l) => l.cartLineId === line.cartLineId)
-                          ?.printSpec
-                      }
-                      digital={settings.digital}
-                      laser={settings.laser}
-                      quantity={line.quantity}
-                      designFileId={line.designFileId}
-                      sheetVersions={sheetVersions.get(line.position)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <OrderSection
+            id={SECTION.print}
+            number={numberOf(customLines.length > 0 ? "print" : "products")}
+            title={customLines.length > 0 ? "Imprimir" : "Productos"}
+            status={overview.print}
+          >
+            <OrderLines
+              orderId={order.id}
+              lines={order.lines}
+              extras={extras}
+              settings={settings}
+            />
+          </OrderSection>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <section className={card}>
-              <h2 className={cardTitle}>Cliente</h2>
-              <p className="font-medium break-words">
-                {order.name ?? "Sin nombre"}
-              </p>
-              <ul className="mt-2 space-y-1.5 text-sm">
-                {order.email ? (
-                  <li>
-                    <a
-                      href={`mailto:${order.email}`}
-                      className="hover:text-brand-ink inline-flex items-center gap-2 break-all"
-                    >
-                      <MailIcon
-                        className="text-muted-foreground size-4 shrink-0"
-                        aria-hidden
-                      />
-                      {order.email}
-                    </a>
-                  </li>
-                ) : null}
-                {order.phone ? (
-                  <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="inline-flex items-center gap-2">
-                      <PhoneIcon
-                        className="text-muted-foreground size-4 shrink-0"
-                        aria-hidden
-                      />
-                      {order.phone}
-                    </span>
-                    {wa ? (
-                      <a
-                        href={wa}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
-                      >
-                        <MessageCircleIcon className="size-3.5" aria-hidden />
-                        WhatsApp
-                      </a>
-                    ) : null}
-                  </li>
-                ) : null}
-              </ul>
-            </section>
+          <OrderSection
+            id={SECTION.ship}
+            number={numberOf("ship")}
+            title={shipped ? "Enviar" : "Entrega"}
+            status={overview.shipping ?? overview.delivery}
+            testId="admin-delivery"
+          >
+            <OrderDelivery order={order} label={label} />
+          </OrderSection>
 
-            <section className={card}>
-              <h2 className={cardTitle}>Pago</h2>
-              <p className="text-xl font-semibold tabular-nums">
-                {formatCentavos(order.totalCentavos)}
-              </p>
-              <p className="text-muted-foreground text-sm">IVA incluido</p>
-              {order.shippingCentavos > 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Incluye envío {formatCentavos(order.shippingCentavos)}
-                </p>
-              ) : null}
-              {order.paidAt ? (
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {dateFormat.format(order.paidAt)}
-                </p>
-              ) : null}
-              {stripeUrl ? (
-                <a
-                  href={stripeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-brand-ink mt-2 inline-flex items-center gap-1 text-sm font-medium hover:underline"
-                >
-                  Ver en Stripe
-                  <ExternalLinkIcon className="size-3.5" aria-hidden />
-                </a>
-              ) : null}
-              {invoicing ? (
-                <div className="mt-4 border-t pt-4">
-                  <InvoiceCard orderId={order.id} {...invoicing} />
-                </div>
-              ) : null}
-            </section>
+          <OrderSection
+            id={SECTION.pay}
+            number={numberOf("pay")}
+            title={invoicing ? "Pago y factura" : "Pago"}
+            status={overview.invoice}
+          >
+            <OrderPayment
+              order={order}
+              stripeUrl={stripeUrl}
+              webhookMissing={noWebhook}
+              invoicing={invoicing}
+            />
+          </OrderSection>
 
-            <section className={card} data-testid="admin-delivery">
-              <h2 className={cardTitle}>Entrega</h2>
-              <p className="inline-flex items-center gap-2 font-medium">
-                {shipped ? (
-                  <TruckIcon className="size-4 shrink-0" aria-hidden />
-                ) : (
-                  <StoreIcon className="size-4 shrink-0" aria-hidden />
-                )}
-                {shipped ? "Envío a domicilio" : "Recoger en tienda"}
-              </p>
-              {shipped ? (
-                order.shippingAddress ? (
-                  <div className="mt-2 text-sm">
-                    {addressLines(order.shippingAddress).map((line, i) => (
-                      <p key={i}>{line}</p>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-destructive mt-2 text-sm">
-                    Sin dirección: revisa el pago en Stripe.
-                  </p>
-                )
-              ) : null}
-              {shipped && (order.carrier || order.trackingNumber) ? (
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {[
-                    order.carrier && `Paquetería: ${order.carrier}`,
-                    order.trackingNumber && `Guía: ${order.trackingNumber}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              ) : null}
-              {shipped && order.shippingIssue ? (
-                <p
-                  role="alert"
-                  className="text-destructive mt-2 text-sm font-medium"
-                  data-testid="admin-shipping-issue"
-                >
-                  {order.shippingIssue}
-                </p>
-              ) : null}
-              {shipped && order.shippingQuote ? (
-                <div
-                  className="text-muted-foreground mt-2 space-y-0.5 text-sm"
-                  data-testid="admin-shipping-quote"
-                >
-                  {orderShippingLines(order.shippingQuote).map((line, i) => (
-                    <p key={i}>{line}</p>
-                  ))}
-                </div>
-              ) : null}
-              {label ? (
-                <ShipmentLabel
-                  orderId={order.id}
-                  shipments={label.views}
-                  blocked={label.blocked}
-                />
-              ) : null}
-              {mismatch ? (
-                <p role="alert" className="text-destructive mt-2 text-sm">
-                  CP de la dirección ({mismatch.actual}) distinto al cotizado (
-                  {mismatch.quoted}). Revisa el costo de envío.
-                </p>
-              ) : null}
-            </section>
-          </div>
+          <OrderSection
+            id={SECTION.customer}
+            number={numberOf("customer")}
+            title="Cliente"
+          >
+            <OrderCustomer order={order} />
+          </OrderSection>
 
-          <details className={`${card} group`}>
+          <details className="bg-card group rounded-2xl border p-5">
             <summary className="text-muted-foreground cursor-pointer text-sm font-medium select-none">
               Actividad completa ({events.length})
             </summary>
@@ -513,15 +344,4 @@ export default async function AdminOrderPage({
       </div>
     </>
   );
-}
-
-/** " (digital)" / " (láser)" after a custom label's title, for staff. */
-function staffHintOf(itemKind: string) {
-  const kind = labelKindOfItem(itemKind);
-  return kind ? (
-    <span className="text-muted-foreground font-normal">
-      {" "}
-      ({labelKind(kind).staffHint})
-    </span>
-  ) : null;
 }
