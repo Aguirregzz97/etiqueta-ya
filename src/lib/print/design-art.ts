@@ -5,6 +5,7 @@
 import {
   PDFDocument,
   clip,
+  clipEvenOdd,
   closePath,
   cmyk,
   degrees,
@@ -118,6 +119,24 @@ export function clipTo(page: PDFPage, pts: Point[], h: number) {
     clip(),
     endPath(),
   );
+}
+
+/**
+ * The band between two closed outlines (label inches, y down) as the
+ * current clip, y up: inside `outer` and outside `inner` (even-odd).
+ */
+export function clipRing(
+  page: PDFPage,
+  outer: Point[],
+  inner: Point[],
+  h: number,
+) {
+  const sub = ([first, ...rest]: Point[]) => [
+    moveTo(first[0], h - first[1]),
+    ...rest.map(([x, y]) => lineTo(x, h - y)),
+    closePath(),
+  ];
+  page.pushOperators(...sub(outer), ...sub(inner), clipEvenOdd(), endPath());
 }
 
 /**

@@ -249,3 +249,70 @@ export interface SheetAdjustVersion extends SheetAdjust {
   createdByName: string | null;
   createdAt: string;
 }
+
+/**
+ * The design enlarged from the label's center so its cut line lands `grow`
+ * outside the cut (each axis by its own half-size, so an oval's edge moves
+ * out by `grow` on both axes).
+ */
+export function radialBleed(
+  design: Rect,
+  w: number,
+  h: number,
+  grow: number,
+): Rect {
+  const cx = w / 2;
+  const cy = h / 2;
+  const sx = (cx + grow) / cx;
+  const sy = (cy + grow) / cy;
+  return {
+    x: cx + (design.x - cx) * sx,
+    y: cy + (design.y - cy) * sy,
+    w: design.w * sx,
+    h: design.h * sy,
+  };
+}
+
+/** Widest band of a curved bleed (and of the design strip it repeats). */
+export const RING_BAND_IN = 0.02;
+/** Bands per label at most (vector designs are drawn once per band). */
+export const MAX_RING_BANDS = 8;
+/**
+ * The bands start this far inside the cut (under the design, drawn on top),
+ * so no anti-aliased hairline of paper shows along the cut.
+ */
+export const RING_UNDERLAP_IN = 0.002;
+
+/**
+ * Circles and ovals: their cut is a curve inside the design's box, so the
+ * box-edge stretch (`bleedPieces`) only reaches it at four points. The ring
+ * past the cut is filled in thin bands instead: band [inner, outer] (inches
+ * past the cut) shows the design enlarged so its cut lands on the band's
+ * outer edge, so each band repeats only the strip of design just inside the
+ * cut (about one band wide, at most RING_BAND_IN unless the bleed needs
+ * more than MAX_RING_BANDS). Draw each clipped to its own band only (never
+ * inside the cut, so a transparent design shows no copy), then the design
+ * itself clipped to the cut. No bleed, no bands.
+ *
+ * Draw them outermost first, each clipped from RING_UNDERLAP_IN inside the
+ * cut out to its `outer` edge: every band then lies on the solid one before
+ * it, so no hairline of paper shows between bands (butted clips leave one).
+ */
+export function radialBleedBands(
+  design: Rect,
+  w: number,
+  h: number,
+  bleed: number,
+): { inner: number; outer: number; target: Rect }[] {
+  if (!(bleed > EPS)) return [];
+  const n = Math.min(MAX_RING_BANDS, Math.ceil(bleed / RING_BAND_IN - 1e-9));
+  return Array.from({ length: n }, (_, i) => {
+    const inner = (bleed * i) / n;
+    const outer = (bleed * (i + 1)) / n;
+    return { inner, outer, target: radialBleed(design, w, h, outer) };
+  });
+}
+
+/** Shapes whose cut is a curve all the way round (`radialBleedBands`). */
+export const curvedCut = (shape: string) =>
+  shape === "circle" || shape === "oval";

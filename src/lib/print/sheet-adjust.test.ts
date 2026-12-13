@@ -4,7 +4,11 @@ import {
   BLEED_SAMPLE_IN,
   NO_ADJUST,
   bleedPieces,
+  curvedCut,
   fitRect,
+  RING_BAND_IN,
+  radialBleed,
+  radialBleedBands,
   adjustText,
   adjustedLabels,
   sheetAdjustSchema,
@@ -173,5 +177,70 @@ describe("fitRect", () => {
       w: 2,
       h: 2,
     });
+  });
+});
+
+describe("radialBleed (circles and ovals)", () => {
+  const b = 3 / IN;
+  it("only circles and ovals push their edge out", () => {
+    expect(["circle", "oval"].every(curvedCut)).toBe(true);
+    expect(["rectangle", "rounded"].some(curvedCut)).toBe(false);
+  });
+
+  it("moves the color at the cut out by the bleed, on both axes", () => {
+    // A 2 × 1.4 in oval with its design exactly on the box.
+    const design = { x: 0, y: 0, w: 2, h: 1.4 };
+    const r = radialBleed(design, 2, 1.4, b);
+    // The box's edges (where the oval's ends touch) land a bleed outside.
+    expect(r.x).toBeCloseTo(-b, 9);
+    expect(r.y).toBeCloseTo(-b, 9);
+    expect(r.x + r.w).toBeCloseTo(2 + b, 9);
+    expect(r.y + r.h).toBeCloseTo(1.4 + b, 9);
+  });
+
+  it("scales a cover-fitted design about the label's center", () => {
+    // A wide design over a 2 in circle: cropped left and right.
+    const design = { x: -0.5, y: 0, w: 3, h: 2 };
+    const r = radialBleed(design, 2, 2, b);
+    const k = (1 + b) / 1;
+    expect(r.w).toBeCloseTo(3 * k, 9);
+    expect(r.x + r.w / 2).toBeCloseTo(1, 9);
+    expect(r.y + r.h / 2).toBeCloseTo(1, 9);
+  });
+
+  it("changes nothing without a bleed", () => {
+    const design = { x: -0.5, y: 0, w: 3, h: 2 };
+    expect(radialBleed(design, 2, 2, 0)).toEqual(design);
+  });
+});
+
+describe("radialBleedBands (the ring past a curved cut)", () => {
+  const design = { x: -0.5, y: 0, w: 3, h: 2 };
+  it("fills the whole ring in bands no wider than RING_BAND_IN", () => {
+    const b = 3 / IN;
+    const bands = radialBleedBands(design, 2, 2, b);
+    expect(bands[0].inner).toBe(0);
+    expect(bands.at(-1)!.outer).toBeCloseTo(b, 12);
+    for (const [i, band] of bands.entries()) {
+      expect(band.outer - band.inner).toBeLessThanOrEqual(RING_BAND_IN + 1e-12);
+      if (i > 0) expect(band.inner).toBeCloseTo(bands[i - 1].outer, 12);
+    }
+  });
+
+  it("repeats only the design right at the cut, never a band further in", () => {
+    // A circle of radius 1: band [inner, outer] shows the design from
+    // radius r·(r + inner)/(r + outer) up to r, i.e. within one band of the cut.
+    const r = 1;
+    for (const band of radialBleedBands(design, 2, 2, 3 / IN)) {
+      const k = band.target.w / design.w;
+      const from = (r + band.inner) / k;
+      expect(r - from).toBeLessThanOrEqual(RING_BAND_IN + 1e-12);
+      // The cut itself lands on the band's outer edge.
+      expect(r * k).toBeCloseTo(r + band.outer, 12);
+    }
+  });
+
+  it("draws nothing extra without a bleed", () => {
+    expect(radialBleedBands(design, 2, 2, 0)).toEqual([]);
   });
 });

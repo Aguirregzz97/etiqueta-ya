@@ -17,8 +17,10 @@ import type { LabelConfig } from "@/lib/configurator/types";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { MARK, arrowIn, markCentersIn } from "./frame";
 import {
+  clipRing,
   clipTo,
   designArt,
+  displayedSize,
   drawFitted,
   drawInRect,
   drawPlaceholder,
@@ -32,7 +34,13 @@ export {
 } from "./design-art";
 import type { PrintLayout } from "./line-layout";
 import { labelOutline } from "./outline";
-import { bleedPieces } from "./sheet-adjust";
+import {
+  bleedPieces,
+  curvedCut,
+  fitRect,
+  RING_UNDERLAP_IN,
+  radialBleedBands,
+} from "./sheet-adjust";
 
 const PT_PER_IN = 72;
 const MM = 1 / 25.4;
@@ -49,7 +57,8 @@ export async function buildPlanillaPdf({
   config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn">;
   /**
    * How far the artwork reaches past the cut. The design keeps its size:
-   * its edge colors are stretched over the bleed (`bleedPieces`).
+   * its edge colors are stretched over the bleed (`bleedPieces`; circles
+   * and ovals fill the ring past their curved cut in bands, `radialBleedBands`).
    */
   bleedIn: number;
   design: { format: DesignFormat; bytes: Uint8Array } | null;
@@ -66,6 +75,15 @@ export async function buildPlanillaPdf({
   const { shape, widthIn: w, heightIn: h } = config;
   const bleed = bleedIn;
   const clipPts = labelOutline(shape, w, h, bleed);
+  const cutPts = labelOutline(shape, w, h);
+  const curved = curvedCut(shape);
+  // Outlines grown by each band edge, computed once for every label.
+  const rings = new Map<number, ReturnType<typeof labelOutline>>();
+  const ringOf = (grow: number) => {
+    let pts = rings.get(grow);
+    if (!pts) rings.set(grow, (pts = labelOutline(shape, w, h, grow)));
+    return pts;
+  };
   const reach = { lowX: bleed, highX: bleed, lowY: bleed, highY: bleed };
 
   for (const p of layout.placements) {
@@ -101,7 +119,23 @@ export async function buildPlanillaPdf({
         ctm[5],
       ),
     );
-    if (art) {
+    if (art && curved) {
+      // The ring past the cut, outermost band first, each from just inside
+      // the cut to its edge (stacked: no hairlines between them; nothing
+      // shows inside the cut but a sliver the design covers); then the
+      // design inside the cut.
+      const placed = fitRect(displayedSize(art), { x: 0, y: 0, w, h }, "cover");
+      for (const band of radialBleedBands(placed, w, h, bleed).reverse()) {
+        page.pushOperators(pushGraphicsState());
+        clipRing(page, ringOf(band.outer), ringOf(-RING_UNDERLAP_IN), h);
+        drawInRect(page, art, band.target);
+        page.pushOperators(popGraphicsState());
+      }
+      page.pushOperators(pushGraphicsState());
+      clipTo(page, cutPts, h);
+      drawInRect(page, art, placed);
+      page.pushOperators(popGraphicsState());
+    } else if (art) {
       clipTo(page, clipPts, h);
       // The design as the preview shows it, then its edges stretched past
       // the cut (only where it reaches the cut; the shape clips the rest).

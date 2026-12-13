@@ -324,7 +324,15 @@ queue.
   manualmente" placeholders; the artwork bleeds `digital.bleedMm`
   (Ajustes, default 1 mm, at most half the gap) the same way as laser
   sheets: the design keeps its size and its edge colors are stretched past
-  the cut (`bleedPieces`), clipped to the shape grown by the bleed.
+  the cut (`bleedPieces`), clipped to the shape grown by the bleed;
+  circles and ovals, whose cut is a curve inside the box, fill the ring
+  past the cut in thin bands instead (`radialBleedBands`: each band is the
+  design enlarged from the center so its cut lands on the band's outer
+  edge, so it repeats only the design's last half millimetre at the cut;
+  drawn outermost first, each clipped from just inside the cut to its own
+  edge, so they stack without hairlines and never show inside the cut; at
+  most 8 bands; the design itself is clipped to the cut on top and keeps
+  its size).
   **"Ajustar planilla"** (`src/components/admin/planilla-adjust/`, geometry
   in `src/lib/print/planilla-adjust.ts`) lets staff change one digital
   line's space between labels (0 to 25 mm, Ajustes' limit) and bleed (at most half the

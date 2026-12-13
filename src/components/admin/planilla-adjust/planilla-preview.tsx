@@ -5,7 +5,14 @@ import type { LabelConfig } from "@/lib/configurator/types";
 import { MARK, markCentersIn } from "@/lib/print/frame";
 import type { PrintLayout } from "@/lib/print/line-layout";
 import { labelOutline, type Point } from "@/lib/print/outline";
-import { bleedPieces, fitRect, type Rect } from "@/lib/print/sheet-adjust";
+import {
+  bleedPieces,
+  curvedCut,
+  fitRect,
+  RING_UNDERLAP_IN,
+  radialBleedBands,
+  type Rect,
+} from "@/lib/print/sheet-adjust";
 
 /** The image's width ÷ height once it loads (null before). */
 function useImageRatio(src: string | null): number | null {
@@ -45,8 +52,8 @@ function Art({ src, at }: { src: string; at: Rect }) {
 
 /**
  * The planilla as its PDF prints it: every label at the corrected layout,
- * the design cover-fitted with its edges stretched over the bleed (same
- * geometry as the file), the cut lines dashed on top and the cutter's
+ * the design cover-fitted with its edges stretched over the bleed (circles
+ * and ovals: their curved edge pushed out; same geometry as the file), the cut lines dashed on top and the cutter's
  * registration marks. "label" zooms on the first label and its neighbors.
  */
 export function PlanillaPreview({
@@ -70,14 +77,22 @@ export function PlanillaPreview({
     src && ratio
       ? fitRect({ w: ratio, h: 1 }, { x: 0, y: 0, w, h }, "cover")
       : null;
-  const pieces = placed
-    ? bleedPieces(placed, w, h, {
-        lowX: bleedIn,
-        highX: bleedIn,
-        lowY: bleedIn,
-        highY: bleedIn,
-      })
-    : [];
+  const curved = curvedCut(shape);
+  // Circles and ovals: the ring past the cut in bands, outermost first,
+  // each from just inside the cut to its edge (stacked, as the PDF); other
+  // shapes stretch the box's edges.
+  const bands =
+    placed && curved ? radialBleedBands(placed, w, h, bleedIn).reverse() : [];
+  const under = pathOf(labelOutline(shape, w, h, -RING_UNDERLAP_IN));
+  const pieces =
+    placed && !curved
+      ? bleedPieces(placed, w, h, {
+          lowX: bleedIn,
+          highX: bleedIn,
+          lowY: bleedIn,
+          highY: bleedIn,
+        })
+      : [];
   const clip = pathOf(labelOutline(shape, w, h, bleedIn));
   const cut = pathOf(labelOutline(shape, w, h));
   const { ox, oy } = layout.origin;
@@ -111,6 +126,17 @@ export function PlanillaPreview({
         <clipPath id={`${id}-clip`}>
           <path d={clip} />
         </clipPath>
+        <clipPath id={`${id}-cut`}>
+          <path d={cut} />
+        </clipPath>
+        {bands.map((band, i) => (
+          <clipPath key={i} id={`${id}-band${i}`}>
+            <path
+              clipRule="evenodd"
+              d={`${pathOf(labelOutline(shape, w, h, band.outer))}${under}`}
+            />
+          </clipPath>
+        ))}
       </defs>
       <rect width={page.width} height={page.height} className="fill-paper" />
       {layout.placements.map((p, i) => (
@@ -122,35 +148,48 @@ export function PlanillaPreview({
               : `translate(${ox + p.x} ${oy + p.y})`
           }
         >
-          <g clipPath={`url(#${id}-clip)`}>
-            {src && placed ? (
-              <>
+          {curved && src && placed ? (
+            <>
+              {bands.map((band, j) => (
+                <g key={j} clipPath={`url(#${id}-band${j})`}>
+                  <Art src={src} at={band.target} />
+                </g>
+              ))}
+              <g clipPath={`url(#${id}-cut)`}>
                 <Art src={src} at={placed} />
-                {pieces.map((piece, j) => (
-                  // A nested viewport clips to the bleed strip.
-                  <svg
-                    key={j}
-                    x={piece.clip.x}
-                    y={piece.clip.y}
-                    width={piece.clip.w}
-                    height={piece.clip.h}
-                    viewBox={`${piece.clip.x} ${piece.clip.y} ${piece.clip.w} ${piece.clip.h}`}
-                    preserveAspectRatio="none"
-                  >
-                    <Art src={src} at={piece.target} />
-                  </svg>
-                ))}
-              </>
-            ) : (
-              <rect
-                x={-bleedIn}
-                y={-bleedIn}
-                width={w + 2 * bleedIn}
-                height={h + 2 * bleedIn}
-                className="fill-brand/15"
-              />
-            )}
-          </g>
+              </g>
+            </>
+          ) : (
+            <g clipPath={`url(#${id}-clip)`}>
+              {src && placed ? (
+                <>
+                  <Art src={src} at={placed} />
+                  {pieces.map((piece, j) => (
+                    // A nested viewport clips to the bleed strip.
+                    <svg
+                      key={j}
+                      x={piece.clip.x}
+                      y={piece.clip.y}
+                      width={piece.clip.w}
+                      height={piece.clip.h}
+                      viewBox={`${piece.clip.x} ${piece.clip.y} ${piece.clip.w} ${piece.clip.h}`}
+                      preserveAspectRatio="none"
+                    >
+                      <Art src={src} at={piece.target} />
+                    </svg>
+                  ))}
+                </>
+              ) : (
+                <rect
+                  x={-bleedIn}
+                  y={-bleedIn}
+                  width={w + 2 * bleedIn}
+                  height={h + 2 * bleedIn}
+                  className="fill-brand/15"
+                />
+              )}
+            </g>
+          )}
           <path
             d={cut}
             fill="none"
