@@ -13,7 +13,7 @@ export function Faq({ items }: { items: FaqItem[] }) {
       </h2>
       <div className="divide-y rounded-2xl border">
         {items.map((item) => (
-          <details key={item.question} className="group px-5">
+          <details key={item.question} className="faq-item group px-5">
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
               {item.question}
               <ChevronDownIcon

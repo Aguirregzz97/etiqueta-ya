@@ -141,7 +141,8 @@ export function SiteHeader() {
             <SheetContent
               side="right"
               showCloseButton={false}
-              className="w-80 max-w-[85vw]"
+              // From the screen edge on the drawer curve: in 300 ms, out 200.
+              className="w-80 max-w-[85vw] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:duration-200 data-[side=right]:data-ending-style:translate-x-full data-[side=right]:data-starting-style:translate-x-full"
             >
               <SheetClose
                 render={

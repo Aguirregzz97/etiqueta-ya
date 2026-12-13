@@ -245,14 +245,17 @@ summary:focus-visible {
       border-color 180ms ease,
       box-shadow 180ms ease;
   }
-  .lift:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in oklch, var(--brand) 45%, var(--border));
-    box-shadow: 0 8px 24px -12px
-      color-mix(in oklch, var(--brand) 35%, transparent);
-  }
-  .lift:hover .lift-arrow {
-    transform: translateX(4px);
+  /* Only where a real pointer hovers: on phones a tap would leave it lifted. */
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklch, var(--brand) 45%, var(--border));
+      box-shadow: 0 8px 24px -12px
+        color-mix(in oklch, var(--brand) 35%, transparent);
+    }
+    .lift:hover .lift-arrow {
+      transform: translateX(4px);
+    }
   }
   .lift-arrow {
     transition: transform 180ms ease;
@@ -303,7 +306,7 @@ summary:focus-visible {
    other state, so swapping the animation name on .dark replays it. */
 .theme-icon-moon {
   opacity: 0;
-  transform: rotate(90deg) scale(0);
+  transform: rotate(90deg) scale(0.5);
 }
 /* Blue text on the near-black background: the button blue is too dark to
    read (about 4.3:1), so text-primary (the vendored link variants) uses the
@@ -313,7 +316,7 @@ summary:focus-visible {
 }
 .dark .theme-icon-sun {
   opacity: 0;
-  transform: rotate(-90deg) scale(0);
+  transform: rotate(-90deg) scale(0.5);
 }
 .dark .theme-icon-moon {
   opacity: 1;
@@ -329,27 +332,29 @@ summary:focus-visible {
 @keyframes theme-icon-show-sun {
   from {
     opacity: 0;
-    transform: rotate(-90deg) scale(0);
+    transform: rotate(-90deg) scale(0.5);
   }
 }
 @keyframes theme-icon-show-moon {
   from {
     opacity: 0;
-    transform: rotate(90deg) scale(0);
+    transform: rotate(90deg) scale(0.5);
   }
 }
 
+/* In 300 ms, out 150 ms, both on a strong ease-out (no overshoot): the
+   outgoing icon is gone before the new one settles. */
 [data-animate] > .theme-icon-sun {
-  animation: theme-icon-show-sun 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: theme-icon-show-sun 300ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 [data-animate] > .theme-icon-moon {
-  animation: theme-icon-hide 250ms ease-in;
+  animation: theme-icon-hide 150ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .dark [data-animate] > .theme-icon-sun {
-  animation: theme-icon-hide 250ms ease-in;
+  animation: theme-icon-hide 150ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .dark [data-animate] > .theme-icon-moon {
-  animation: theme-icon-show-moon 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: theme-icon-show-moon 300ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -358,6 +363,27 @@ summary:focus-visible {
   .dark [data-animate] > .theme-icon-sun,
   .dark [data-animate] > .theme-icon-moon {
     animation: none;
+  }
+}
+
+/* FAQ answers open in 200 ms instead of jumping (src/components/site/faq.tsx);
+   browsers without ::details-content keep the instant native open. */
+.faq-item {
+  interpolate-size: allow-keywords;
+}
+.faq-item::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    content-visibility 200ms allow-discrete;
+}
+.faq-item[open]::details-content {
+  block-size: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-item::details-content {
+    transition: none;
   }
 }
 
