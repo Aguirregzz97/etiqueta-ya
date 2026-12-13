@@ -13,15 +13,15 @@ export function Faq({ items }: { items: FaqItem[] }) {
       </h2>
       <div className="divide-y rounded-2xl border">
         {items.map((item) => (
-          <details key={item.question} className="group px-5 py-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
+          <details key={item.question} className="group px-5">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
               {item.question}
               <ChevronDownIcon
                 className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
                 aria-hidden
               />
             </summary>
-            <p className="text-muted-foreground mt-2 max-w-prose text-pretty">
+            <p className="text-muted-foreground -mt-2 max-w-prose pb-4 text-pretty">
               {item.answer}
             </p>
           </details>

@@ -33,7 +33,7 @@ export function ShopCard({
   return (
     <Link
       href={`/${product.slug}`}
-      className="lift reveal group bg-card flex h-full flex-col gap-4 rounded-2xl border p-5"
+      className="lift group bg-card flex h-full flex-col gap-4 rounded-2xl border p-5"
     >
       <div
         className={cn(

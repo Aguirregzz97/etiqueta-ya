@@ -1,16 +1,19 @@
 import {
   ArrowRightIcon,
+  ClockIcon,
   EyeIcon,
   LockIcon,
   MapPinIcon,
   MessageCircleIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { ShopCard } from "@/components/catalog/shop-card";
 import { CutSheet } from "@/components/site/cut-sheet";
 import { Faq } from "@/components/site/faq";
 import { KindCard } from "@/components/site/kind-card";
 import { KindStepArt } from "@/components/site/kind-step-art";
+import { SECONDARY_BUTTON } from "@/components/site/secondary-button";
 import { SheetDiagram } from "@/components/site/sheet-diagram";
 import { buttonVariants } from "@/components/ui/button";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
@@ -18,6 +21,7 @@ import { LABEL_KINDS, faqItems, type LabelKindInfo } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { laserFormats } from "@/lib/laser/formats";
+import { STAND_IN } from "@/lib/stand-in-photos";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -107,18 +111,50 @@ export default async function Home() {
             Elige por lo que vas a etiquetar. Nosotros las imprimimos y te las
             enviamos.
           </p>
+          {/* The first screen's hard facts: the same promise as the FAQ and
+              the order emails. */}
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm font-medium">
+            <li className="flex items-center gap-2">
+              <ClockIcon className="text-brand-ink size-4" aria-hidden />
+              Listas en 3 días hábiles
+            </li>
+            <li className="flex items-center gap-2">
+              <MapPinIcon className="text-brand-ink size-4" aria-hidden />
+              Impresas en Monterrey: recoge aquí o te las enviamos a todo México
+            </li>
+          </ul>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          <KindCard info={productos} primary art={<CutSheet />} />
+          <KindCard
+            info={productos}
+            primary
+            photo={STAND_IN.productos}
+            art={<CutSheet />}
+          />
           <KindCard
             info={hoja}
+            photo={STAND_IN.hoja}
             art={<SheetDiagram format={sheetFormat} className="max-h-36" />}
           />
         </div>
-        <p className="text-muted-foreground flex items-center gap-2 text-sm">
-          <MapPinIcon className="text-brand-ink size-4" aria-hidden />
-          Impresas en Monterrey. Recoge aquí o te lo enviamos a todo México.
-        </p>
+        {/* The labels on real products (stand-ins until the shop's own). */}
+        <ul className="grid grid-cols-3 gap-3 sm:gap-5">
+          {STAND_IN.uses.map((p) => (
+            <li
+              key={p.src}
+              className="bg-muted aspect-[4/3] overflow-hidden rounded-2xl"
+            >
+              <Image
+                src={p.src}
+                alt={p.alt}
+                width={p.width}
+                height={p.height}
+                sizes="(min-width: 1280px) 400px, 33vw"
+                className="size-full object-cover"
+              />
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* The difference, for someone who has never bought labels */}
@@ -209,7 +245,8 @@ export default async function Home() {
               href="/tienda"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
-                "bg-card border-foreground/15 group",
+                SECONDARY_BUTTON,
+                "group",
               )}
             >
               Ver tienda
@@ -250,6 +287,46 @@ export default async function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      {/* Close: the page ends on the action, for whoever read this far. */}
+      <section className="bg-muted/30 border-t">
+        <div
+          className={cn(
+            section,
+            "flex flex-col items-start gap-6 py-16 md:flex-row md:items-center md:justify-between",
+          )}
+        >
+          <div className="max-w-xl space-y-2">
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              Crea tu etiqueta
+            </h2>
+            <p className="text-muted-foreground text-lg text-pretty">
+              Sube tu diseño y ve el precio al momento, antes de pagar.
+            </p>
+          </div>
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <Link
+              href={productos.href}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "h-11 px-5 text-base",
+              )}
+            >
+              {productos.cta}
+            </Link>
+            <Link
+              href={hoja.href}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                SECONDARY_BUTTON,
+                "h-11 px-5 text-base",
+              )}
+            >
+              {hoja.cta}
+            </Link>
+          </div>
+        </div>
       </section>
     </main>
   );

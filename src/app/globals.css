@@ -142,6 +142,20 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Keyboard focus: the shadcn controls draw their ring at 50 % (about 2.3:1
+   on the page); at full strength it reads 3:1 or more in both themes.
+   Unlayered, so it wins over the utilities' half-strength color. */
+[data-slot]:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  --tw-ring-color: var(--ring);
+}
+summary:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

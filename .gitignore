@@ -55,3 +55,6 @@ CLAUDE.local.md
 
 # Impeccable audit reports (local working notes)
 .impeccable/
+
+# Taste skill working files (browser profile, photo searches)
+.taste-skill/

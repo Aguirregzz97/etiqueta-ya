@@ -14,6 +14,7 @@ import {
   OWNER_SECTIONS,
   STAFF_SECTIONS,
 } from "@/components/admin/nav/admin-nav";
+import { SECONDARY_BUTTON } from "@/components/site/secondary-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ import {
 import { signIn, signOut, useSession } from "@/lib/auth/client";
 import { withAuthNotice, withoutAuthNotice } from "@/lib/auth/notice";
 import { isStaffRole } from "@/lib/design-files/access";
+import { cn } from "@/lib/utils";
 
 /** Starts Google sign-in and comes back to the current page. */
 export function startGoogleSignIn() {
@@ -73,7 +75,7 @@ export function UserMenu() {
         variant="outline"
         onClick={() => void startGoogleSignIn()}
         aria-label="Iniciar sesión"
-        className="max-sm:size-9 max-sm:px-0"
+        className={cn(SECONDARY_BUTTON, "max-sm:size-9 max-sm:px-0")}
       >
         <LogInIcon />
         <span className="max-sm:sr-only">Iniciar sesión</span>

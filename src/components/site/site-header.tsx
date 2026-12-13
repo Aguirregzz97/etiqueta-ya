@@ -67,7 +67,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-full max-w-7xl items-center gap-6 px-4 lg:px-8">
         <Link
           href="/"
-          className="focus-visible:ring-ring/50 rounded-md text-lg font-semibold tracking-tight outline-none focus-visible:ring-3"
+          className="focus-visible:ring-ring rounded-md text-lg font-semibold tracking-tight outline-none focus-visible:ring-3 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
         >
           Etiqueta<span className="text-brand-ink">Ya</span>
         </Link>
@@ -82,7 +82,7 @@ export function SiteHeader() {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
+                      "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
                       active && "text-foreground bg-muted",
                     )}
                   >

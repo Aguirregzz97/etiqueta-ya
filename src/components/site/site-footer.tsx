@@ -2,8 +2,9 @@ import Link from "next/link";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { CONTACT, NAV_LINKS } from "@/lib/site";
 
+// Phones: each link a 44 px row, so a thumb lands on the right one.
 const linkClass =
-  "text-muted-foreground hover:text-foreground transition-colors";
+  "text-muted-foreground hover:text-foreground transition-colors max-sm:inline-flex max-sm:min-h-11 max-sm:items-center";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -42,7 +43,7 @@ export function SiteFooter() {
         {COLUMNS.map((col) => (
           <div key={col.title} className="space-y-2">
             <p className="font-semibold">{col.title}</p>
-            <ul className="space-y-1">
+            <ul className="space-y-1 max-sm:space-y-0">
               {col.links.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className={linkClass}>
