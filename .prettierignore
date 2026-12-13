@@ -7,3 +7,5 @@ drizzle/meta
 # Third-party agent skills (npx skills), kept as published
 .agents
 skills-lock.json
+# Impeccable audit reports (generated)
+.impeccable

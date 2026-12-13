@@ -114,7 +114,8 @@
   --card-foreground: oklch(0.97 0.003 262);
   --popover: oklch(0.26 0 0);
   --popover-foreground: oklch(0.97 0.003 262);
-  --primary: oklch(0.6 0.11 262);
+  /* Dark enough for white text at 4.7:1 (WCAG AA), still clear on the page. */
+  --primary: oklch(0.56 0.11 262);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.29 0 0);
   --secondary-foreground: oklch(0.97 0.003 262);
@@ -133,7 +134,7 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.24 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.6 0.11 262);
+  --sidebar-primary: oklch(0.56 0.11 262);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);

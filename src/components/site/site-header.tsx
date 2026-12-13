@@ -65,7 +65,10 @@ export function SiteHeader() {
   return (
     <header className="bg-background/80 supports-backdrop-filter:bg-background/60 sticky top-0 z-40 h-(--header-h) border-b backdrop-blur">
       <div className="mx-auto flex h-full max-w-7xl items-center gap-6 px-4 lg:px-8">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
+        <Link
+          href="/"
+          className="focus-visible:ring-ring/50 rounded-md text-lg font-semibold tracking-tight outline-none focus-visible:ring-3"
+        >
           Etiqueta<span className="text-brand-ink">Ya</span>
         </Link>
 
@@ -79,7 +82,7 @@ export function SiteHeader() {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",
+                      "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
                       active && "text-foreground bg-muted",
                     )}
                   >
@@ -91,7 +94,10 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5">
+        {/* Phones: each 32 px icon button gets a 44 px touch area (an invisible
+            6 px margin around it), and the 12 px gap keeps neighbors' areas
+            from overlapping. */}
+        <div className="ml-auto flex items-center gap-3 lg:gap-2.5 max-lg:[&>*]:relative max-lg:[&>*]:after:absolute max-lg:[&>*]:after:-inset-1.5">
           <CartButton />
           <UserMenu />
           <ModeToggle />

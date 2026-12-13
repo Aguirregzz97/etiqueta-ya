@@ -1,4 +1,10 @@
-import { EyeIcon, LockIcon, MapPinIcon, MessageCircleIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  EyeIcon,
+  LockIcon,
+  MapPinIcon,
+  MessageCircleIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { ShopCard } from "@/components/catalog/shop-card";
 import { CutSheet } from "@/components/site/cut-sheet";
@@ -44,18 +50,21 @@ function KindSteps({ info }: { info: LabelKindInfo }) {
       <h3 className="text-xl font-semibold tracking-tight">{info.name}</h3>
       <ol className="grid gap-3 sm:grid-cols-3">
         {info.steps.map((step, i) => (
+          // Phones: a compact numbered list; cards with drawings from sm.
           <li
             key={step.title}
-            className="bg-card rounded-xl border p-3 text-sm"
+            className="sm:bg-card text-sm sm:rounded-xl sm:border sm:p-3"
           >
-            <KindStepArt art={step.art} />
-            <p className="mt-1 font-medium">
+            <KindStepArt art={step.art} className="hidden sm:block" />
+            <p className="font-medium sm:mt-1">
               <span className="bg-brand text-background mr-1.5 inline-grid size-5 place-items-center rounded-full text-xs">
                 {i + 1}
               </span>
               {step.title}
             </p>
-            <p className="text-muted-foreground mt-0.5">{step.text}</p>
+            <p className="text-muted-foreground mt-0.5 pl-6.5 sm:pl-0">
+              {step.text}
+            </p>
           </li>
         ))}
       </ol>
@@ -198,9 +207,16 @@ export default async function Home() {
             </div>
             <Link
               href="/tienda"
-              className={buttonVariants({ variant: "outline" })}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "bg-card border-foreground/15 group",
+              )}
             >
               Ver tienda
+              <ArrowRightIcon
+                aria-hidden
+                className="transition-transform group-hover:translate-x-0.5"
+              />
             </Link>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
