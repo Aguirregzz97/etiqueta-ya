@@ -327,7 +327,7 @@ queue.
   the cut (`bleedPieces`), clipped to the shape grown by the bleed.
   **"Ajustar planilla"** (`src/components/admin/planilla-adjust/`, geometry
   in `src/lib/print/planilla-adjust.ts`) lets staff change one digital
-  line's space between labels (0 to 15 mm) and bleed (at most half the
+  line's space between labels (0 to 25 mm, Ajustes' limit) and bleed (at most half the
   space) with a live preview (one label or the planilla, cuts dashed,
   registration marks); the layout is the customer's with the new gap, so
   labels per planilla and planillas to print can change (shown, with a
@@ -433,6 +433,12 @@ queue.
   not issues; don't add `captureConsoleIntegration` (Next echoes its own
   request errors to the console and Sentry's Dedupe then drops the real
   report). Source maps upload when `SENTRY_AUTH_TOKEN` is set (Vercel).
+  Alerts (set up in Sentry, not in code): "Email on every new issue
+  (production)" (new or regressed issues, to the project's members); an
+  uptime monitor on the production home page (every 5 minutes, down after 3
+  failures); and the cron monitor `design-cleanup` (09:00 UTC, 30 minutes'
+  margin), which the cleanup route checks in with on real runs (not
+  `?dry=1`). Change the cron schedule in both `vercel.ts` and Sentry.
 - **Sales dashboard** — `/admin/ventas`, owner only (`requireOwner()`;
   404 for staff and everyone else; in the admin nav and account menu for
   owners). Periods Hoy · Últimos 7 días · Este mes · Mes
