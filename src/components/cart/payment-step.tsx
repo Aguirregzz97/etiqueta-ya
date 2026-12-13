@@ -90,7 +90,12 @@ export function PaymentStep(props: PaymentStepProps) {
         clientSecret: props.clientSecret,
         appearance: {
           theme: resolvedTheme === "dark" ? "night" : "stripe",
-          variables: { colorPrimary: "#2955d3", borderRadius: "10px" },
+          // The theme's --primary as hex (Stripe takes no oklch): navy in
+          // light mode, a medium blue that reads on Stripe's dark "night".
+          variables: {
+            colorPrimary: resolvedTheme === "dark" ? "#5b7fc2" : "#13316d",
+            borderRadius: "10px",
+          },
         },
       }}
     >

@@ -10,15 +10,15 @@ export const OG_SIZE = { width: 1200, height: 630 };
 export type OgArt =
   "home" | "planilla" | "sheet" | "roll" | "printer" | "software" | "ribbon";
 
-const BLUE = "#2955d3";
-const ACCENT = "#2ebbe8";
-const INK = "#171f2e";
-const LABEL = "#cfdcff";
-const LINE = "#7d96e8";
+const BLUE = "#13316d";
+const ACCENT = "#a1c1e8";
+const INK = "#101621";
+const LABEL = "#d5e0f2";
+const LINE = "#8aa0cc";
 
 function Planilla({ scale = 1 }: { scale?: number }) {
   const colors = [
-    "#2955d3",
+    "#13316d",
     "#f59e0b",
     "#10b981",
     "#ef4444",

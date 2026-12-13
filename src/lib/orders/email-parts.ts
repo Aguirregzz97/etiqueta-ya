@@ -12,20 +12,20 @@ export function escapeHtml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
-// Palette "D · Confianza" as hex (email clients don't support oklch or variables).
+// Palette "Azul marino" as hex (email clients don't support oklch or variables).
 export const C = {
-  primary: "#2955d3",
-  accent: "#2ebbe8",
-  text: "#171f2e",
-  muted: "#6d7279",
-  page: "#f6f9fc",
+  primary: "#13316d",
+  accent: "#a1c1e8",
+  text: "#101621",
+  muted: "#616977",
+  page: "#eef0f3",
   card: "#ffffff",
-  border: "#e0e5ed",
+  border: "#d3d6db",
   /** Outlined buttons. */
-  outline: "#9db2f0",
+  outline: "#99afd5",
   /** The "¿Qué sigue?" box. */
-  infoBg: "#f1f5ff",
-  infoBorder: "#dbe4ff",
+  infoBg: "#f1f5fe",
+  infoBorder: "#dae5f9",
   /** Warnings and errors in the shop email. */
   warnText: "#7a4b00",
   warnBg: "#fff7e6",

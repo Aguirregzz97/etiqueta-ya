@@ -56,40 +56,42 @@
 
 :root {
   --header-h: 3.5rem;
-  --brand: oklch(0.58 0.2 265);
-  --brand-2: oklch(0.74 0.13 225);
-  --brand-ink: oklch(0.48 0.2 265);
+  /* "Azul marino": a serious navy on buttons, a lighter navy for links and
+     highlights, over a mid gray page with white cards that stand out. */
+  --brand: oklch(0.41 0.11 262);
+  --brand-2: oklch(0.8 0.066 254);
+  --brand-ink: oklch(0.4 0.13 262);
   /* The laser's cut line, in the magenta print files use for CutContour. */
   --cut: oklch(0.6 0.26 350);
   /* Printed label stock: white with dark ink in both themes (not redefined in .dark). */
   --paper: oklch(1 0 0);
-  --paper-foreground: oklch(0.2 0.024 258);
-  --background: oklch(0.99 0.006 258);
-  --foreground: oklch(0.2 0.024 258);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.024 258);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.024 258);
-  --primary: oklch(0.5 0.2 265);
+  --paper-foreground: oklch(0.2 0.024 262);
+  --background: oklch(0.955 0.004 260);
+  --foreground: oklch(0.2 0.024 262);
+  --card: oklch(1 0.002 260);
+  --card-foreground: oklch(0.2 0.024 262);
+  --popover: oklch(1 0.002 260);
+  --popover-foreground: oklch(0.2 0.024 262);
+  --primary: oklch(0.33 0.11 262);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.012 258);
-  --secondary-foreground: oklch(0.24 0.024 258);
-  --muted: oklch(0.96 0.012 258);
-  --muted-foreground: oklch(0.52 0.024 258);
-  --accent: oklch(0.95 0.018 258);
-  --accent-foreground: oklch(0.24 0.024 258);
+  --secondary: oklch(0.925 0.008 260);
+  --secondary-foreground: oklch(0.24 0.024 262);
+  --muted: oklch(0.925 0.008 260);
+  --muted-foreground: oklch(0.52 0.024 262);
+  --accent: oklch(0.915 0.012 260);
+  --accent-foreground: oklch(0.24 0.024 262);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.012 258);
-  --input: oklch(0.91 0.012 258);
-  --ring: oklch(0.6 0.16 265);
-  /* Sales chart: this period (brand blue) and the previous one (gray). */
-  --chart-1: #2955d3;
+  --border: oklch(0.875 0.008 260);
+  --input: oklch(0.875 0.008 260);
+  --ring: oklch(0.43 0.088 262);
+  /* Sales chart: this period (brand navy) and the previous one (gray). */
+  --chart-1: oklch(0.4 0.13 262);
   --chart-2: #848c9a;
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(1 0.002 260);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -100,38 +102,38 @@
 }
 
 .dark {
-  /* Neutral charcoal: near-black surfaces with a trace of blue, each layer
-     one clear step lighter; the brand blue is the only strong color. */
-  --brand: oklch(0.66 0.19 265);
-  --brand-2: oklch(0.78 0.12 225);
-  --brand-ink: oklch(0.77 0.13 265);
-  --background: oklch(0.165 0.005 260);
-  --foreground: oklch(0.97 0.003 260);
-  --card: oklch(0.205 0.006 260);
-  --card-foreground: oklch(0.97 0.003 260);
-  --popover: oklch(0.225 0.006 260);
-  --popover-foreground: oklch(0.97 0.003 260);
-  /* Vivid blue with white text, like light mode (not a pale periwinkle). */
-  --primary: oklch(0.57 0.2 265);
+  /* "Carbón": neutral dark gray (shadcn Neutral, a step lighter than
+     near-black), each layer one clear step lighter; the navy turns a medium
+     blue with white text, the only strong color. */
+  --brand: oklch(0.66 0.104 262);
+  --brand-2: oklch(0.82 0.061 254);
+  --brand-ink: oklch(0.78 0.077 262);
+  --background: oklch(0.2 0 0);
+  --foreground: oklch(0.97 0.003 262);
+  --card: oklch(0.24 0 0);
+  --card-foreground: oklch(0.97 0.003 262);
+  --popover: oklch(0.26 0 0);
+  --popover-foreground: oklch(0.97 0.003 262);
+  --primary: oklch(0.6 0.11 262);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.255 0.006 260);
-  --secondary-foreground: oklch(0.97 0.003 260);
-  --muted: oklch(0.255 0.006 260);
-  --muted-foreground: oklch(0.72 0.01 260);
-  --accent: oklch(0.28 0.008 260);
-  --accent-foreground: oklch(0.97 0.003 260);
+  --secondary: oklch(0.29 0 0);
+  --secondary-foreground: oklch(0.97 0.003 262);
+  --muted: oklch(0.29 0 0);
+  --muted-foreground: oklch(0.737 0 0);
+  --accent: oklch(0.315 0 0);
+  --accent-foreground: oklch(0.97 0.003 262);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.62 0.17 265);
-  --chart-1: #5b82f0;
+  --ring: oklch(0.62 0.093 262);
+  --chart-1: oklch(0.66 0.104 262);
   --chart-2: #6b7280;
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: oklch(0.24 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary: oklch(0.6 0.11 262);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);

@@ -72,8 +72,8 @@ cart, design-file storage and Stripe checkout now exist.
 - **React 19**
 - **TypeScript 6**, pinned below 7 on purpose — see [Version constraints](#version-constraints)
 - **Tailwind CSS 4** (CSS-first config, no `tailwind.config.ts`; theme tokens live in `src/app/globals.css`)
-- The site uses the "D · Confianza" palette (blue) defined in `src/app/globals.css`; the emails mirror it as hex in `src/lib/orders/email-parts.ts`.
-  Dark mode is neutral charcoal (near-black surfaces with a trace of blue, each layer one step lighter) with the vivid blue only on buttons, links and highlights (white button text). Paper in illustrations (`fill-paper`) stays white in both themes.
+- The site uses the "Azul marino" palette defined in `src/app/globals.css`; the emails, Open Graph cards and Stripe's payment form mirror it as hex (`src/lib/orders/email-parts.ts`, `src/lib/og/card.tsx`, `payment-step.tsx`).
+  Light mode is a mid gray page with white cards that stand out, a navy button with white text and a lighter navy for links and highlights. Dark mode is "Carbón": neutral dark gray (not near-black), each layer one step lighter, with a medium blue only on buttons, links and highlights (white button text). Paper in illustrations (`fill-paper`) stays white in both themes.
 - Type is **Archivo** (one family, `next/font` with the `wdth` axis): body at normal width, `h1`/`h2` at 112.5% (`globals.css`), the home headline at 125%. The magenta `--cut` token is only for laser cut lines (CutContour), never as a general accent.
 - **shadcn/ui**, style `base-nova`, built on **`@base-ui/react`** primitives (not Radix)
 - **next-themes** for dark mode

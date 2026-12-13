@@ -118,7 +118,7 @@ describe("renderShopEmail (layout)", () => {
   const full = renderShopEmail(order, opts);
 
   it("uses the brand color inline and no oklch", () => {
-    expect(full.html).toContain("#2955d3");
+    expect(full.html).toContain("#13316d");
     expect(full.html).not.toContain("oklch");
     expect(full.html).not.toContain("<style");
   });

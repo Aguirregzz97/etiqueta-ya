@@ -202,7 +202,7 @@ export function CutSheet({ className }: { className?: string }) {
         />
       ))}
 
-      <ShapeEl shape={BRAND} fill="oklch(0.55 0.2 265)" />
+      <ShapeEl shape={BRAND} fill="oklch(0.41 0.11 262)" />
       <Text
         x={brand.x}
         y={brand.y - 0.35}
