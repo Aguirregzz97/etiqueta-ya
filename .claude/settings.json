@@ -10,5 +10,23 @@
       "Bash(pnpm test:e2e)",
       "Bash(npm view *)"
     ]
+  },
+  "enabledPlugins": {
+    "impeccable@impeccable": true,
+    "taste-skill@taste-skill": true
+  },
+  "extraKnownMarketplaces": {
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
+    },
+    "taste-skill": {
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/taste-skill"
+      }
+    }
   }
 }
