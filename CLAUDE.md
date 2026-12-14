@@ -444,8 +444,8 @@ queue.
   Alerts (set up in Sentry, not in code): "Email on every new issue
   (production)" (new or regressed issues, to the project's members); an
   uptime monitor on the production home page (every 5 minutes, down after 3
-  failures); and the cron monitor `design-cleanup` (09:00 UTC, 30 minutes'
-  margin), which the cleanup route checks in with on real runs (not
+  failures); and the cron monitor `design-cleanup` (09:00 UTC, 60 minutes'
+  margin: Vercel Hobby runs crons anywhere within the hour), which the cleanup route checks in with on real runs (not
   `?dry=1`). Change the cron schedule in both `vercel.ts` and Sentry.
 - **Sales dashboard** — `/admin/ventas`, owner only (`requireOwner()`;
   404 for staff and everyone else; in the admin nav and account menu for
