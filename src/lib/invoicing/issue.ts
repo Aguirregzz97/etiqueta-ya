@@ -21,6 +21,7 @@ import {
   invoiceFile,
   type FacturapiInvoice,
 } from "./facturapi";
+import { folioOf } from "./folio";
 import { globalItems, orderItems } from "./items";
 import { monthClosed, monthText, mtyMonth, satMonth } from "./period";
 import {
@@ -46,13 +47,7 @@ const fail = (message: string): IssueResult => ({ ok: false, message });
 const UNKNOWN =
   "Facturapi no respondió. Revisa en un momento: si se timbró, aparecerá aquí al reintentar (nunca se timbra dos veces).";
 
-export const folioOf = (f: {
-  series?: string | null;
-  folio_number?: number | null;
-}) =>
-  f.folio_number
-    ? `${f.series ?? ""}${f.series ? "-" : ""}${f.folio_number}`
-    : null;
+export { folioOf };
 
 async function complete(id: string, stamped: FacturapiInvoice) {
   await completeInvoice(id, {

@@ -2,11 +2,12 @@ import "server-only";
 // Invoices and billing data in the database: customers' profiles, orders'
 // billing data, invoice rows (claimed before Facturapi is asked) and the
 // month's orders for the factura global.
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { isUniqueViolation } from "@/lib/db/errors";
-import { billingProfile, invoice, invoiceOrder } from "@/lib/db/schema";
+import { billingProfile, invoice, invoiceOrder, order } from "@/lib/db/schema";
 import type { BillingData, OrderBilling } from "./billing";
+import { folioOf } from "./folio";
 import { monthRange } from "./period";
 
 export type InvoiceStatus = "creating" | "valid" | "failed" | "canceled";
@@ -322,34 +323,56 @@ export interface MonthOrder {
   number: number;
   totalCentavos: number;
   deliveredAt: Date;
+  /** "2026-12": the month it was delivered in (Monterrey). */
+  month: string;
   hasBilling: boolean;
   stripePaymentIntentId: string | null;
   /** Its own live invoice. */
-  own: { id: string; status: InvoiceStatus; uuid: string | null } | null;
+  own: {
+    id: string;
+    status: InvoiceStatus;
+    uuid: string | null;
+    folio: string | null;
+    createdAt: Date;
+  } | null;
   /** Its own newest refused attempt, when it has no live one. */
   failed: string | null;
   /** The live factura global it's in. */
   globalId: string | null;
+  globalFolio: string | null;
 }
 
 /**
  * Orders delivered in the month (Monterrey) that are still delivered (not
  * refunded or moved back), with how each is invoiced.
  */
-export async function ordersDeliveredIn(month: string): Promise<MonthOrder[]> {
-  const { from, to } = monthRange(month);
+export function ordersDeliveredIn(month: string): Promise<MonthOrder[]> {
+  return ordersDeliveredBetween(month, month);
+}
+
+/** The same, for every month from `first` to `last` (inclusive). */
+export async function ordersDeliveredBetween(
+  first: string,
+  last: string,
+): Promise<MonthOrder[]> {
+  const from = monthRange(first).from;
+  const to = monthRange(last).to;
   const result = await getDb().execute(sql`
     select o.id, o.number, o.total_centavos, d.at as delivered_at,
+      to_char((d.at at time zone 'UTC') at time zone 'America/Monterrey', 'YYYY-MM') as month,
       o.billing is not null as has_billing, o.stripe_payment_intent_id,
       own.id as own_id, own.status as own_status, own.uuid as own_uuid,
-      failed.error as failed_error, g.invoice_id as global_id
+      own.series as own_series, own.folio_number as own_folio_number,
+      own.created_at as own_created_at,
+      failed.error as failed_error, g.invoice_id as global_id,
+      g.series as global_series, g.folio_number as global_folio_number
     from "order" o
     join lateral (
       select max(created_at) as at from order_event
       where order_id = o.id and stage = 'delivered'
     ) d on true
     left join lateral (
-      select id, status, uuid from invoice
+      select id, status, uuid, series, folio_number, created_at from invoice
       where order_id = o.id and kind = 'order' and status in ('creating', 'valid')
       limit 1
     ) own on true
@@ -359,7 +382,7 @@ export async function ordersDeliveredIn(month: string): Promise<MonthOrder[]> {
       order by created_at desc limit 1
     ) failed on true
     left join lateral (
-      select io.invoice_id from invoice_order io
+      select io.invoice_id, i.series, i.folio_number from invoice_order io
       join invoice i on i.id = io.invoice_id
       where io.order_id = o.id and i.status in ('creating', 'valid')
       limit 1
@@ -369,11 +392,17 @@ export async function ordersDeliveredIn(month: string): Promise<MonthOrder[]> {
     order by d.at`);
   return result.rows.map((raw) => {
     const r = raw as Record<string, unknown>;
+    const folio = (series: unknown, n: unknown) =>
+      folioOf({
+        series: (series as string) ?? null,
+        folio_number: n == null ? null : Number(n),
+      });
     return {
       id: r.id as string,
       number: Number(r.number),
       totalCentavos: Number(r.total_centavos),
       deliveredAt: new Date(r.delivered_at as string),
+      month: r.month as string,
       hasBilling: Boolean(r.has_billing),
       stripePaymentIntentId: (r.stripe_payment_intent_id as string) ?? null,
       own: r.own_id
@@ -381,12 +410,49 @@ export async function ordersDeliveredIn(month: string): Promise<MonthOrder[]> {
             id: r.own_id as string,
             status: r.own_status as InvoiceStatus,
             uuid: (r.own_uuid as string) ?? null,
+            folio: folio(r.own_series, r.own_folio_number),
+            createdAt: new Date(r.own_created_at as string),
           }
         : null,
       failed: r.own_id ? null : ((r.failed_error as string) ?? null),
       globalId: (r.global_id as string) ?? null,
+      globalFolio: r.global_id
+        ? folio(r.global_series, r.global_folio_number)
+        : null,
     };
   });
+}
+
+/** Every month's globals from `first` to `last`, newest first (canceled too). */
+export async function globalsBetween(
+  first: string,
+  last: string,
+): Promise<InvoiceRow[]> {
+  const rows = await getDb()
+    .select()
+    .from(invoice)
+    .where(
+      and(
+        eq(invoice.kind, "global"),
+        gte(invoice.month, first),
+        lte(invoice.month, last),
+      ),
+    )
+    .orderBy(desc(invoice.createdAt));
+  return rows.map(asRow);
+}
+
+/** The month's valid invoices, own (by delivery month) and global. */
+export async function validInvoicesOf(
+  month: string,
+): Promise<(InvoiceRow & { orderNumber: number | null })[]> {
+  const rows = await getDb()
+    .select({ invoice, orderNumber: order.number })
+    .from(invoice)
+    .leftJoin(order, eq(order.id, invoice.orderId))
+    .where(and(eq(invoice.month, month), eq(invoice.status, "valid")))
+    .orderBy(invoice.createdAt);
+  return rows.map((r) => ({ ...asRow(r.invoice), orderNumber: r.orderNumber }));
 }
 
 /** The month's globals, newest first (canceled ones too). */

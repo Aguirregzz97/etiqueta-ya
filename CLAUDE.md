@@ -694,8 +694,19 @@ queue.
   Enviar/Reenviar, Cancelar with motive 02/03 (big or old invoices wait for
   the customer's acceptance: "Revisar cancelación"), Reintentar a stuck
   one, "Generar factura", "Mandar a la global"); `/admin/facturacion`
-  (staff, Panel nav): the month's delivered orders and how each is
-  invoiced, the global (emit/retry by hand) and a CSV for the accountant.
+  (staff, Panel nav): a year switcher and that year's 12 months in
+  a grid, each marked (▲ something to do, ✓ all invoiced, en curso,
+  contador, sin ventas; months to come can't be picked); for
+  the chosen month the factura global card (a status badge and its one
+  action: emit/retry by hand, or its PDF/XML), four cards (Facturas
+  propias, En la global, Por facturar, Con problema) that filter the
+  orders table, and each order's state with its own invoice's PDF/XML or
+  "Resolver" (the order page's Factura card); states and marks are pure in
+  `month-view.ts` (`invoiceStateOf`, `monthMark`, `globalStateOf`).
+  "Descargar facturas" gives the month's valid invoices (by
+  `invoice.month`, own and global) in one ZIP: PDF y XML, solo PDF or solo
+  XML (`/api/admin/facturacion/[mes]/facturas.zip?tipo=todo|pdf|xml`,
+  staff only, fflate, 4 Facturapi downloads at a time).
   Files: `/api/facturas/[id]/factura.pdf|xml` (staff any; customers their
   order's own, by browser or `?t=`; 404 otherwise). Refunds don't cancel
   invoices automatically (the card warns). Tests: `issue.db.test.ts` and

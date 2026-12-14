@@ -53,3 +53,23 @@ export function monthRange(month: string): { from: Date; to: Date } {
 export function satMonth(month: string): string {
   return month.slice(5, 7);
 }
+
+/** "Dic", for the month picker. */
+export function monthAbbr(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  const name = new Intl.DateTimeFormat("es-MX", {
+    month: "short",
+    timeZone: "UTC",
+  })
+    .format(new Date(Date.UTC(y, m - 1, 15)))
+    .replace(".", "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** "2026-01" … "2026-12". */
+export function monthsOfYear(year: number): string[] {
+  return Array.from(
+    { length: 12 },
+    (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`,
+  );
+}

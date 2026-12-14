@@ -1,9 +1,24 @@
 "use client";
 
-import { DownloadIcon, ReceiptTextIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  DownloadIcon,
+  FileArchiveIcon,
+  FileCodeIcon,
+  FileTextIcon,
+  ReceiptTextIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { staffIssueGlobal } from "@/lib/invoicing/actions";
 
 /** "Emitir factura global" (or retry one that got no answer). */
@@ -59,34 +74,48 @@ export function IssueGlobalButton({
   );
 }
 
-/** The month's list as a CSV for the accountant. */
-export function MonthCsvButton({
-  fileName,
-  rows,
+/**
+ * The month's invoices in one ZIP: PDF + XML, only PDF or only XML. Plain
+ * links: the browser downloads while staff keep working.
+ */
+export function MonthDownloadMenu({
+  month,
+  count,
 }: {
-  fileName: string;
-  rows: string[][];
+  month: string;
+  /** Valid invoices in the month (own and global). */
+  count: number;
 }) {
+  const href = (tipo: string) =>
+    `/api/admin/facturacion/${month}/facturas.zip?tipo=${tipo}`;
   return (
-    <Button
-      variant="outline"
-      onClick={() => {
-        const csv = rows
-          .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(","))
-          .join("\r\n");
-        // BOM: Excel opens the accents right.
-        const url = URL.createObjectURL(
-          new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }),
-        );
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      }}
-    >
-      <DownloadIcon data-icon="inline-start" />
-      Descargar lista (CSV)
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="outline" data-testid="invoicing-download" />}
+      >
+        <DownloadIcon data-icon="inline-start" />
+        Descargar facturas
+        <ChevronDownIcon data-icon="inline-end" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+            {count} {count === 1 ? "factura" : "facturas"} del mes (ZIP)
+          </DropdownMenuLabel>
+          <DropdownMenuItem render={<a href={href("todo")} download />}>
+            <FileArchiveIcon />
+            PDF y XML
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<a href={href("pdf")} download />}>
+            <FileTextIcon />
+            Solo PDF
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<a href={href("xml")} download />}>
+            <FileCodeIcon />
+            Solo XML
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
