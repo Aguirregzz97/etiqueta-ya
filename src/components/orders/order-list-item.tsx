@@ -1,10 +1,12 @@
 import { ChevronRightIcon, RotateCcwIcon } from "lucide-react";
 import Link from "next/link";
+import { CartLineImage } from "@/components/cart/cart-line-image";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCentavos } from "@/lib/orders/email";
 import type { CustomerOrderRow } from "@/lib/orders/server";
 import { MAIN_STAGES, stageLabel, type Stage } from "@/lib/orders/stages";
 import { orderLabel } from "@/lib/orders/types";
+import type { LaserSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 
 const dateFormat = new Intl.DateTimeFormat("es-MX", {
@@ -12,8 +14,18 @@ const dateFormat = new Intl.DateTimeFormat("es-MX", {
   timeZone: "America/Monterrey",
 });
 
-/** One order in "Mis pedidos": number, date, total, what's in it and its stage. */
-export function OrderListItem({ order }: { order: CustomerOrderRow }) {
+/**
+ * One order in "Mis pedidos", as a compact row: its first product's
+ * picture, number and date, what's in it, its stage, total, and "Pedir de
+ * nuevo". The row opens the order.
+ */
+export function OrderListItem({
+  order,
+  laserLayouts,
+}: {
+  order: CustomerOrderRow;
+  laserLayouts?: LaserSettings["formats"];
+}) {
   const paid = order.status === "paid";
   const refunded = paid && order.stage === "refunded";
   const delivered = paid && order.stage === "delivered";
@@ -24,33 +36,51 @@ export function OrderListItem({ order }: { order: CustomerOrderRow }) {
     ? stageLabel(order.stage, order.fulfillment)
     : "Pago en proceso";
   const more = order.lineCount - 1;
-  const detail = `/pedido/${order.id}`;
   const again = order.againHref;
+  const number = orderLabel(order.number);
+
   return (
-    <div className="bg-card hover:border-foreground/20 rounded-2xl border transition-colors">
-      <Link href={detail} className="group flex items-center gap-4 p-4">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="font-semibold">
-              {orderLabel(order.number)}
-              <span className="text-muted-foreground font-normal">
-                {" · "}
-                <time dateTime={order.placedAt.toISOString()}>
-                  {dateFormat.format(order.placedAt)}
-                </time>
+    <div className="hover:bg-muted/40 flex items-center gap-2 pr-2 transition-colors sm:gap-3 sm:pr-3">
+      <Link
+        href={`/pedido/${order.id}`}
+        className="group focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-xl py-3 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:gap-4 sm:pl-4"
+      >
+        {order.image ? (
+          <CartLineImage
+            image={order.image}
+            laserLayouts={laserLayouts}
+            className="size-12 rounded-md p-1"
+          />
+        ) : (
+          <div
+            aria-hidden
+            className="bg-muted/30 size-12 shrink-0 rounded-md border"
+          />
+        )}
+        <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1fr)_10rem_6rem] sm:items-center sm:gap-4">
+          <div className="min-w-0">
+            <p className="flex items-baseline justify-between gap-2 text-sm">
+              <span className="truncate">
+                <span className="font-semibold">{number}</span>
+                <span className="text-muted-foreground">
+                  {" · "}
+                  <time dateTime={order.placedAt.toISOString()}>
+                    {dateFormat.format(order.placedAt)}
+                  </time>
+                </span>
+              </span>
+              <span className="font-semibold tabular-nums sm:hidden">
+                {formatCentavos(order.totalCentavos)}
               </span>
             </p>
-            <p className="font-semibold tabular-nums">
-              {formatCentavos(order.totalCentavos)}
-            </p>
+            {order.firstTitle ? (
+              <p className="text-muted-foreground truncate text-sm">
+                {order.firstTitle}
+                {more > 0 ? ` +${more} más` : ""}
+              </p>
+            ) : null}
           </div>
-          {order.firstTitle ? (
-            <p className="text-muted-foreground truncate text-sm">
-              {order.firstTitle}
-              {more > 0 ? ` +${more} más` : ""}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="mt-1 flex items-center gap-2 sm:mt-0 sm:flex-col sm:items-start sm:gap-1">
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 text-sm font-medium",
@@ -60,7 +90,7 @@ export function OrderListItem({ order }: { order: CustomerOrderRow }) {
               <span
                 aria-hidden
                 className={cn(
-                  "size-2 rounded-full",
+                  "size-2 shrink-0 rounded-full",
                   refunded
                     ? "bg-destructive"
                     : delivered
@@ -78,7 +108,7 @@ export function OrderListItem({ order }: { order: CustomerOrderRow }) {
                   <span
                     key={s}
                     className={cn(
-                      "h-1.5 w-5 rounded-full",
+                      "h-1 w-4 rounded-full",
                       i <= reached
                         ? delivered
                           ? "bg-emerald-500"
@@ -90,32 +120,31 @@ export function OrderListItem({ order }: { order: CustomerOrderRow }) {
               </span>
             ) : null}
           </div>
+          <p className="hidden text-right font-semibold tabular-nums sm:block">
+            {formatCentavos(order.totalCentavos)}
+          </p>
         </div>
         <ChevronRightIcon
           aria-hidden
-          className="text-muted-foreground group-hover:text-foreground size-5 shrink-0"
+          className="text-muted-foreground group-hover:text-foreground hidden size-4 shrink-0 sm:block"
         />
       </Link>
-      {again ? (
-        <div className="flex items-center justify-between gap-3 border-t px-4 py-2.5">
-          <p className="text-muted-foreground text-xs">
-            {order.lineCount > 1
-              ? "Elige qué producto pedir de nuevo."
-              : "Ajusta cantidad o material y agrégalo al carrito."}
-          </p>
+      {/* A fixed slot, so totals line up whether or not a row has it. */}
+      <div className="flex w-11 shrink-0 justify-center sm:w-9">
+        {again ? (
           <Link
             href={again}
-            aria-label={`Pedir de nuevo ${orderLabel(order.number)}`}
+            aria-label={`Pedir de nuevo ${number}`}
+            title="Pedir de nuevo"
             className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "shrink-0",
+              buttonVariants({ variant: "outline", size: "icon" }),
+              "max-sm:size-11",
             )}
           >
-            <RotateCcwIcon data-icon="inline-start" />
-            Pedir de nuevo
+            <RotateCcwIcon />
           </Link>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

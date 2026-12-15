@@ -11,6 +11,7 @@ import {
   pickupOverdue,
   pickupText,
   splitStreet,
+  orderTrackingUrl,
   trackingUrl,
 } from "./label";
 
@@ -118,6 +119,22 @@ describe("tracking and pickup window", () => {
     expect(trackingUrl("A", null, false)).toBe(
       "https://dev.envia.com/es-MX/tracking?label=A",
     );
+  });
+
+  it("links the customer's guía: its label's stored page, or by number", () => {
+    const prod = "https://envia.com/rastreo?label=E1&cntry_code=mx";
+    const labels = [{ trackingNumber: "E1", trackUrl: prod }];
+    expect(orderTrackingUrl("E1", "DHL", labels, true)).toBe(prod);
+    expect(orderTrackingUrl(" E2 ", "Estafeta", labels, true)).toBe(
+      "https://envia.com/es-MX/tracking?label=E2",
+    );
+    expect(orderTrackingUrl(null, "Estafeta", labels, true)).toBeNull();
+    expect(orderTrackingUrl("  ", "Estafeta", labels, true)).toBeNull();
+  });
+
+  it("doesn't link a guía typed by hand for a carrier Envia doesn't track", () => {
+    expect(orderTrackingUrl("D1", "DHL", [], true)).toBeNull();
+    expect(orderTrackingUrl("D1", null, [], true)).toBeNull();
   });
 
   it("offers the next two business days, never weekends", () => {

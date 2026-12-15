@@ -61,7 +61,7 @@ test.describe("Mis pedidos", () => {
       numbers.push(o.number);
     }
     await page.goto("/cuenta");
-    const list = page.locator("#pedidos li");
+    const list = page.getByTestId("orders-list").locator(":scope > li");
     await expect(list).toHaveCount(10);
     await expect(list.first()).toContainText(`EY-${numbers[10]}`);
     const pages = page.getByTestId("orders-pages");

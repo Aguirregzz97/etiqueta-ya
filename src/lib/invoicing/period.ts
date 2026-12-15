@@ -73,3 +73,15 @@ export function monthsOfYear(year: number): string[] {
     (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`,
   );
 }
+
+/**
+ * Whether a customer can still ask for their own invoice: until the month
+ * the order was delivered in closes (Monterrey), when its sales go in the
+ * factura global; always before delivery (`deliveredAt` null).
+ */
+export function invoiceRequestOpen(
+  deliveredAt: Date | null,
+  now: Date,
+): boolean {
+  return !deliveredAt || mtyMonth(deliveredAt) >= mtyMonth(now);
+}

@@ -21,6 +21,8 @@ import { canUseDesignFile, type Requester } from "@/lib/design-files/access";
 import { parseItems } from "@/lib/cart/kinds";
 import { paidCartLineIds, type PaidLine } from "./match";
 import { verifyOrderToken } from "./order-token";
+import type { LineImage } from "@/lib/cart/types";
+import { lineImage } from "./line-image";
 import { MY_ORDERS_LIMIT, reorderHref } from "./reorder";
 import { isStage, type Stage } from "./stages";
 import { isFulfillment, type Fulfillment } from "@/lib/shipping/delivery";
@@ -266,6 +268,8 @@ export interface CustomerOrderRow {
   totalCentavos: number;
   lineCount: number;
   firstTitle: string | null;
+  /** The first product's picture (its design for labels), if it has one. */
+  image: LineImage | null;
   /**
    * Where "Pedir de nuevo" goes: the product's own page or editor when the
    * order has one product, the order page when several can be ordered again;
@@ -363,6 +367,8 @@ export async function listOrdersForUser(
       totalCentavos: r.totalCentavos,
       lineCount: own.length,
       firstTitle: own[0]?.title ?? null,
+      // The account's own designs: it may fetch their thumbnails.
+      image: own[0] ? lineImage(own[0].kind, own[0].config, true) : null,
       againHref,
     };
   });

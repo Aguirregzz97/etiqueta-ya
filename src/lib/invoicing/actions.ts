@@ -20,9 +20,10 @@ import {
   issueOrderInvoice,
   refreshCancellation,
 } from "./issue";
-import { MONTH_PATTERN, monthText } from "./period";
+import { invoiceRequestOpen, MONTH_PATTERN, monthText } from "./period";
 import {
   deleteBillingProfile,
+  deliveredAt,
   getBillingProfile,
   getInvoiceRow,
   invoicesOfOrder,
@@ -111,7 +112,8 @@ const orderInput = z.object({
 /**
  * /pedido/[id]: the customer asks for this order's invoice. Delivered
  * orders are invoiced right away; others when they're delivered. Not once
- * the order is in its month's factura global.
+ * the order is in its month's factura global, nor after the month it was
+ * delivered in closed (its sales go in the global; staff can still help).
  */
 export async function requestOrderInvoice(
   ref: unknown,
@@ -138,6 +140,19 @@ export async function requestOrderInvoice(
       ok: false,
       message: `Este pedido ya se incluyó en la factura global de ${monthText(global.month)}. Escríbenos y lo revisamos.`,
     };
+  if (
+    found.stage === "delivered" &&
+    !invoiceRequestOpen(
+      // Without the step in its history (old or fixed by hand): its payment.
+      (await deliveredAt(found.id)) ?? found.paidAt ?? found.createdAt,
+      new Date(),
+    )
+  )
+    return {
+      ok: false,
+      message:
+        "El mes de tu pedido ya cerró y no podemos facturarlo desde aquí. Escríbenos y lo revisamos.",
+    };
 
   const checked = await checkWithSat(parsed.data, {
     id:
@@ -152,8 +167,17 @@ export async function requestOrderInvoice(
       ...parsed.data,
       facturapiCustomerId: checked.customerId,
     }))
-  )
-    return { ok: false, message: "Este pedido ya tiene factura." };
+  ) {
+    // Refused in the same statement that would save it: it got its own
+    // invoice, or went in the factura global, while the SAT answered.
+    const now = await invoicesOfOrder(found.id);
+    return {
+      ok: false,
+      message: now.global
+        ? `Este pedido ya se incluyó en la factura global de ${monthText(now.global.month)}. Escríbenos y lo revisamos.`
+        : "Este pedido ya tiene factura.",
+    };
+  }
   revalidatePath(`/pedido/${found.id}`);
   revalidatePath("/admin", "layout");
   if (found.stage !== "delivered")

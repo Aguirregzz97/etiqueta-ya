@@ -237,6 +237,22 @@ describe("shipping orders", () => {
     expect(mail.text).toContain("Enviado");
   });
 
+  it("links the tracking page when there is one, only on its way", () => {
+    const url = "https://envia.com/rastreo?label=ABC123&cntry_code=mx";
+    const mail = renderCustomerEmail(shipped, "ready", {
+      ...opts,
+      trackUrl: url,
+    });
+    expect(mail.html).toContain("Rastrear envío");
+    expect(mail.html).toContain("label=ABC123&amp;cntry_code=mx");
+    expect(mail.text).toContain(`Rastrear envío: ${url}`);
+    const later = renderCustomerEmail(shipped, "delivered", {
+      ...opts,
+      trackUrl: url,
+    });
+    expect(later.text).not.toContain("Rastrear envío");
+  });
+
   it("shows the address and shipping in the confirmation", () => {
     const mail = renderCustomerEmail(shipped, "new", opts);
     expect(mail.text).toContain("Envío a domicilio");

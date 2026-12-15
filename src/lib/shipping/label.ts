@@ -1,6 +1,9 @@
 // Shipping labels (guías) through Envia: the pure parts. Envia needs the
 // street and its number apart, 10-digit phones and a complete sender.
-import type { ShippingSettings } from "@/lib/settings/schema";
+import {
+  SHIPPING_CARRIERS,
+  type ShippingSettings,
+} from "@/lib/settings/schema";
 
 export const SHIPMENT_STATUSES = ["creating", "created", "canceled"] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
@@ -173,4 +176,26 @@ export function trackingUrl(
   const sandbox = host ? host.endsWith("envia.com") : !production;
   const base = sandbox ? "https://dev.envia.com" : "https://envia.com";
   return `${base}/es-MX/tracking?label=${encodeURIComponent(trackingNumber)}`;
+}
+
+/**
+ * The tracking page for the guía a customer was given ("Marcar como
+ * enviado"): the stored link of the order's Envia label with that number;
+ * else, for a carrier Envia tracks for us (Estafeta), Envia's page for the
+ * number. Null without a number, or for a carrier typed by hand that Envia
+ * doesn't track (its page wouldn't find the guía).
+ */
+export function orderTrackingUrl(
+  trackingNumber: string | null,
+  carrier: string | null,
+  shipments: { trackingNumber: string | null; trackUrl: string | null }[],
+  production: boolean,
+): string | null {
+  const number = trackingNumber?.trim();
+  if (!number) return null;
+  const label = shipments.find((s) => s.trackingNumber?.trim() === number);
+  if (label) return trackingUrl(number, label.trackUrl, production);
+  const name = (carrier ?? "").normalize("NFKD").toLowerCase();
+  const tracked = SHIPPING_CARRIERS.some((c) => name.includes(c));
+  return tracked ? trackingUrl(number, null, production) : null;
 }

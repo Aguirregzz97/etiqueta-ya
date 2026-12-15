@@ -5,6 +5,7 @@ import { stripeTestMode } from "@/lib/stripe/server";
 import { parseEmailList } from "./email-list";
 import { CONTACT } from "@/lib/site";
 import { renderShopEmail } from "./email";
+import { customerTrackingUrl } from "@/lib/shipping/shipments";
 import { renderCustomerEmail } from "./customer-email";
 import { signOrderToken } from "./order-token";
 import {
@@ -155,6 +156,7 @@ export async function sendStageEmail(
     token: secret ? signOrderToken(order.id, secret) : null,
     contact: CONTACT,
     thumbs: await lineThumbs(order.id),
+    trackUrl: await customerTrackingUrl(order),
   });
   const sent = await sendEmail({
     to: order.email,

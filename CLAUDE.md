@@ -574,7 +574,11 @@ queue.
   order page. Shipping orders show "Enviado" instead of "Listo para recoger"
   (`stageLabel`); "Marcar como enviado" asks for carrier and tracking
   (optional, stored with the stage move) for the customer email and order
-  page. Board cards show "Envío · CP" or "Recoger".
+  page, which also get a "Rastrear envío" link (`customerTrackingUrl`: the
+  order's Envia label with that number, else Envia's tracking page for the
+  number when the carrier is one Envia tracks (Estafeta); a carrier typed
+  by hand gets no link; `orderTrackingUrl` in `label.ts`). Board cards show "Envío · CP"
+  or "Recoger".
 
   **Shipping labels (guías)** through Envia, on the admin order page's
   Entrega card (`src/components/admin/shipment-label.tsx`, actions in
@@ -653,7 +657,10 @@ queue.
   `/cuenta/facturacion` ("Datos de facturación", table `billing_profile`; the account menu links
   it only where `FACTURAPI_KEY` is set, through the build-time flag
   `NEXT_PUBLIC_INVOICING` in `next.config.ts`) or per order on
-  `/pedido/[id]` ("Necesito factura", also from the email's `?t=` link).
+  `/pedido/[id]` ("Necesito factura", also from the email's `?t=` link),
+  until the month the order was delivered in closes (Monterrey;
+  `invoiceRequestOpen`, checked by `requestOrderInvoice` too): its sales
+  then go in the factura global, and the card says to write instead.
   "Subir constancia" reads the SAT's Constancia de Situación Fiscal in the
   browser (pdf.js text laid out by `constancia-text.ts`, parsed by
   `constancia.ts`; the file is never uploaded) and fills the form; several
@@ -760,8 +767,10 @@ queue.
   `/cuenta` is a layout (`src/app/cuenta/layout.tsx`: who's signed in, and
   a section menu, a column on wide screens and pills on phones,
   `src/components/account/account-nav.tsx`) with one page per section:
-  "Mis pedidos" (`/cuenta`, 10 per page, `?pagina=`, newest first; past
-  the last page goes to the last) and "Datos de facturación"
+  "Mis pedidos" (`/cuenta`, compact rows with the first product's picture,
+  10 per page, `?pagina=`, numbered pages (`orders-pagination.tsx`: shadcn's `pagination` layout with
+  next/link links); newest first; past the last
+  page goes to the last) and "Datos de facturación"
   (`/cuenta/facturacion`, only when invoicing is configured); the account
   menu links both. "Mis pedidos" lists the
   account's paid and in-progress orders (`listOrdersForUser`); pending and

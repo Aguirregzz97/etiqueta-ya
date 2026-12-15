@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reorderHref } from "./reorder";
+import { pageItems, reorderHref } from "./reorder";
 
 const orderId = "0b6f7c1e-0000-4000-8000-000000000001";
 
@@ -97,5 +97,24 @@ describe("reorderHref", () => {
         position: 1,
       }),
     ).toBe(`/etiquetas-en-hoja?pedido=${orderId}&linea=1`);
+  });
+});
+
+describe("pageItems", () => {
+  it("shows every page when there are few", () => {
+    expect(pageItems(1, 3)).toEqual([1, 2, 3]);
+    expect(pageItems(2, 4)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("keeps the ends and the current page's neighbors, with gaps", () => {
+    expect(pageItems(5, 12)).toEqual([1, "gap", 4, 5, 6, "gap", 12]);
+    expect(pageItems(1, 12)).toEqual([1, 2, "gap", 12]);
+    expect(pageItems(12, 12)).toEqual([1, "gap", 11, 12]);
+    expect(pageItems(3, 12)).toEqual([1, 2, 3, 4, "gap", 12]);
+  });
+
+  it("shows a lone skipped page instead of a gap", () => {
+    expect(pageItems(4, 12)).toEqual([1, 2, 3, 4, 5, "gap", 12]);
+    expect(pageItems(9, 12)).toEqual([1, "gap", 8, 9, 10, 11, 12]);
   });
 });

@@ -8,6 +8,7 @@ import {
   footerText,
   frame,
   isLabelLine,
+  outlineButton,
   progressBar,
   progressText,
   thumbCell,
@@ -58,6 +59,8 @@ export function renderCustomerEmail(
     origin: string;
     token?: string | null;
     contact: EmailContact;
+    /** Where the customer tracks the guía ("va en camino" email). */
+    trackUrl?: string | null;
     /** Lines with a stored design thumbnail (others get no image). */
     thumbs?: Thumbs;
   },
@@ -101,6 +104,7 @@ export function renderCustomerEmail(
           order.trackingNumber ? `Guía: ${order.trackingNumber}` : null,
         ].filter((l): l is string => l !== null)
       : [];
+  const trackUrl = tracking.length > 0 ? (opts.trackUrl ?? null) : null;
   const next =
     stage !== "new"
       ? null
@@ -162,6 +166,7 @@ export function renderCustomerEmail(
     body: `<div style="font-family:${FONT};font-size:21px;line-height:28px;font-weight:700;color:${C.text}">${escapeHtml(copy.heading)}</div>
 <p style="${body};margin:8px 0 0">${escapeHtml(copy.message)}</p>
 ${tracking.length ? `<p style="${body};margin:8px 0 0">${tracking.map(escapeHtml).join("<br>")}</p>` : ""}
+${trackUrl ? `<div style="margin:12px 0 0">${outlineButton(escapeHtml(trackUrl), "Rastrear envío")}</div>` : ""}
 ${track ? progressBar(stage, order.fulfillment) : ""}
 ${nextBox}
 ${summary}
@@ -173,6 +178,7 @@ ${button(orderUrl, "Ver mi pedido")}`,
     "",
     copy.message,
     ...tracking,
+    ...(trackUrl ? [`Rastrear envío: ${trackUrl}`] : []),
     ...(track ? ["", progressText(stage, order.fulfillment)] : []),
     ...(next ? ["", `¿Qué sigue? ${next}`] : []),
     ...(withLines

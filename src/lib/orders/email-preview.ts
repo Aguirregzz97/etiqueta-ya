@@ -1,6 +1,7 @@
 import "server-only";
 // Every email an order produces, rendered with the real templates and data,
 // for the staff preview page. Sends nothing.
+import { customerTrackingUrl } from "@/lib/shipping/shipments";
 import { CONTACT } from "@/lib/site";
 import { stripeTestMode } from "@/lib/stripe/server";
 import { renderCustomerEmail, type EmailStage } from "./customer-email";
@@ -30,7 +31,10 @@ export async function previewEmails(
   order: OrderRecord,
   origin: string,
 ): Promise<EmailPreview[]> {
-  const extras = await shopEmailExtras(order);
+  const [extras, trackUrl] = await Promise.all([
+    shopEmailExtras(order),
+    customerTrackingUrl(order),
+  ]);
   const shop = renderShopEmail(order, {
     origin,
     stripeTestMode: stripeTestMode(),
@@ -50,6 +54,7 @@ export async function previewEmails(
         token: extras.token,
         contact: CONTACT,
         thumbs: extras.thumbs,
+        trackUrl,
       });
       return { name: name(shipped), subject: mail.subject, html: mail.html };
     }),

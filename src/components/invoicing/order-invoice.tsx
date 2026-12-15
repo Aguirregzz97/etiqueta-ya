@@ -19,8 +19,10 @@ export type OrderInvoiceView =
   | { kind: "waiting"; rfc: string; legalName: string; delivered: boolean }
   /** In the month's factura global already: only staff can help. */
   | { kind: "global" }
-  /** Not asked for: the customer can. */
-  | { kind: "ask" };
+  /** Not asked for: the customer can (delivered: until `until` ends). */
+  | { kind: "ask"; until: string | null }
+  /** Not asked for, and its delivery month closed: only staff can help. */
+  | { kind: "closed"; month: string };
 
 /** /pedido/[id] → "Factura". */
 export function OrderInvoice({
@@ -84,6 +86,13 @@ export function OrderInvoice({
         factura a tu nombre, escríbenos.
       </p>
     );
+  else if (view.kind === "closed")
+    body = (
+      <p className="text-muted-foreground text-sm" data-testid="invoice-closed">
+        Las facturas se piden dentro del mes en que entregamos el pedido, y{" "}
+        {view.month} ya cerró. Si necesitas factura, escríbenos y lo revisamos.
+      </p>
+    );
   else if (view.kind === "waiting" && !open)
     body = (
       <>
@@ -109,8 +118,9 @@ export function OrderInvoice({
     body = (
       <>
         <p className="text-muted-foreground text-sm">
-          Si necesitas factura, déjanos tus datos fiscales y te la enviamos al
-          entregar tu pedido.
+          {view.kind === "ask" && view.until
+            ? `Si necesitas factura, déjanos tus datos fiscales y te la enviamos por correo al momento. Puedes pedirla hasta el fin de ${view.until}.`
+            : "Si necesitas factura, déjanos tus datos fiscales y te la enviamos al entregar tu pedido."}
         </p>
         <Button
           variant="outline"

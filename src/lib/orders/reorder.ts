@@ -60,3 +60,20 @@ export function reorderHref(
   if (!parsed.success) return null;
   return kindModule.describe(parsed.data).href ?? null;
 }
+
+/**
+ * The page numbers to show: the first, the last, and the current one with
+ * its neighbors; "gap" where numbers are skipped. 1 … 4 5 6 … 12.
+ */
+export function pageItems(page: number, pages: number): (number | "gap")[] {
+  const show = new Set([1, pages, page - 1, page, page + 1]);
+  // A gap of one page shows that page: "…" would take the same room.
+  for (const n of [2, pages - 1])
+    if (show.has(n - 1) && show.has(n + 1)) show.add(n);
+  const out: (number | "gap")[] = [];
+  for (let n = 1; n <= pages; n++) {
+    if (show.has(n)) out.push(n);
+    else if (out.at(-1) !== "gap") out.push("gap");
+  }
+  return out;
+}

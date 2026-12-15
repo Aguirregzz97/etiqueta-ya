@@ -15,7 +15,7 @@ import { getDb } from "@/lib/db";
 import { isUniqueViolation } from "@/lib/db/errors";
 import { order, orderShipment } from "@/lib/db/schema";
 import type { ShippingAddress } from "./delivery";
-import type { ShipmentStatus } from "./label";
+import { orderTrackingUrl, type ShipmentStatus } from "./label";
 import type { Parcel } from "./packages";
 
 export type ShipmentRow = typeof orderShipment.$inferSelect & {
@@ -221,4 +221,29 @@ export async function setPickupFor(
         ),
       ),
     );
+}
+
+/**
+ * Where the customer tracks the guía they were given (page and "va en
+ * camino" email); null for pickups, without a number, or when the labels
+ * can't be read (the number still shows).
+ */
+export async function customerTrackingUrl(order: {
+  id: string;
+  fulfillment: string;
+  trackingNumber: string | null;
+  carrier: string | null;
+}): Promise<string | null> {
+  if (order.fulfillment !== "shipping" || !order.trackingNumber?.trim())
+    return null;
+  const labels = await listShipments(order.id).catch((error) => {
+    console.error("shipping: could not read the order's labels:", error);
+    return [];
+  });
+  return orderTrackingUrl(
+    order.trackingNumber,
+    order.carrier,
+    labels,
+    process.env.VERCEL_ENV === "production",
+  );
 }

@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OrderListItem } from "@/components/orders/order-list-item";
+import { OrdersPagination } from "@/components/orders/orders-pagination";
 import { buttonVariants } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/server";
 import { MY_ORDERS_PER_PAGE, parsePage } from "@/lib/orders/reorder";
+import { getSettings } from "@/lib/settings/server";
 import { countOrdersForUser, listOrdersForUser } from "@/lib/orders/server";
 
 export const metadata: Metadata = {
@@ -42,6 +44,12 @@ export default async function AccountOrdersPage({
     : 1;
   if (loaded && page > pages) redirect(pageHref(pages));
   const [total, orders] = loaded ?? [0, null];
+  // For the laser sheets' pictures; the built-in layouts without it.
+  const settings = orders?.length
+    ? await getSettings()
+        .then((r) => r.settings)
+        .catch(() => null)
+    : null;
 
   return (
     <section id="pedidos" className="scroll-mt-24 space-y-4">
@@ -67,47 +75,29 @@ export default async function AccountOrdersPage({
         </div>
       ) : (
         <>
-          <ul className="space-y-3">
+          <ul
+            className="bg-card divide-y overflow-hidden rounded-2xl border"
+            data-testid="orders-list"
+          >
             {orders.map((o) => (
               <li key={o.id}>
-                <OrderListItem order={o} />
+                <OrderListItem
+                  order={o}
+                  laserLayouts={settings?.laser.formats}
+                />
               </li>
             ))}
           </ul>
           {pages > 1 ? (
-            <nav
-              aria-label="Páginas"
-              className="flex items-center justify-between text-sm"
+            <div
+              className="flex flex-wrap items-center justify-between gap-3"
               data-testid="orders-pages"
             >
-              <span className="text-muted-foreground tabular-nums">
+              <p className="text-muted-foreground text-sm tabular-nums">
                 Página {page} de {pages}
-              </span>
-              <div className="flex gap-2">
-                {page > 1 ? (
-                  <Link
-                    href={pageHref(page - 1)}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                  >
-                    Anteriores
-                  </Link>
-                ) : null}
-                {page < pages ? (
-                  <Link
-                    href={pageHref(page + 1)}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                  >
-                    Más antiguos
-                  </Link>
-                ) : null}
-              </div>
-            </nav>
+              </p>
+              <OrdersPagination page={page} pages={pages} href={pageHref} />
+            </div>
           ) : null}
         </>
       )}

@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RotateCcwIcon, StoreIcon, TruckIcon } from "lucide-react";
+import {
+  PackageSearchIcon,
+  RotateCcwIcon,
+  StoreIcon,
+  TruckIcon,
+} from "lucide-react";
 import { addressLines } from "@/lib/shipping/delivery";
+import { customerTrackingUrl } from "@/lib/shipping/shipments";
 import { CartLineImage } from "@/components/cart/cart-line-image";
 import { buttonVariants } from "@/components/ui/button";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
@@ -37,7 +43,16 @@ import {
 import { EMPTY_BILLING } from "@/lib/invoicing/billing";
 import { facturapiConfigured } from "@/lib/invoicing/facturapi";
 import { folioOf } from "@/lib/invoicing/issue";
-import { getBillingProfile, invoicesOfOrder } from "@/lib/invoicing/server";
+import {
+  invoiceRequestOpen,
+  monthText,
+  mtyMonth,
+} from "@/lib/invoicing/period";
+import {
+  deliveredAt,
+  getBillingProfile,
+  invoicesOfOrder,
+} from "@/lib/invoicing/server";
 import {
   orderLabel,
   type OrderRecord,
@@ -114,26 +129,28 @@ export default async function OrderPage({
 
   const paid = order.status === "paid";
   const placed = order.status === "paid" || order.status === "awaiting_payment";
-  // The lines' frozen configs: pictures, "Pedir de nuevo" and the cart sync.
-  // Best effort: the page still shows the order without them.
-  const paidLines = placed
-    ? await getPaidLines(order.id).catch((error) => {
-        console.error("orders: could not load the paid lines:", error);
-        return [];
-      })
-    : [];
-  // Best effort: without the history the timeline just has no dates.
-  const steps = paid
-    ? buildTimeline(
-        order.stage,
-        await listEvents(order.id).catch((error) => {
+  const refunded = order.stage === "refunded";
+  // Loaded together. The lines' frozen configs: pictures, "Pedir de nuevo"
+  // and the cart sync; the history: the timeline's dates; the tracking
+  // link while on its way and after (not once refunded). All best effort.
+  const [paidLines, events, trackUrl] = await Promise.all([
+    placed
+      ? getPaidLines(order.id).catch((error) => {
+          console.error("orders: could not load the paid lines:", error);
+          return [];
+        })
+      : [],
+    paid
+      ? listEvents(order.id).catch((error) => {
           console.error("orders: could not load the order history:", error);
           return [];
-        }),
-        order.fulfillment,
-      )
+        })
+      : [],
+    paid && !refunded ? customerTrackingUrl(order) : null,
+  ]);
+  const steps = paid
+    ? buildTimeline(order.stage, events, order.fulfillment)
     : [];
-  const refunded = order.stage === "refunded";
   // "Pedir de nuevo" is for whoever placed the order (their designs).
   const canReorder = owner && paid;
   const configByCartLine = new Map(
@@ -235,14 +252,35 @@ export default async function OrderPage({
                 </p>
                 {order.fulfillment === "shipping" &&
                 (order.carrier || order.trackingNumber) ? (
-                  <p className="text-sm">
-                    {[
-                      order.carrier && `Paquetería: ${order.carrier}`,
-                      order.trackingNumber && `Guía: ${order.trackingNumber}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
+                  <div className="space-y-2">
+                    <p className="text-sm">
+                      {[
+                        order.carrier && `Paquetería: ${order.carrier}`,
+                        order.trackingNumber && `Guía: ${order.trackingNumber}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {trackUrl ? (
+                      <a
+                        href={trackUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                        })}
+                        data-testid="order-track"
+                      >
+                        <PackageSearchIcon data-icon="inline-start" />
+                        Rastrear envío
+                        <span className="sr-only">
+                          {" "}
+                          (se abre en otra pestaña)
+                        </span>
+                      </a>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
               <div className="border-t pt-5">
@@ -426,5 +464,18 @@ async function invoiceView(
       },
       prefill,
     };
-  return { view: { kind: "ask" }, prefill };
+  // When it was delivered; an order marked delivered without that step in
+  // its history (old or fixed by hand) counts from its payment.
+  const at = delivered
+    ? ((await deliveredAt(order.id)) ?? order.paidAt ?? order.createdAt)
+    : null;
+  if (at && !invoiceRequestOpen(at, new Date()))
+    return {
+      view: { kind: "closed", month: monthText(mtyMonth(at)) },
+      prefill,
+    };
+  return {
+    view: { kind: "ask", until: at ? monthText(mtyMonth(at)) : null },
+    prefill,
+  };
 }
