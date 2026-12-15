@@ -159,6 +159,10 @@ export const orderEvent = pgTable(
     emailSentAt: timestamp("email_sent_at"),
     /** Short error message only. */
     emailError: text("email_error"),
+    /** "estafeta" when Envia's tracking moved it; null for staff. */
+    source: text("source"),
+    /** Why staff moved it by hand (an order Estafeta tracks). */
+    note: text("note"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

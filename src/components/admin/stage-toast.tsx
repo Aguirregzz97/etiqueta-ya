@@ -20,6 +20,8 @@ const ERRORS: Record<
   stale: "Este pedido cambió. Recarga para ver su estado.",
   email: "",
   invalid: "No se pudo hacer ese cambio.",
+  automatic:
+    "Los envíos pasan a Enviado cuando Estafeta escanea su guía. Genera la guía en el pedido, o usa ⋯ en el pedido para hacerlo a mano.",
 };
 
 const TOAST_MS = 10_000;

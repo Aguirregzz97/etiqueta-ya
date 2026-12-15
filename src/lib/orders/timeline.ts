@@ -16,6 +16,10 @@ export interface TimelineEvent {
   stage: Stage;
   fromStage: Stage | null;
   byName: string | null;
+  /** "estafeta" when Envia's tracking moved it. */
+  source?: string | null;
+  /** Why staff moved by hand an order Estafeta tracks. */
+  note?: string | null;
   emailSentAt: Date | null;
   emailError: string | null;
   createdAt: Date;
@@ -33,6 +37,8 @@ export interface TimelineStep {
   /** When and by whom the order last arrived at this stage (undo included). */
   at: Date | null;
   by: string | null;
+  /** The reason of a move by hand on an order Estafeta tracks. */
+  note: string | null;
   email: EmailState;
 }
 
@@ -76,6 +82,7 @@ export function buildTimeline(
         state,
         at: null,
         by: null,
+        note: null,
         email: { kind: "none" },
       };
     }
@@ -106,7 +113,12 @@ export function buildTimeline(
       label: stageLabel(s, fulfillment),
       state,
       at: arrival?.createdAt ?? null,
-      by: arrival ? (arrival.byName ?? "Sistema") : null,
+      by: arrival
+        ? arrival.source === "estafeta"
+          ? "Estafeta (automático)"
+          : (arrival.byName ?? "Sistema")
+        : null,
+      note: arrival?.note ?? null,
       email,
     };
   });

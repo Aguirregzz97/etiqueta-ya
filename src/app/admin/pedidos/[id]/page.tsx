@@ -38,6 +38,8 @@ import { listAdjustments } from "@/lib/print/adjustments";
 import { lineFacts } from "@/lib/print/line-facts";
 import { getSettings } from "@/lib/settings/server";
 import { listShipments } from "@/lib/shipping/shipments";
+import { canSimulateScans, trackingSummary } from "@/lib/shipping/tracking";
+import { latestScans } from "@/lib/shipping/tracking-server";
 import { stripeTestMode } from "@/lib/stripe/server";
 import { labelBlock } from "./label-block";
 
@@ -98,6 +100,28 @@ export default async function AdminOrderPage({
   );
   const shipped = order.fulfillment === "shipping";
   const label = shipped ? labelBlock(order, settings, shipments) : null;
+  // Estafeta moves shipping orders with a live guía (its scans).
+  const liveLabel = shipped
+    ? shipments.find((s) => s.status === "created" && s.trackingNumber)
+    : undefined;
+  const lastScan = liveLabel
+    ? ((
+        await latestScans([liveLabel.id]).catch((error) => {
+          console.error("admin: could not load the label's scans:", error);
+          return new Map();
+        })
+      ).get(liveLabel.id) ?? null)
+    : null;
+  const tracking = trackingSummary({
+    stage: order.stage,
+    tracked: Boolean(liveLabel),
+    lastScan,
+    shippedAt:
+      events.findLast((e) => e.stage === "ready" && e.kind === "advance")
+        ?.createdAt ?? null,
+    now: new Date(),
+    ago: (d) => timeAgo(d),
+  });
   const stripeUrl = order.stripePaymentIntentId
     ? `https://dashboard.stripe.com/${stripeTestMode() ? "test/" : ""}payments/${encodeURIComponent(order.stripePaymentIntentId)}`
     : null;
@@ -139,6 +163,7 @@ export default async function AdminOrderPage({
       };
     }),
     shipments: label?.views ?? [],
+    trackingWarning: tracking?.warning ?? null,
     refundEmail: refundEvent
       ? { sent: Boolean(refundEvent.emailSentAt) }
       : null,
@@ -216,6 +241,8 @@ export default async function AdminOrderPage({
             previous={previous}
             refundEmailed={Boolean(refundEvent?.emailSentAt)}
             shipDefaults={label?.shipDefaults}
+            tracking={tracking ?? undefined}
+            simulateScans={canSimulateScans(process.env.VERCEL_ENV)}
           >
             <div className="border-t pt-5">
               <OrderTimeline steps={steps} details={staffStepDetails} />
@@ -322,7 +349,10 @@ export default async function AdminOrderPage({
                       : ` ${stageLabel(event.stage, order.fulfillment)}`}
                     <span className="text-muted-foreground">
                       {" · "}
-                      {event.byName ?? "Sistema"}
+                      {event.source === "estafeta"
+                        ? "Estafeta (automático)"
+                        : (event.byName ?? "Sistema")}
+                      {event.note ? ` · a mano: ${event.note}` : ""}
                       {emailTracked(event)
                         ? event.emailSentAt
                           ? " · correo enviado"

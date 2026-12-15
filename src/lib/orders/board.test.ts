@@ -129,5 +129,9 @@ describe("dropAction", () => {
     expect(dropAction("new", "ready")).toBeNull();
     expect(dropAction("ready", "new")).toBeNull();
     expect(dropAction("new", "new")).toBeNull();
+    // Estafeta's scans ship shipping orders; going back still works.
+    expect(dropAction("in_production", "ready", true)).toBeNull();
+    expect(dropAction("new", "in_production", true)).toBe("advance");
+    expect(dropAction("ready", "in_production", true)).toBe("back");
   });
 });

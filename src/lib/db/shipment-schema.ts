@@ -59,3 +59,32 @@ export const orderShipment = pgTable(
       .where(sql`${table.status} <> 'canceled'`),
   ],
 );
+
+/**
+ * One tracking event of a label, from Envia's webhook or a sync: its id is
+ * the webhook's X-Webhook-Id and timestamp (or "sync-…", "sim-…"), so a
+ * repeated delivery is dropped by the primary key.
+ */
+export const shipmentEvent = pgTable(
+  "shipment_event",
+  {
+    id: text("id").primaryKey(),
+    shipmentId: text("shipment_id")
+      .notNull()
+      .references(() => orderShipment.id, { onDelete: "cascade" }),
+    /** Envia's status name ("Picked Up", "Delivered"…). */
+    status: text("status").notNull(),
+    description: text("description"),
+    location: text("location"),
+    /** When it happened (Envia's time), or when it arrived. */
+    at: timestamp("at").notNull(),
+    receivedAt: timestamp("received_at").defaultNow().notNull(),
+    /**
+     * When its effect on the order was applied (set in the same statement
+     * as the move): a repeat of an applied scan is skipped, one that never
+     * got applied (a failure in between) is tried again.
+     */
+    processedAt: timestamp("processed_at"),
+  },
+  (table) => [index("shipment_event_shipment_id_idx").on(table.shipmentId)],
+);

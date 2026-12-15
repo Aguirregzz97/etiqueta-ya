@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon, CheckIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ScanLineIcon, TagIcon } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -11,12 +11,13 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { needsReason } from "@/lib/orders/manual-move";
 import { advanceOrder, undoOrder } from "@/lib/orders/admin-actions";
 import { BOARD_STAGES, dropAction, type BoardStage } from "@/lib/orders/board";
 import { nextActionLabel, nextStage, stageLabel } from "@/lib/orders/stages";
-import type { Fulfillment, Shipment } from "@/lib/shipping/delivery";
-import { ShipDialog } from "./ship-dialog";
+import type { Fulfillment } from "@/lib/shipping/delivery";
 import { StageToast, advancedToast, useStageToast } from "./stage-toast";
 
 /** The card being dragged, while a drag is on. */
@@ -54,23 +55,11 @@ function useFinePointer(): boolean {
 }
 
 /**
- * Owns the board's undo toast and the "Marcar como enviado" dialog. They live
- * above the cards because a moved card remounts in its new column, which
+ * Owns the board's undo toast. It lives above the cards because a moved card remounts in its new column, which
  * would drop anything kept inside it.
  */
-export function BoardActions({
-  children,
-  shipDefaults = {},
-}: {
-  children: React.ReactNode;
-  /** Per order: the quoted carrier and the Envia label's tracking. */
-  shipDefaults?: Record<string, Shipment>;
-}) {
+export function BoardActions({ children }: { children: React.ReactNode }) {
   const { toast, pending, run, undo, dismiss } = useStageToast();
-  const [shipping, setShipping] = useState<{
-    orderId: string;
-    stage: BoardStage;
-  } | null>(null);
   const [dragged, setDragged] = useState<Dragged | null>(null);
   const canDrag = useFinePointer();
 
@@ -81,11 +70,6 @@ export function BoardActions({
   ) {
     const next = nextStage(stage);
     if (!next) return;
-    // A shipment asks for the carrier and tracking first.
-    if (next === "ready" && fulfillment === "shipping") {
-      setShipping({ orderId, stage });
-      return;
-    }
     run(
       () => advanceOrder(orderId, stage),
       (emailFailed) => advancedToast(orderId, next, emailFailed, fulfillment),
@@ -116,7 +100,7 @@ export function BoardActions({
     const card = dragged;
     setDragged(null);
     if (!card || pending) return;
-    const action = dropAction(card.stage, to);
+    const action = dropAction(card.stage, to, card.fulfillment === "shipping");
     if (action === "advance")
       advance(card.orderId, card.stage, card.fulfillment);
     else if (action === "back")
@@ -128,26 +112,6 @@ export function BoardActions({
       value={{ pending, canDrag, advance, dragged, setDragged, dropOn }}
     >
       {children}
-      <ShipDialog
-        // A fresh form for each order, never the last one's guía.
-        key={shipping?.orderId ?? "none"}
-        open={shipping !== null}
-        onOpenChange={(open) => {
-          if (!open) setShipping(null);
-        }}
-        pending={pending}
-        defaults={shipping ? shipDefaults[shipping.orderId] : undefined}
-        onConfirm={(shipment) => {
-          if (!shipping) return;
-          const { orderId, stage } = shipping;
-          setShipping(null);
-          run(
-            () => advanceOrder(orderId, stage, shipment),
-            (emailFailed) =>
-              advancedToast(orderId, "ready", emailFailed, "shipping"),
-          );
-        }}
-      />
       <StageToast
         toast={toast}
         pending={pending}
@@ -158,20 +122,50 @@ export function BoardActions({
   );
 }
 
-/** The card's next-step button; sits above the card's stretched link. */
+/**
+ * The card's next-step button; sits above the card's stretched link.
+ * Shipping orders get no "Marcar como enviado" (`needsReason`): with a
+ * guía Estafeta's scans move them, without one it points to generating it;
+ * by hand only from the order page's ⋯.
+ */
 export function AdvanceButton({
   orderId,
   stage,
   fulfillment,
+  tracked = false,
 }: {
   orderId: string;
   stage: BoardStage;
   fulfillment: Fulfillment;
+  tracked?: boolean;
 }) {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("AdvanceButton needs a BoardActions parent");
   const next = nextStage(stage);
   if (!next) return null;
+  if (needsReason(next, { fulfillment, tracked }))
+    return tracked ? (
+      <p
+        className="text-muted-foreground mt-3 flex items-center justify-center gap-1.5 rounded-md border border-dashed py-1.5 text-xs"
+        data-testid="board-automatic"
+      >
+        <ScanLineIcon aria-hidden className="size-3.5" />
+        Automático: se mueve con Estafeta
+      </p>
+    ) : (
+      // Not shipped without a guía: generate it (Estafeta then moves it).
+      <Link
+        href={`/admin/pedidos/${orderId}#enviar`}
+        className={cn(
+          buttonVariants({ variant: "outline", size: "sm" }),
+          "relative z-10 mt-3 w-full",
+        )}
+        data-testid="board-needs-label"
+      >
+        <TagIcon data-icon="inline-start" />
+        Genera la guía para enviarlo
+      </Link>
+    );
   return (
     <Button
       size="sm"
@@ -273,7 +267,10 @@ export function DropColumn({
 }) {
   const { dragged, dropOn } = useBoard();
   const [over, setOver] = useState(false);
-  const accepts = dragged !== null && dropAction(dragged.stage, stage) !== null;
+  const accepts =
+    dragged !== null &&
+    dropAction(dragged.stage, stage, dragged.fulfillment === "shipping") !==
+      null;
   return (
     <section
       aria-label={label}

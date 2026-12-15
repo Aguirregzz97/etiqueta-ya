@@ -14,6 +14,10 @@ export interface OrderEventRecord {
   stage: Stage;
   fromStage: Stage | null;
   byName: string | null;
+  /** "estafeta" when Envia's tracking moved it. */
+  source: string | null;
+  /** Why staff moved by hand an order Estafeta tracks. */
+  note: string | null;
   emailSentAt: Date | null;
   emailError: string | null;
   createdAt: Date;
@@ -85,6 +89,8 @@ export async function listEvents(orderId: string): Promise<OrderEventRecord[]> {
       stage: orderEvent.stage,
       fromStage: orderEvent.fromStage,
       byName: user.name,
+      source: orderEvent.source,
+      note: orderEvent.note,
       emailSentAt: orderEvent.emailSentAt,
       emailError: orderEvent.emailError,
       createdAt: orderEvent.createdAt,
@@ -122,27 +128,49 @@ export async function moveStage(input: {
   from: Stage;
   to: Stage;
   kind: "advance" | "undo" | "refund";
-  byUserId: string;
+  /** Null when Estafeta's tracking moved it (`source` "estafeta"). */
+  byUserId: string | null;
   /**
    * Carrier and tracking, stored when a shipping order moves forward to
-   * "Enviado". Going back to it (undo, un-refund) keeps what was stored.
+   * "Enviado" (or straight to "Entregado" without them yet, a scan that
+   * skipped "Enviado"). Going back to it (undo, un-refund) keeps what was
+   * stored.
    */
   shipment?: Shipment;
+  source?: "estafeta" | null;
+  /** Why staff moved by hand an order Estafeta tracks. */
+  note?: string | null;
+  /**
+   * The Estafeta scan behind the move: marked applied in this same
+   * statement, so a scan is never left moved-but-unapplied.
+   */
+  scanId?: string | null;
 }): Promise<string | null> {
   const id = crypto.randomUUID();
+  const carrier = input.shipment?.carrier || null;
+  const tracking = input.shipment?.trackingNumber || null;
   const result = await getDb().execute(sql`
     with moved as (
       update "order" set
         stage = ${input.to},
-        carrier = case when ${input.kind} = 'advance' and ${input.to} = 'ready' and fulfillment = 'shipping'
-          then ${input.shipment?.carrier || null} else carrier end,
-        tracking_number = case when ${input.kind} = 'advance' and ${input.to} = 'ready' and fulfillment = 'shipping'
-          then ${input.shipment?.trackingNumber || null} else tracking_number end
+        carrier = case
+          when ${input.kind} = 'advance' and fulfillment = 'shipping'
+            and (${input.to} = 'ready' or (${input.to} = 'delivered' and carrier is null and ${carrier}::text is not null))
+          then ${carrier} else carrier end,
+        tracking_number = case
+          when ${input.kind} = 'advance' and fulfillment = 'shipping'
+            and (${input.to} = 'ready' or (${input.to} = 'delivered' and tracking_number is null and ${tracking}::text is not null))
+          then ${tracking} else tracking_number end
       where id = ${input.orderId} and status = 'paid' and stage = ${input.from}
       returning id
+    ),
+    scanned as (
+      update shipment_event set processed_at = now()
+      where id = ${input.scanId ?? null}::text and exists (select 1 from moved)
     )
-    insert into order_event (id, order_id, kind, stage, from_stage, by_user_id)
-    select ${id}, moved.id, ${input.kind}, ${input.to}, ${input.from}, ${input.byUserId}
+    insert into order_event (id, order_id, kind, stage, from_stage, by_user_id, source, note)
+    select ${id}, moved.id, ${input.kind}, ${input.to}, ${input.from}, ${input.byUserId},
+      ${input.source ?? null}, ${input.note ?? null}
     from moved
     returning id`);
   return result.rows.length > 0 ? id : null;

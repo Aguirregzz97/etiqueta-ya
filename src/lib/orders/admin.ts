@@ -1,4 +1,5 @@
 import "server-only";
+import { trackingSummary } from "@/lib/shipping/tracking";
 import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
@@ -113,9 +114,12 @@ export async function listAdminOrders(
 export interface AdminBoardRow extends AdminOrderRow {
   /** When the order entered its current stage. */
   stageSince: Date;
-  /** The quoted carrier's name and the Envia label's tracking, if any. */
-  labelCarrier: string | null;
+  /** The live Envia label's tracking number, if any. */
   labelTracking: string | null;
+  /** A shipping order with a live Envia guía: Estafeta's scans move it. */
+  tracked: boolean;
+  /** Estafeta reports a problem, or no scan for days. */
+  trackingWarning: string | null;
 }
 
 /**
@@ -152,12 +156,20 @@ export async function listBoardOrders(
           lineCount: lineCountColumn,
           emailProblem: emailProblemColumn,
           stageSince,
-          labelCarrier: sql<
-            string | null
-          >`"order"."shipping_quote" ->> 'carrierName'`,
           labelTracking: sql<string | null>`(
             select s.tracking_number from order_shipment s
             where s.order_id = "order"."id" and s.status = 'created'
+            limit 1)`,
+          lastScan: sql<{
+            status: string;
+            location: string | null;
+            at: string;
+          } | null>`(
+            select json_build_object('status', e.status, 'location', e.location, 'at', to_char(e.at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+            from shipment_event e
+            join order_shipment s on s.id = e.shipment_id
+            where s.order_id = "order"."id" and s.status = 'created'
+            order by e.at desc, e.received_at desc
             limit 1)`,
         })
         .from(order)
@@ -166,11 +178,27 @@ export async function listBoardOrders(
         .limit(perStage),
     ),
   );
-  return columns.flat().map((r) => ({
-    ...r,
-    stage: isStage(r.stage) ? r.stage : "new",
-    fulfillment: isFulfillment(r.fulfillment) ? r.fulfillment : "pickup",
-  }));
+  const now = new Date();
+  return columns.flat().map(({ lastScan, ...r }) => {
+    const stage = isStage(r.stage) ? r.stage : "new";
+    const fulfillment = isFulfillment(r.fulfillment) ? r.fulfillment : "pickup";
+    const tracked = fulfillment === "shipping" && r.labelTracking !== null;
+    const summary = trackingSummary({
+      stage,
+      tracked,
+      lastScan: lastScan ? { ...lastScan, at: new Date(lastScan.at) } : null,
+      shippedAt: stage === "ready" ? r.stageSince : null,
+      now,
+      ago: () => "",
+    });
+    return {
+      ...r,
+      stage,
+      fulfillment,
+      tracked,
+      trackingWarning: summary?.warning ?? null,
+    };
+  });
 }
 
 /** A paid order with its history; null for anything else. */

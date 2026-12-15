@@ -6,7 +6,10 @@ import type { TimelineStep } from "@/lib/orders/timeline";
 export function staffStepDetails(step: TimelineStep) {
   return step.by ? (
     <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-      <span>{step.by}</span>
+      <span>
+        {step.by}
+        {step.note ? ` · a mano: ${step.note}` : ""}
+      </span>
       {step.email.kind === "sent" ? (
         <span className="inline-flex items-center gap-1">
           <MailCheckIcon aria-hidden className="size-3.5 text-emerald-600" />

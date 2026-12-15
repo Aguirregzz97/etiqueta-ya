@@ -622,8 +622,57 @@ queue.
   upcoming ones by day with their confirmation. **Only Estafeta** is
   offered (`SHIPPING_CARRIERS`), so pickups are one truck; versions saved
   with other carriers read as Estafeta, and adding one back to the list
-  brings back the checkboxes in Ajustes. "Marcar como enviado" (order page and board) comes filled in with
-  the quoted carrier and the label's tracking.
+  brings back the checkboxes in Ajustes. Shipping orders never reach "Enviado" with one click (`needsReason` in
+  `manual-move.ts`, shared by the server, the board and the order page):
+  with a guía Estafeta's scans move them; without one the board card says
+  "Genera la guía para enviarlo" and the status card "Genera la guía en
+  Enviar"; by hand only from ⋯ with a reason ("Lo enviamos por otra
+  paquetería" and "La paquetería no escaneó el paquete" add Paquetería and
+  Número de guía, filled in from the quote or label; the other reasons name
+  no carrier). A shipping order sent by hand without a guía is delivered with
+  the normal button.
+  **Estafeta moves the order** (`src/lib/shipping/tracking.ts`, pure; DB
+  in `tracking-server.ts`): Envia's tracking webhook (type 3,
+  `tracking.simple`) posts each scan to `/api/envia/webhook`, which
+  checks `X-Webhook-Signature` (HMAC-SHA256 of `timestamp.event.body` with
+  `ENVIA_WEBHOOK_SECRET`; 401 otherwise, 503 without it), finds the label
+  by Envia's shipment id or tracking number, moves the order through the
+  same guarded `moveStage` (as "Estafeta (automático)", `order_event.source`
+  "estafeta") and answers 200; emails and the invoice follow in `after()`.
+  Each scan is stored first in `shipment_event` (id = `X-Webhook-Id` +
+  `X-Webhook-Timestamp`: Envia repeats the id for the same status at
+  another hub, the timestamp stays on retries) and applied only if it never
+  was: the move marks it `processed_at` in the same statement, so a repeat
+  never moves an order staff moved back, and a failure in between is
+  applied on the retry. Timestamps in seconds are read too. "Carrier has it" statuses (Picked Up, Shipped, Out for Delivery,
+  attempts, Delayed…) take Nuevo / En producción to Enviado; Delivered
+  takes any of them to Entregado; problems (Lost, Returned, Damaged,
+  Address error, Undeliverable, Rejected, Canceled…) move nothing and warn
+  ("Estafeta reporta…" in Avisos, "Revisar envío" on the board), as does
+  an order in Enviado with no scan for 5 days. Never backwards; only the
+  live label counts, and a status acts once per label from any source
+  (webhook, sync, simulation), so a repeat never moves an order staff moved
+  back; if staff move the order at that same moment the scan is retried.
+  Envia's zone-less times are Mexico City (`enviaTime`). No shipping order
+  reaches "Enviado" with one click (`needsReason`; the board's
+  `dropAction(..., shipping)` blocks the drop into Enviado for every
+  shipping order; `advanceOrder` refuses with "automatic"), and with a guía
+  neither "Entregado": the status card says
+  "Automático: pasa a … cuando Estafeta escanee el paquete" with the latest
+  scan and "Sincronizar con Estafeta" (`syncTracking`: Envia's
+  `/ship/generaltrack/`, applied like a scan), and ⋯ → "Marcar como … a
+  mano…" asks for a reason (`advanceOrderManually`, `manual-move.ts`,
+  stored in `order_event.note`, shown in the timeline). Pickups stay manual. Setup: add the webhook in Envia's
+  panel (Configuración → Desarrolladores → Webhooks, URL
+  `https://<domain>/api/envia/webhook`, type "v2 of on shipment status
+  update") and put its signing secret in Vercel as `ENVIA_WEBHOOK_SECRET`
+  (Production). Staging is behind Vercel's login, so Envia can't reach it;
+  to try it there (and locally) the tracking card has "Simular escaneo
+  (solo pruebas)" (`simulateScan`, `SIMULATED_SCANS`): the same rules,
+  move, emails and invoice as a webhook scan, minus the signature; never in
+  production (`canSimulateScans`, checked by the server too). The signature
+  check lives in `tracking-signature.ts` (node:crypto; `tracking.ts` is
+  also used in the browser).
   `shipment-actions.db.test.ts` runs the whole flow against Envia's sandbox
   (local only).
 

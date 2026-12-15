@@ -40,20 +40,7 @@ export function OrderBoard({
   now: Date;
 }) {
   return (
-    <BoardActions
-      shipDefaults={Object.fromEntries(
-        columns
-          .flatMap((c) => c.cards)
-          .filter((o) => o.labelCarrier || o.labelTracking)
-          .map((o) => [
-            o.id,
-            {
-              carrier: o.labelCarrier ?? undefined,
-              trackingNumber: o.labelTracking ?? undefined,
-            },
-          ]),
-      )}
-    >
+    <BoardActions>
       <div className="grid items-start gap-4 md:grid-cols-3">
         {columns.map((column) => (
           <DropColumn
@@ -120,11 +107,20 @@ export function OrderBoard({
                         {row.emailProblem ? (
                           <Badge variant="destructive">Correo no enviado</Badge>
                         ) : null}
+                        {row.trackingWarning ? (
+                          <Badge
+                            variant="destructive"
+                            title={row.trackingWarning}
+                          >
+                            Revisar envío
+                          </Badge>
+                        ) : null}
                       </div>
                       <AdvanceButton
                         orderId={row.id}
                         stage={column.stage}
                         fulfillment={row.fulfillment}
+                        tracked={row.tracked}
                       />
                     </DraggableCard>
                   );

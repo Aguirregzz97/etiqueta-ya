@@ -3,12 +3,14 @@
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
+  HandIcon,
+  TagIcon,
   MoreHorizontalIcon,
   ReceiptIcon,
   Undo2Icon,
 } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -26,13 +28,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   advanceOrder,
+  advanceOrderManually,
   refundOrder,
   undoOrder,
 } from "@/lib/orders/admin-actions";
+import { needsReason, type ManualReason } from "@/lib/orders/manual-move";
+import { SECTION } from "@/lib/orders/overview";
 import { nextActionLabel, stageLabel, type Stage } from "@/lib/orders/stages";
 import type { Fulfillment, Shipment } from "@/lib/shipping/delivery";
 import { cn } from "@/lib/utils";
-import { ShipDialog } from "./ship-dialog";
+import { ManualMoveDialog } from "./manual-move-dialog";
+import { TrackingStatus, type TrackingView } from "./tracking-status";
 import { StageToast, advancedToast, useStageToast } from "./stage-toast";
 
 /**
@@ -48,6 +54,8 @@ export function OrderStatusPanel({
   fulfillment,
   refundEmailed = false,
   shipDefaults,
+  tracking,
+  simulateScans = false,
   children,
 }: {
   orderId: string;
@@ -60,33 +68,43 @@ export function OrderStatusPanel({
   refundEmailed?: boolean;
   /** Carrier and tracking of the Envia label, for "Marcar como enviado". */
   shipDefaults?: Shipment;
+  /**
+   * A shipping order with a live Envia guía: Estafeta's scans move it to
+   * Enviado and Entregado (by hand only from ⋯, with a reason).
+   */
+  tracking?: TrackingView;
+  /** Staging and local: "Simular escaneo" (never in production). */
+  simulateScans?: boolean;
   /** The timeline and email rows, rendered on the server. */
   children: React.ReactNode;
 }) {
   const { toast, pending, run, undo, dismiss } = useStageToast();
   const [refundOpen, setRefundOpen] = useState(false);
-  const [shipOpen, setShipOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const label = (s: Stage) => stageLabel(s, fulfillment);
+  // Shipping orders reach Enviado (and, with a guía, Entregado) from
+  // Estafeta's scans; by hand only from ⋯ with a reason.
+  const tracked = !!tracking;
+  const automatic = !!next && needsReason(next, { fulfillment, tracked });
 
-  function advance() {
+  function moveManually(
+    manual: { reason: ManualReason; note?: string },
+    shipment?: Shipment,
+  ) {
     if (!next) return;
-    // A shipment asks for the carrier and tracking first.
-    if (next === "ready" && fulfillment === "shipping") {
-      setShipOpen(true);
-      return;
-    }
+    const to = next;
+    setManualOpen(false);
     run(
-      () => advanceOrder(orderId, stage),
-      (emailFailed) => advancedToast(orderId, next, emailFailed, fulfillment),
+      () => advanceOrderManually(orderId, stage, manual, shipment),
+      (emailFailed) => advancedToast(orderId, to, emailFailed, fulfillment),
     );
   }
 
-  function ship(shipment: Shipment) {
-    setShipOpen(false);
+  function advance() {
+    if (!next) return;
     run(
-      () => advanceOrder(orderId, stage, shipment),
-      (emailFailed) =>
-        advancedToast(orderId, "ready", emailFailed, fulfillment),
+      () => advanceOrder(orderId, stage),
+      (emailFailed) => advancedToast(orderId, next, emailFailed, fulfillment),
     );
   }
 
@@ -174,6 +192,15 @@ export function OrderStatusPanel({
               <MoreHorizontalIcon />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
+              {automatic && next ? (
+                <DropdownMenuItem
+                  onClick={() => setManualOpen(true)}
+                  data-testid="manual-move"
+                >
+                  <HandIcon />
+                  Marcar como {label(next).toLowerCase()} a mano…
+                </DropdownMenuItem>
+              ) : null}
               {previous ? (
                 <DropdownMenuItem onClick={() => goBack(stage)}>
                   <Undo2Icon />
@@ -196,7 +223,37 @@ export function OrderStatusPanel({
         ) : null}
       </div>
 
-      {next ? (
+      {automatic && tracking ? (
+        <TrackingStatus
+          orderId={orderId}
+          view={tracking}
+          simulate={simulateScans}
+        />
+      ) : automatic ? (
+        <div
+          className="bg-muted/50 space-y-2 rounded-xl px-3 py-2.5 text-sm"
+          data-testid="needs-label"
+        >
+          <p className="flex items-start gap-2 font-medium">
+            <TagIcon
+              aria-hidden
+              className="text-brand-ink mt-0.5 size-4 shrink-0"
+            />
+            Genera la guía en Enviar: Estafeta lo pasa a Enviado cuando la
+            escanee.
+          </p>
+          <a
+            href={`#${SECTION.ship}`}
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "w-full",
+            })}
+          >
+            Ir a Enviar
+          </a>
+        </div>
+      ) : next ? (
         <div className="space-y-1.5">
           <Button
             size="lg"
@@ -244,13 +301,17 @@ export function OrderStatusPanel({
         </DialogContent>
       </Dialog>
 
-      <ShipDialog
-        open={shipOpen}
-        onOpenChange={setShipOpen}
-        pending={pending}
-        onConfirm={ship}
-        defaults={shipDefaults}
-      />
+      {next ? (
+        <ManualMoveDialog
+          open={manualOpen}
+          onOpenChange={setManualOpen}
+          pending={pending}
+          targetLabel={label(next)}
+          tracked={tracked}
+          shipping={next === "ready" ? (shipDefaults ?? {}) : undefined}
+          onConfirm={moveManually}
+        />
+      ) : null}
       <StageToast
         toast={toast}
         pending={pending}

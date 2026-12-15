@@ -271,3 +271,27 @@ export function schedulePickup(input: {
     "pickup",
   );
 }
+
+export interface EnviaTracking {
+  trackingNumber: string;
+  /** Envia's status ("Picked Up", "Delivered"…). */
+  status: string;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
+  /** Oldest first; the carrier's own wording. */
+  eventHistory?: {
+    event?: string;
+    description?: string;
+    location?: string;
+    date?: string;
+  }[];
+}
+
+/** A guía's current status and its scans ("Sincronizar con Estafeta"). */
+export function trackShipment(trackingNumber: string): Promise<EnviaTracking> {
+  return call<EnviaTracking>(
+    "/ship/generaltrack/",
+    { trackingNumbers: [trackingNumber] },
+    "generaltrack",
+  );
+}

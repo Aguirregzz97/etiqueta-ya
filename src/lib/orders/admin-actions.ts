@@ -3,7 +3,6 @@
 // Staff-only order actions. Each one re-checks the role; the client only
 // sends ids and the stage it saw.
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { z } from "zod";
 import { requireStaff } from "@/lib/admin/staff";
 import { siteOrigin } from "@/lib/stripe/server";
@@ -14,9 +13,16 @@ import {
   markEventEmailed,
   refundEmailSent,
 } from "./events";
-import { issueOrderInvoice } from "@/lib/invoicing/issue";
-import { sendShopEmail, sendStageEmail } from "./notify";
+import { afterAdvance } from "./after-advance";
 import { getOrder } from "./server";
+import { listShipments } from "@/lib/shipping/shipments";
+import {
+  MANUAL_REASONS,
+  SHIPS_WITH_GUIA,
+  manualNoteText,
+  needsReason,
+} from "./manual-move";
+import { sendShopEmail, sendStageEmail } from "./notify";
 import type { Shipment } from "@/lib/shipping/delivery";
 import { STAGES, canRefund, nextStage, undoTarget, type Stage } from "./stages";
 
@@ -24,9 +30,18 @@ import { STAGES, canRefund, nextStage, undoTarget, type Stage } from "./stages";
 const INVOICE_AFTER_UNDO_MS = 15_000;
 
 export type AdminActionResult =
-  { ok: true } | { ok: false; reason: "stale" | "email" | "invalid" };
+  | { ok: true }
+  | { ok: false; reason: "stale" | "email" | "invalid" | "automatic" };
 
 const moveInput = z.object({ orderId: z.uuid(), expected: z.enum(STAGES) });
+
+/** A shipping order with a live Envia guía: Estafeta's scans move it. */
+async function trackedByEstafeta(orderId: string): Promise<boolean> {
+  // The same rule as the order page and the board: a live guía with a number.
+  return (await listShipments(orderId)).some(
+    (s) => s.status === "created" && Boolean(s.trackingNumber),
+  );
+}
 
 function revalidate(orderId: string) {
   revalidatePath("/admin/pedidos");
@@ -40,6 +55,8 @@ async function move(
   expectedRaw: unknown,
   kind: "advance" | "undo" | "redo" | "refund",
   shipment?: Shipment,
+  /** The reason staff move by hand an order Estafeta tracks. */
+  manualNote?: string,
 ): Promise<AdminActionResult> {
   const staff = await requireStaff();
   const parsed = moveInput.safeParse({
@@ -58,6 +75,21 @@ async function move(
       expected === "refunded" ? await latestRefundFrom(orderId) : null,
     );
   if (!to) return { ok: false, reason: "invalid" };
+  // Shipping orders reach Enviado (and, with a guía, Entregado) from
+  // Estafeta's scans; by hand only from ⋯ with a reason (`needsReason`).
+  if (kind === "advance" && !manualNote) {
+    const order = await getOrder(orderId);
+    if (
+      order &&
+      needsReason(to, {
+        fulfillment: order.fulfillment,
+        tracked:
+          order.fulfillment === "shipping" &&
+          (await trackedByEstafeta(orderId)),
+      })
+    )
+      return { ok: false, reason: "automatic" };
+  }
 
   const eventId = await moveStage({
     orderId,
@@ -67,6 +99,7 @@ async function move(
     kind: kind === "redo" ? "undo" : kind,
     byUserId: staff.userId,
     shipment,
+    note: manualNote ?? null,
   });
   revalidate(orderId);
   if (!eventId) return { ok: false, reason: "stale" };
@@ -83,27 +116,14 @@ async function move(
     }
     return { ok: true };
   }
-  const origin = await siteOrigin();
-  const sent = await sendStageEmail(eventId, origin);
-  // Delivered: the customer's own invoice, if they asked for one (the
-  // rest wait for the month's global). Only once the undo toast is gone,
-  // and only if it's still delivered: an undone click stamps nothing. A
-  // failure shows on the order page to retry.
-  if (to === "delivered")
-    after(async () => {
-      await new Promise((r) => setTimeout(r, INVOICE_AFTER_UNDO_MS));
-      const order = await getOrder(orderId);
-      if (!order?.billing || order.stage !== "delivered") return;
-      const result = await issueOrderInvoice(orderId, {
-        byUserId: staff.userId,
-        origin,
-      });
-      if (!result.ok)
-        console.error(
-          `invoicing: order ${orderId} not invoiced:`,
-          result.message,
-        );
-    });
+  const sent = await afterAdvance({
+    orderId,
+    eventId,
+    to,
+    origin: await siteOrigin(),
+    byUserId: staff.userId,
+    invoiceAfterMs: INVOICE_AFTER_UNDO_MS,
+  });
   return sent ? { ok: true } : { ok: false, reason: "email" };
 }
 
@@ -123,6 +143,38 @@ export async function advanceOrder(
   const parsed = shipmentInput.safeParse(shipment);
   if (!parsed.success) return { ok: false, reason: "invalid" };
   return move(orderId, expected, "advance", parsed.data);
+}
+
+const manualInput = z.object({
+  reason: z.enum(MANUAL_REASONS),
+  note: z.string().trim().max(200).optional(),
+});
+
+/**
+ * ⋯ → "Marcar como enviado/entregado manualmente…": the next step of an
+ * order Estafeta tracks, with the reason (stored on the event). "Otro"
+ * needs a note.
+ */
+export async function advanceOrderManually(
+  orderId: unknown,
+  expected: unknown,
+  manual: unknown,
+  shipment?: unknown,
+): Promise<AdminActionResult> {
+  const parsed = manualInput.safeParse(manual);
+  const ship = shipmentInput.safeParse(shipment);
+  if (!parsed.success || !ship.success) return { ok: false, reason: "invalid" };
+  const { reason, note } = parsed.data;
+  if (reason === "other" && !note) return { ok: false, reason: "invalid" };
+  return move(
+    orderId,
+    expected,
+    "advance",
+    // A carrier and guía only where there is one (never "Estafeta" for in
+    // person).
+    SHIPS_WITH_GUIA.includes(reason) ? ship.data : undefined,
+    manualNoteText(reason, note),
+  );
 }
 
 export async function undoOrder(orderId: unknown, expected: unknown) {

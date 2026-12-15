@@ -52,6 +52,8 @@ export interface OverviewInput {
   printLines: { title: string; facts: PrintFacts | null }[];
   /** The order's guías (shipping orders). */
   shipments: ShipmentView[];
+  /** Estafeta reports a problem, or no scan for days (tracking.ts). */
+  trackingWarning?: string | null;
   /** The refund email, when the order's refund is tracked. */
   refundEmail: { sent: boolean } | null;
   /** The invoice card's data; null when invoicing is off or unpaid. */
@@ -172,6 +174,12 @@ export function orderOverview(input: OverviewInput): Overview {
         tone: "error",
         text: `CP de la dirección (${mismatch.actual}) distinto al cotizado (${mismatch.quoted}).`,
         section: SECTION.ship,
+      });
+    if (input.trackingWarning)
+      alerts.push({
+        tone: "error",
+        text: input.trackingWarning,
+        section: SECTION.status,
       });
     const active = input.shipments.find((s) => s.status === "created");
     const creating = input.shipments.find((s) => s.status === "creating");

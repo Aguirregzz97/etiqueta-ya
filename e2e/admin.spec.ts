@@ -551,34 +551,42 @@ test.describe("with the staging database", () => {
     await card("new")
       .getByRole("button", { name: "Pasar a producción" })
       .click();
-    await card("in_production")
-      .getByRole("button", { name: "Marcar como enviado" })
-      .click();
-    const dialog = page.getByRole("dialog", { name: "Marcar como enviado" });
-    // Filled in from the label.
-    await expect(dialog.getByLabel("Paquetería")).toHaveValue("Estafeta");
-    await expect(dialog.getByLabel("Número de guía")).toHaveValue(
-      "E2E123456789",
+    // With a live guía, Estafeta's scans ship it: no button, no drop.
+    await expect(
+      card("in_production").getByTestId("board-automatic"),
+    ).toBeVisible();
+    await expect(
+      card("in_production").getByRole("button", {
+        name: "Marcar como enviado",
+      }),
+    ).toHaveCount(0);
+
+    // By hand only from the order page's ⋯, with a reason.
+    await page.goto(`/admin/pedidos/${seeded.orderId}`);
+    await expect(page.getByTestId("tracking-status")).toContainText(
+      "Automático: pasa a Enviado",
     );
-    await dialog.getByLabel("Número de guía").fill("ABC123");
-    await dialog.getByRole("button", { name: "Marcar como enviado" }).click();
-    await expect(card("ready")).toBeVisible();
+    await page.getByRole("button", { name: "Más acciones" }).click();
+    await page.getByTestId("manual-move").click();
+    const manual = page.getByRole("dialog", {
+      name: "Marcar como enviado a mano",
+    });
+    await expect(manual.getByTestId("manual-move-confirm")).toBeDisabled();
+    await manual.getByLabel("La paquetería no escaneó el paquete").check();
+    await manual.getByTestId("manual-move-confirm").click();
+    await expect(page.getByTestId("current-stage")).toHaveText("Enviado");
+    await expect(
+      page.getByText("a mano: La paquetería no escaneó el paquete").first(),
+    ).toBeVisible();
 
-    // Delivered, then undone back to "Enviado": the tracking stays.
-    await card("ready")
-      .getByRole("button", { name: "Marcar como entregado" })
-      .click();
-    await expect(card("ready")).toHaveCount(0);
-    await page.getByRole("button", { name: "Deshacer" }).click();
-    await expect(card("ready")).toBeVisible();
-
-    // The next shipment's form starts empty.
+    // Without a guía a shipping order hasn't shipped: the board points to
+    // generating it (no button, no drop); by hand only from ⋯ with a reason.
     const other = await seedPaidOrder({
       shipping: { postalCode: "66220" },
       paidAt: new Date(Date.now() - 364 * 24 * 60 * 60 * 1000),
     });
     created.orderIds.push(other.orderId);
-    await page.reload();
+    await page.goto("/admin/pedidos");
     const otherCard = (stage: string) =>
       page
         .getByTestId(`board-column-${stage}`)
@@ -586,11 +594,40 @@ test.describe("with the staging database", () => {
     await otherCard("new")
       .getByRole("button", { name: "Pasar a producción" })
       .click();
-    await otherCard("in_production")
-      .getByRole("button", { name: "Marcar como enviado" })
-      .click();
+    await expect(
+      otherCard("in_production").getByTestId("board-needs-label"),
+    ).toBeVisible();
+    await expect(
+      otherCard("in_production").getByRole("button", {
+        name: "Marcar como enviado",
+      }),
+    ).toHaveCount(0);
+    await page.goto(`/admin/pedidos/${other.orderId}`);
+    await expect(page.getByTestId("needs-label")).toBeVisible();
+    await page.getByRole("button", { name: "Más acciones" }).click();
+    await page.getByTestId("manual-move").click();
+    const dialog = page.getByRole("dialog", {
+      name: "Marcar como enviado a mano",
+    });
+    await dialog.getByLabel("Lo enviamos por otra paquetería").check();
+    // Filled in from the quote; the guía is typed.
+    await expect(dialog.getByLabel("Paquetería", { exact: true })).toHaveValue(
+      "Estafeta",
+    );
     await expect(dialog.getByLabel("Número de guía")).toHaveValue("");
-    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await dialog.getByLabel("Número de guía").fill("ABC123");
+    await dialog.getByTestId("manual-move-confirm").click();
+    await expect(page.getByTestId("current-stage")).toHaveText("Enviado");
+    await page.goto("/admin/pedidos");
+    await expect(otherCard("ready")).toBeVisible();
+
+    // Delivered, then undone back to "Enviado": the tracking stays.
+    await otherCard("ready")
+      .getByRole("button", { name: "Marcar como entregado" })
+      .click();
+    await expect(otherCard("ready")).toHaveCount(0);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(otherCard("ready")).toBeVisible();
 
     const customer = await browser.newContext();
     await customer.addCookies([
@@ -606,7 +643,7 @@ test.describe("with the staging database", () => {
     await expect(customerPage.getByTestId("order-status")).toContainText(
       "va en camino",
     );
-    await expect(customerPage.getByText("Guía: ABC123")).toBeVisible();
+    await expect(customerPage.getByText("Guía: E2E123456789")).toBeVisible();
     await customer.close();
   });
 
