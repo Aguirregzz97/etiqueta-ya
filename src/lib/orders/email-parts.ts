@@ -17,7 +17,7 @@ export const C = {
   primary: "#13316d",
   accent: "#a1c1e8",
   text: "#101621",
-  muted: "#616977",
+  muted: "#5c6471",
   page: "#eef0f3",
   card: "#ffffff",
   border: "#d3d6db",

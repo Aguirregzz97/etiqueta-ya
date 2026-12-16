@@ -49,7 +49,7 @@ export function GlobalCard({
     <section
       className={cn(
         "bg-card space-y-3 rounded-2xl border p-5",
-        tone === "warn" && "border-amber-500/50",
+        tone === "warn" && "border-warning/50",
         tone === "error" && "border-destructive/50",
       )}
       data-testid="global-card"

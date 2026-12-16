@@ -54,7 +54,7 @@ export function StatTile({
           <span
             className={cn(
               "inline-flex items-center gap-0.5 font-semibold",
-              c.dir === "up" && "text-emerald-700 dark:text-emerald-400",
+              c.dir === "up" && "text-success",
               c.dir === "down" && "text-destructive",
               c.dir === "same" && "text-muted-foreground",
             )}

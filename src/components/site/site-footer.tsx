@@ -26,7 +26,8 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t">
+    // Hidden on staff pages, which show AdminHeader (globals.css).
+    <footer data-site-footer className="border-t">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div className="space-y-2">
           <p className="font-semibold">

@@ -103,9 +103,12 @@ export function ShipmentLabel({
           <div className="space-y-0.5">
             <p>
               {active.carrierName} · {active.service}
-              {active.costCentavos !== null
-                ? ` · costo ${mxn(active.costCentavos)}`
-                : ""}
+              {active.costCentavos !== null ? (
+                <span className="text-muted-foreground whitespace-nowrap">
+                  {" "}
+                  · costo {mxn(active.costCentavos)}
+                </span>
+              ) : null}
             </p>
             <p className="flex flex-wrap items-center gap-1.5">
               <span className="text-muted-foreground">Guía</span>
@@ -164,10 +167,11 @@ export function ShipmentLabel({
                 Programar en Recolecciones
               </Link>
             )}
+            {/* Set apart from the everyday actions. */}
             <Button
               variant="ghost"
               size="sm"
-              className="text-destructive"
+              className="text-destructive sm:ml-auto"
               onClick={() => setCancelOpen(true)}
               disabled={pending}
             >
@@ -264,7 +268,7 @@ export function ShipmentLabel({
             </DialogDescription>
           </DialogHeader>
           {active?.pickup && !active.pickupOverdue ? (
-            <p className="text-sm text-amber-700 dark:text-amber-400">
+            <p className="text-warning text-sm">
               Tiene una recolección programada ({pickupText(active.pickup)}).
               Cancelar la guía no la cambia: ajústala en el panel de Envia.
             </p>

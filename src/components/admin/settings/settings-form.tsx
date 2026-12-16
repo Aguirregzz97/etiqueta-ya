@@ -37,7 +37,10 @@ const ERRORS: Record<
   server: "No pudimos guardar. Intenta de nuevo.",
 };
 
-const TRIGGER = "px-2 data-active:shadow-sm sm:px-3";
+// Inactive tabs in muted-foreground: the vendored 60 % foreground is
+// 4.4:1 on the gray tab list (AA wants 4.5:1).
+const TRIGGER =
+  "text-muted-foreground data-active:text-foreground px-2 data-active:shadow-sm sm:px-3";
 
 /** A red dot on a tab whose fields have errors, so a disabled save is explained. */
 function ErrorDot({
@@ -164,7 +167,7 @@ export function SettingsForm({
           className={cn(
             "flex items-start gap-2 rounded-xl border px-4 py-3 text-sm",
             status.kind === "ok"
-              ? "border-emerald-600/30 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+              ? "border-success/30 bg-success-soft text-success"
               : "border-destructive/30 bg-destructive/5 text-destructive",
           )}
         >
@@ -290,7 +293,7 @@ export function SettingsForm({
                 aria-hidden
                 className={cn(
                   "size-2 rounded-full",
-                  check.ok ? "bg-amber-500" : "bg-destructive",
+                  check.ok ? "bg-warning" : "bg-destructive",
                 )}
               />
               {check.ok ? "Cambios sin guardar" : "Revisa los campos marcados"}

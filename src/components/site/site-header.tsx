@@ -63,7 +63,11 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="bg-background/80 supports-backdrop-filter:bg-background/60 sticky top-0 z-40 h-(--header-h) border-b backdrop-blur">
+    // Hidden on staff pages, which show AdminHeader (globals.css).
+    <header
+      data-site-header
+      className="bg-background/80 supports-backdrop-filter:bg-background/60 sticky top-0 z-40 h-(--header-h) border-b backdrop-blur"
+    >
       <div className="mx-auto flex h-full max-w-7xl items-center gap-6 px-4 lg:px-8">
         <Link
           href="/"

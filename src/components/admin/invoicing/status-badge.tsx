@@ -2,15 +2,15 @@ import type { Tone } from "@/lib/invoicing/month-view";
 import { cn } from "@/lib/utils";
 
 const TONE: Record<Tone, string> = {
-  ok: "border-emerald-600/25 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
+  ok: "border-success/25 bg-success-soft text-success",
   neutral: "bg-muted text-muted-foreground border-transparent",
-  warn: "border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
+  warn: "border-warning/40 bg-warning-soft text-warning",
   error: "border-destructive/30 bg-destructive/10 text-destructive",
 };
 const DOT: Record<Tone, string> = {
-  ok: "bg-emerald-500",
+  ok: "bg-success",
   neutral: "bg-muted-foreground/60",
-  warn: "bg-amber-500",
+  warn: "bg-warning",
   error: "bg-destructive",
 };
 

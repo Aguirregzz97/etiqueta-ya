@@ -74,6 +74,7 @@ cart, design-file storage and Stripe checkout now exist.
 - **Tailwind CSS 4** (CSS-first config, no `tailwind.config.ts`; theme tokens live in `src/app/globals.css`)
 - The site uses the "Azul marino" palette defined in `src/app/globals.css`; the emails, Open Graph cards and Stripe's payment form mirror it as hex (`src/lib/orders/email-parts.ts`, `src/lib/og/card.tsx`, `payment-step.tsx`).
   Light mode is a mid gray page with white cards that stand out, a navy button with white text and a lighter navy for links and highlights. Dark mode is "Carbón": neutral dark gray (not near-black), each layer one step lighter, with a medium blue only on buttons, links and highlights (white button text). Paper in illustrations (`fill-paper`) stays white in both themes.
+  Status colors are tokens too (`globals.css`, light and dark): `success` and `warning` for text and dots, `success-soft` and `warning-soft` for their tinted surfaces, and `destructive` (deep enough for red text on its own tint); the admin uses no hand-picked amber/emerald. Light `--muted-foreground` keeps 4.5:1 on the gray `muted` surface.
 - Type is **Archivo** (one family, `next/font` with the `wdth` axis): body at normal width, `h1`/`h2` at 112.5% (`globals.css`), the home headline at 125%. The magenta `--cut` token is only for laser cut lines (CutContour), never as a general accent.
 - **shadcn/ui**, style `base-nova`, built on **`@base-ui/react`** primitives (not Radix)
 - **next-themes** for dark mode
@@ -773,7 +774,9 @@ queue.
   cards also drag to the next column, same as the button, or back to the
   previous one, same as "Regresar" but with an undo that moves it forward
   again without an email (`redoOrder`), never two columns away: `dropAction`;
-  native HTML5 drag, only with a fine pointer so phones don't drag),
+  native HTML5 drag, only with a fine pointer so phones don't drag; on
+  phones a "Nuevo · Producción · Listo" switch with counts shows one column
+  at a time, `BoardColumnSwitch`),
   "Entregados" and "Reembolsados" are lists (`?etapa=`), and a search lists
   matches across all stages; plus
   `/admin/pedidos/[id]` detail, actions, history) for `role` staff/owner;
@@ -783,7 +786,17 @@ queue.
   sections in work order: 1 Imprimir (custom lines with their print block,
   then "Del inventario"), 2 Enviar, 3 Pago y factura, 4 Cliente
   (`src/components/admin/order/`), with status and timeline beside them;
-  everyone else gets 404. Every `/admin` page shares one menu
+  everyone else gets 404. The admin has its own slim header (the brand
+  marked "Panel", "Ver tienda" (icon only on phones), account menu, theme;
+  `src/components/admin/admin-header.tsx`), rendered by the admin layout
+  only after `requireStaff()`; its `data-admin-header` hides the store's
+  header and footer (`body:has(...)` in `globals.css`), so a 404 for anyone
+  else who opens an /admin link keeps the store's header and footer.
+  `scripts/dev/admin-audit.mts` (detector: the newest installed Impeccable,
+  or `IMPECCABLE_BIN`) seeds orders in staging, opens
+  every admin page as an owner at 1440 and 390 px (`--dark` for dark
+  mode), saves screenshots and Impeccable's detector findings, and deletes
+  the rows (local, with `pnpm dev` running). Every `/admin` page shares one menu
   (`src/components/admin/nav/admin-nav.tsx`, in the admin layout, like
   `/cuenta`'s: a sticky column beside the content from `xl` (laptops keep their width for the board), a sideways
   scrolling row of pills below it that keeps the current one in view; the

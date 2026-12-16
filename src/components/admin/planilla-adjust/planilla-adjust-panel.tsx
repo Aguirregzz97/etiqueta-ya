@@ -178,17 +178,14 @@ export function PlanillaAdjustPanel({
         )}
 
         {fewer && layout.perSheet > 0 ? (
-          <p
-            className="text-xs text-amber-700 dark:text-amber-400"
-            role="status"
-          >
+          <p className="text-warning text-xs" role="status">
             Caben menos por planilla: se imprimen{" "}
             {plural(layout.sheets, "planilla", "planillas")} en vez de{" "}
             {count(original.sheets)}.
           </p>
         ) : null}
         {layout.perSheet > 0 && bleedNearMarks(layout, config, bleedIn) ? (
-          <p className="text-xs text-amber-700 dark:text-amber-400">
+          <p className="text-warning text-xs">
             El sangrado llega a las marcas de registro: la cortadora podría no
             leerlas.
           </p>

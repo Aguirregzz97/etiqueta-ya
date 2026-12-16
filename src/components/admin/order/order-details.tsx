@@ -93,14 +93,17 @@ export function OrderDelivery({
             ))}
           </div>
         ) : null}
-        {label ? (
+      </div>
+      {label ? (
+        // The full width: the guía's actions fit on one line.
+        <div className="min-w-0 sm:col-span-2">
           <ShipmentLabel
             orderId={order.id}
             shipments={label.views}
             blocked={label.blocked}
           />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -211,7 +214,7 @@ export function OrderCustomer({ order }: { order: OrderRecord }) {
         href={wa}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+        className="bg-success-soft text-success hover:bg-success/20 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
       >
         <MessageCircleIcon className="size-3.5" aria-hidden />
         WhatsApp

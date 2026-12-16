@@ -150,10 +150,11 @@ export function PickupPlanner({
           </p>
         ) : (
           <>
-            <ul className="divide-y rounded-xl border">
+            {/* Rows ruled top and bottom, not a card inside the card. */}
+            <ul className="divide-y border-y">
               {waiting.map((l) => (
                 <li key={l.id}>
-                  <label className="flex cursor-pointer items-start gap-3 p-3">
+                  <label className="hover:bg-muted/40 -mx-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-3 transition-colors">
                     <input
                       type="checkbox"
                       className="mt-1"
@@ -277,7 +278,7 @@ export function PickupPlanner({
             className={
               message.tone === "error"
                 ? "text-destructive text-sm"
-                : "text-sm text-emerald-700 dark:text-emerald-400"
+                : "text-success text-sm"
             }
           >
             {message.text}

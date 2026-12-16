@@ -12,7 +12,7 @@ export function staffStepDetails(step: TimelineStep) {
       </span>
       {step.email.kind === "sent" ? (
         <span className="inline-flex items-center gap-1">
-          <MailCheckIcon aria-hidden className="size-3.5 text-emerald-600" />
+          <MailCheckIcon aria-hidden className="text-success size-3.5" />
           Correo enviado
         </span>
       ) : step.email.kind === "failed" ? (

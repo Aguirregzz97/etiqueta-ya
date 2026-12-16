@@ -146,7 +146,7 @@ export default async function AdminOrdersPage({
             </form>
           </div>
         </div>
-        <nav aria-label="Vistas" className="flex gap-6 border-b">
+        <nav aria-label="Vistas" className="flex gap-4 border-b sm:gap-6">
           {(Object.keys(VIEW_LABEL) as View[]).map((v) => {
             const current = !q && v === view;
             return (
@@ -155,7 +155,8 @@ export default async function AdminOrdersPage({
                 href={VIEW_HREF[v]}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex items-center gap-2 border-b-2 pb-2.5 text-sm font-medium transition-colors",
+                  // One line each, also on phones ("En curso" wrapped).
+                  "-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 pb-2.5 text-sm font-medium whitespace-nowrap transition-colors",
                   current
                     ? "border-foreground text-foreground"
                     : "text-muted-foreground hover:text-foreground border-transparent",

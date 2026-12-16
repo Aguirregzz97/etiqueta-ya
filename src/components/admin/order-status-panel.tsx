@@ -170,8 +170,8 @@ export function OrderStatusPanel({
                 refunded
                   ? "bg-destructive"
                   : delivered
-                    ? "bg-emerald-500"
-                    : "bg-brand animate-pulse",
+                    ? "bg-success"
+                    : "bg-brand",
               )}
             />
             {label(stage)}
@@ -269,7 +269,7 @@ export function OrderStatusPanel({
           </p>
         </div>
       ) : delivered ? (
-        <p className="flex items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+        <p className="bg-success-soft text-success flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium">
           <CheckCircle2Icon className="size-4" aria-hidden />
           Pedido completado
         </p>

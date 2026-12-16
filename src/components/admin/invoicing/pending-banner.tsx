@@ -29,11 +29,11 @@ export async function PendingInvoicingBanner() {
   if (!hasPending(pending)) return null;
   return (
     <aside
-      className="flex gap-3 rounded-xl border border-amber-500/40 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+      className="border-warning/40 bg-warning-soft text-warning flex gap-3 rounded-xl border px-4 py-3 text-sm"
       data-testid="pending-invoicing"
     >
       <ReceiptTextIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <ul className="space-y-1">
+      <ul className="space-y-1 text-pretty">
         {pending.globals.map((g) => (
           <li key={g.month}>
             <span className="font-medium">

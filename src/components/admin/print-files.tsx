@@ -321,31 +321,21 @@ function Work({
   children?: ReactNode;
 }) {
   return (
-    <div
-      className="mt-4 overflow-hidden rounded-xl border text-sm"
-      data-testid={testId}
-    >
-      {facts ? (
-        <div className="bg-muted/40 grid gap-px border-b sm:grid-cols-3">
-          {facts}
-        </div>
-      ) : null}
-      <div className={cn("grid", files && "sm:grid-cols-2 sm:divide-x")}>
+    // Part of the line's card, set off by a rule (not a card in a card).
+    <div className="mt-4 space-y-4 border-t pt-4 text-sm" data-testid={testId}>
+      {facts ? <div className="grid gap-2 sm:grid-cols-3">{facts}</div> : null}
+      <div className={cn("grid gap-4", files && "sm:grid-cols-2 sm:gap-6")}>
         <Panel title="Diseño del cliente" icon={<FileImageIcon />}>
           {design}
         </Panel>
         {files ? (
-          <Panel
-            title="Archivos de impresión"
-            icon={<PrinterIcon />}
-            className="max-sm:border-t"
-          >
+          <Panel title="Archivos de impresión" icon={<PrinterIcon />}>
             {files}
           </Panel>
         ) : null}
       </div>
       {children ? (
-        <div className="space-y-1.5 border-t px-4 py-3">{children}</div>
+        <div className="space-y-1.5 border-t pt-3">{children}</div>
       ) : null}
     </div>
   );
@@ -365,7 +355,7 @@ function Panel({
   return (
     <section
       aria-label={title}
-      className={cn("space-y-2.5 px-4 py-3", className)}
+      className={cn("min-w-0 space-y-2.5", className)}
     >
       <h3 className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase [&_svg]:size-3.5">
         {icon}
@@ -388,7 +378,7 @@ function Fact({
   icon?: ReactNode;
 }) {
   return (
-    <div className="bg-card min-w-0 px-4 py-3">
+    <div className="bg-muted/50 min-w-0 rounded-lg px-3 py-2.5">
       <p className="text-muted-foreground text-xs font-medium">{label}</p>
       <p className="mt-0.5 flex items-center gap-2 text-lg leading-tight font-semibold">
         {icon}
@@ -526,7 +516,7 @@ function Notice({
         tone === "error"
           ? "text-destructive text-sm"
           : tone === "warn"
-            ? "text-sm text-amber-700 dark:text-amber-400"
+            ? "text-warning text-sm"
             : "text-muted-foreground",
       )}
     >

@@ -4,15 +4,15 @@ import type { Overview, Status, Tone } from "@/lib/orders/overview";
 import { cn } from "@/lib/utils";
 
 export const toneText: Record<Tone, string> = {
-  ok: "text-emerald-700 dark:text-emerald-400",
+  ok: "text-success",
   neutral: "text-muted-foreground",
-  warn: "text-amber-700 dark:text-amber-400",
+  warn: "text-warning",
   error: "text-destructive",
 };
 const toneDot: Record<Tone, string> = {
-  ok: "bg-emerald-500",
+  ok: "bg-success",
   neutral: "bg-muted-foreground/50",
-  warn: "bg-amber-500",
+  warn: "bg-warning",
   error: "bg-destructive",
 };
 

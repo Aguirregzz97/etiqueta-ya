@@ -132,14 +132,14 @@ export function StageToast({
       {toast.tone === "ok" ? (
         <CheckCircle2Icon
           aria-hidden
-          className="size-5 shrink-0 text-emerald-600"
+          className="text-success size-5 shrink-0"
         />
       ) : (
         <CircleAlertIcon
           aria-hidden
           className={cn(
             "size-5 shrink-0",
-            toast.tone === "error" ? "text-destructive" : "text-amber-600",
+            toast.tone === "error" ? "text-destructive" : "text-warning",
           )}
         />
       )}

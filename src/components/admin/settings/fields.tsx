@@ -40,6 +40,14 @@ export function NumberField({
     setLastShown(shown);
     setText(String(shown));
   }
+  // The line under the field: its own hint, or for inches (stored to the
+  // owner's millimetre measurements, e.g. 0.551185) the same in mm, from
+  // what the field shows; the value itself isn't rounded.
+  const note =
+    hint ??
+    (unit === "in"
+      ? `= ${(shown * 25.4).toLocaleString("es-MX", { maximumFractionDigits: 1 })} mm`
+      : null);
   return (
     <div className="min-w-0 space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium">
@@ -54,7 +62,9 @@ export function NumberField({
           disabled={disabled}
           value={text}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={
+            error ? `${id}-error` : note ? `${id}-hint` : undefined
+          }
           // A blank or partial entry ("", "-") leaves the stored value alone;
           // on blur the field shows the stored value again.
           onBlur={() => setText(String(shown))}
@@ -79,8 +89,13 @@ export function NumberField({
         <p id={`${id}-error`} className="text-destructive text-xs">
           {error}
         </p>
-      ) : hint ? (
-        <p className="text-muted-foreground text-xs">{hint}</p>
+      ) : note ? (
+        <p
+          id={`${id}-hint`}
+          className="text-muted-foreground text-xs tabular-nums"
+        >
+          {note}
+        </p>
       ) : null}
     </div>
   );

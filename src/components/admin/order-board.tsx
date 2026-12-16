@@ -15,15 +15,23 @@ import { cn } from "@/lib/utils";
 import {
   AdvanceButton,
   BoardActions,
+  BoardColumnSwitch,
   DraggableCard,
   DropColumn,
 } from "./board-actions";
 
 const TONE_CLASS: Record<AgeTone, string> = {
-  ok: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  warn: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+  ok: "bg-success-soft text-success",
+  warn: "bg-warning-soft text-warning",
   late: "bg-destructive/10 text-destructive",
 };
+
+/** The phone switch's names: short enough for a third of the screen. */
+const BOARD_SHORT_LABEL = {
+  new: "Nuevo",
+  in_production: "Producción",
+  ready: "Listo",
+} as const;
 
 const TONE_LABEL: Record<AgeTone, string> = {
   ok: "a tiempo",
@@ -41,7 +49,14 @@ export function OrderBoard({
 }) {
   return (
     <BoardActions>
-      <div className="grid items-start gap-4 md:grid-cols-3">
+      <BoardColumnSwitch
+        columns={columns.map((c) => ({
+          stage: c.stage,
+          label: BOARD_SHORT_LABEL[c.stage],
+          total: c.total,
+        }))}
+      />
+      <div className="grid items-start gap-4 max-md:mt-3 md:grid-cols-3">
         {columns.map((column) => (
           <DropColumn
             key={column.stage}

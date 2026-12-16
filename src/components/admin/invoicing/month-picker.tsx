@@ -94,28 +94,23 @@ export function MonthPicker({
                   {mark === "attention" ? (
                     <TriangleAlertIcon
                       aria-hidden
-                      className={cn(
-                        "size-3.5",
-                        !active && "text-amber-600 dark:text-amber-400",
-                      )}
+                      className={cn("size-3.5", !active && "text-warning")}
                     />
                   ) : mark === "done" ? (
                     <CheckIcon
                       aria-hidden
-                      className={cn(
-                        "size-3.5",
-                        !active && "text-emerald-600 dark:text-emerald-400",
-                      )}
+                      className={cn("size-3.5", !active && "text-success")}
                     />
                   ) : null}
                 </span>
                 <span
                   className={cn(
                     "text-xs",
-                    active ? "opacity-80" : "text-muted-foreground",
-                    !active &&
-                      mark === "attention" &&
-                      "text-amber-700 dark:text-amber-400",
+                    // Full white on the selected month: 80 % fell below AA in dark mode.
+                    active
+                      ? "text-primary-foreground"
+                      : "text-muted-foreground",
+                    !active && mark === "attention" && "text-warning",
                   )}
                 >
                   {MARK_TEXT[mark]}

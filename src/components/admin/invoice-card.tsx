@@ -108,7 +108,7 @@ export function InvoiceCard({
       <div className="flex items-center justify-between gap-2">
         <p className="font-medium">Factura</p>
         {testMode ? (
-          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[0.7rem] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+          <span className="bg-warning-soft text-warning rounded px-1.5 py-0.5 text-[0.7rem] font-semibold">
             Modo de prueba
           </span>
         ) : null}
@@ -162,7 +162,7 @@ export function InvoiceCard({
             <span className="text-muted-foreground"> · {live.uuid}</span>
           </p>
           {live.cancellationStatus === "pending" ? (
-            <p className="text-amber-700 dark:text-amber-400">
+            <p className="text-warning">
               Cancelación pendiente: esperando que el cliente la acepte.
             </p>
           ) : null}
@@ -219,7 +219,7 @@ export function InvoiceCard({
             )}
           </div>
           {refunded ? (
-            <p className="text-amber-700 dark:text-amber-400">
+            <p className="text-warning">
               El pedido se reembolsó: cancela la factura (motivo 03) si fue
               total.
             </p>

@@ -36,6 +36,9 @@ interface BoardActionsValue {
   setDragged(card: Dragged | null): void;
   /** Drops the dragged card on a column (advance, back, or nothing). */
   dropOn(to: BoardStage): void;
+  /** Phones show one column at a time: this one. */
+  shown: BoardStage;
+  setShown(stage: BoardStage): void;
 }
 
 const Ctx = createContext<BoardActionsValue | null>(null);
@@ -55,12 +58,14 @@ function useFinePointer(): boolean {
 }
 
 /**
- * Owns the board's undo toast. It lives above the cards because a moved card remounts in its new column, which
- * would drop anything kept inside it.
+ * Owns the board's undo toast and, on phones, which column shows. They
+ * live above the cards because a moved card remounts in its new column,
+ * which would drop anything kept inside it.
  */
 export function BoardActions({ children }: { children: React.ReactNode }) {
   const { toast, pending, run, undo, dismiss } = useStageToast();
   const [dragged, setDragged] = useState<Dragged | null>(null);
+  const [shown, setShown] = useState<BoardStage>("new");
   const canDrag = useFinePointer();
 
   function advance(
@@ -109,7 +114,16 @@ export function BoardActions({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ pending, canDrag, advance, dragged, setDragged, dropOn }}
+      value={{
+        pending,
+        canDrag,
+        advance,
+        dragged,
+        setDragged,
+        dropOn,
+        shown,
+        setShown,
+      }}
     >
       {children}
       <StageToast
@@ -265,7 +279,7 @@ export function DropColumn({
   className?: string;
   children: ReactNode;
 }) {
-  const { dragged, dropOn } = useBoard();
+  const { dragged, dropOn, shown } = useBoard();
   const [over, setOver] = useState(false);
   const accepts =
     dragged !== null &&
@@ -299,10 +313,56 @@ export function DropColumn({
         // Where the card can go: dashed outline; under the pointer: solid.
         accepts && "outline-brand/50 outline-2 outline-offset-2 outline-dashed",
         accepts && over && "bg-brand/10 outline-brand outline-solid",
+        // Phones: one column at a time (BoardColumnSwitch).
+        stage !== shown && "max-md:hidden",
         className,
       )}
     >
       {children}
     </section>
+  );
+}
+
+/**
+ * Phones: which column the board shows (Nuevo · En producción · Listo),
+ * with each one's count, instead of three columns stacked into one long
+ * scroll. Hidden from tablets up, where the columns sit side by side.
+ */
+export function BoardColumnSwitch({
+  columns,
+}: {
+  columns: { stage: BoardStage; label: string; total: number }[];
+}) {
+  const { shown, setShown } = useBoard();
+  return (
+    // A segmented control (pressed buttons), not tabs: no arrow keys or
+    // linked panels to promise.
+    <div
+      role="group"
+      aria-label="Columna que se muestra"
+      className="bg-muted grid grid-cols-3 gap-1 rounded-xl p-1 md:hidden"
+      data-testid="board-column-switch"
+    >
+      {columns.map((c) => {
+        const active = c.stage === shown;
+        return (
+          <button
+            key={c.stage}
+            type="button"
+            aria-pressed={active}
+            onClick={() => setShown(c.stage)}
+            className={cn(
+              "focus-visible:ring-ring flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-xs leading-tight font-medium outline-none focus-visible:ring-2",
+              active
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground",
+            )}
+          >
+            <span className="truncate">{c.label}</span>
+            <span className="tabular-nums">{c.total}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

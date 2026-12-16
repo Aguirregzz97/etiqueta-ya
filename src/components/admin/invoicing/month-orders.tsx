@@ -21,13 +21,13 @@ const CARDS: {
   title: string;
   accent: string;
 }[] = [
-  { category: "own", title: "Facturas propias", accent: "bg-emerald-500" },
+  { category: "own", title: "Facturas propias", accent: "bg-success" },
   {
     category: "global",
     title: "En la global",
     accent: "bg-muted-foreground/60",
   },
-  { category: "todo", title: "Por facturar", accent: "bg-amber-500" },
+  { category: "todo", title: "Por facturar", accent: "bg-warning" },
   { category: "problem", title: "Con problema", accent: "bg-destructive" },
 ];
 
