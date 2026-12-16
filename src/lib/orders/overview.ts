@@ -23,7 +23,17 @@ export const SECTION = {
 } as const;
 export type SectionId = (typeof SECTION)[keyof typeof SECTION];
 
-export type Tone = "ok" | "neutral" | "warn" | "error";
+/** What a link to each section says ("Ir a Envío"). */
+export const SECTION_NAME: Record<SectionId, string> = {
+  imprimir: "Impresión",
+  enviar: "Envío",
+  pago: "Pago",
+  cliente: "Cliente",
+  estado: "Estado",
+};
+
+import type { Tone } from "@/lib/tone";
+export type { Tone };
 
 export interface Status {
   text: string;

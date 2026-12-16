@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClockIcon, PackageIcon, TruckIcon } from "lucide-react";
+import { TruckIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -139,9 +139,11 @@ export function PickupPlanner({
         className="bg-card space-y-4 rounded-2xl border p-5"
         data-testid="pickups-waiting"
       >
-        <h2 className="flex items-center gap-2 font-semibold">
-          <PackageIcon aria-hidden className="size-4" />
-          Por recoger ({waiting.length})
+        <h2 className="font-semibold">
+          Guías por recoger{" "}
+          <span className="text-muted-foreground font-normal tabular-nums">
+            · {waiting.length}
+          </span>
         </h2>
         {waiting.length === 0 ? (
           <p className="text-muted-foreground text-sm">
@@ -290,10 +292,7 @@ export function PickupPlanner({
         className="bg-card space-y-4 rounded-2xl border p-5"
         data-testid="pickups-booked"
       >
-        <h2 className="flex items-center gap-2 font-semibold">
-          <CalendarClockIcon aria-hidden className="size-4" />
-          Programadas
-        </h2>
+        <h2 className="font-semibold">Recolecciones programadas</h2>
         {bookedGroups.length === 0 ? (
           <p className="text-muted-foreground text-sm">
             No hay recolecciones próximas.

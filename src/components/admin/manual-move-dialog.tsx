@@ -86,7 +86,7 @@ export function ManualMoveDialog({
           <DialogDescription>
             {tracked
               ? "Este pedido se mueve solo cuando Estafeta escanea el paquete. Hazlo a mano solo si algo salió mal;"
-              : "Los envíos pasan a Enviado cuando Estafeta escanea su guía (genérala en Enviar). Hazlo a mano solo si lo enviaste de otra forma;"}{" "}
+              : "Los envíos pasan a Enviado cuando Estafeta escanea su guía (genérala en Envío). Hazlo a mano solo si lo enviaste de otra forma;"}{" "}
             el motivo queda en el historial y le enviaremos el correo al
             cliente.
           </DialogDescription>

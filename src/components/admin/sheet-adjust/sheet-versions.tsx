@@ -25,7 +25,6 @@ import {
   type SheetAdjust,
   type SheetAdjustVersion,
 } from "@/lib/print/sheet-adjust";
-import { cn } from "@/lib/utils";
 import { SheetAdjustPanel } from "./sheet-adjust-panel";
 
 const dateFormat = new Intl.DateTimeFormat("es-MX", {
@@ -88,9 +87,10 @@ export function SheetVersions({
   return (
     <div className="space-y-2.5" data-testid={`sheet-versions-${position}`}>
       <div className="flex flex-wrap gap-2">
+        {/* The admin's one button pair: primary or the plain outline, small. */}
         <a
           href={latest.href}
-          className={cn(buttonVariants(), "shadow-xs")}
+          className={buttonVariants({ size: "sm" })}
           data-testid="sheet-download-latest"
         >
           <DownloadIcon aria-hidden />
@@ -98,7 +98,7 @@ export function SheetVersions({
         </a>
         <Button
           variant="outline"
-          className="border-brand/50 text-brand-ink hover:bg-brand/10 hover:text-brand-ink shadow-xs"
+          size="sm"
           onClick={() => {
             setNotice(null);
             setOpen(true);
@@ -132,9 +132,9 @@ export function SheetVersions({
               <a
                 href={row.href}
                 className="text-brand-ink shrink-0 font-medium hover:underline"
-                aria-label={`Descargar ${row.title}`}
+                aria-label={`Descargar hoja de ${row.title}`}
               >
-                Descargar
+                Descargar hoja
               </a>
             </li>
           ))}

@@ -70,7 +70,7 @@ function Group({
 }) {
   return (
     <div className={cn("flex items-center gap-1 xl:block", className)}>
-      <p className="text-muted-foreground hidden px-3 pb-1 text-xs font-semibold tracking-wide uppercase xl:block">
+      <p className="text-muted-foreground hidden px-3 pb-1 text-xs font-medium xl:block">
         {title}
       </p>
       <ul className="flex gap-1 xl:flex-col" aria-label={title}>

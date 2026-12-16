@@ -1,9 +1,4 @@
-import {
-  DownloadIcon,
-  FileImageIcon,
-  PrinterIcon,
-  ScissorsIcon,
-} from "lucide-react";
+import { DownloadIcon, ScissorsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { digitalLabelKind } from "@/lib/cart/kinds/digital-label";
@@ -325,14 +320,8 @@ function Work({
     <div className="mt-4 space-y-4 border-t pt-4 text-sm" data-testid={testId}>
       {facts ? <div className="grid gap-2 sm:grid-cols-3">{facts}</div> : null}
       <div className={cn("grid gap-4", files && "sm:grid-cols-2 sm:gap-6")}>
-        <Panel title="Diseño del cliente" icon={<FileImageIcon />}>
-          {design}
-        </Panel>
-        {files ? (
-          <Panel title="Archivos de impresión" icon={<PrinterIcon />}>
-            {files}
-          </Panel>
-        ) : null}
+        <Panel title="Diseño del cliente">{design}</Panel>
+        {files ? <Panel title="Archivos de impresión">{files}</Panel> : null}
       </div>
       {children ? (
         <div className="space-y-1.5 border-t pt-3">{children}</div>
@@ -343,12 +332,10 @@ function Work({
 
 function Panel({
   title,
-  icon,
   className,
   children,
 }: {
   title: string;
-  icon: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
@@ -357,10 +344,8 @@ function Panel({
       aria-label={title}
       className={cn("min-w-0 space-y-2.5", className)}
     >
-      <h3 className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase [&_svg]:size-3.5">
-        {icon}
-        {title}
-      </h3>
+      {/* The admin's small labels: sentence case, no icon ("Dirección"). */}
+      <h3 className="text-muted-foreground text-xs font-medium">{title}</h3>
       {children}
     </section>
   );
@@ -489,13 +474,11 @@ function FileButton({
   return (
     <a
       href={href}
-      className={cn(
-        buttonVariants({ variant: primary ? "default" : "outline" }),
-        "shadow-xs",
-        // Secondary files still read as buttons on the white card.
-        !primary &&
-          "border-brand/50 text-brand-ink hover:bg-brand/10 hover:text-brand-ink",
-      )}
+      // The admin's one button pair: primary or the plain outline, small.
+      className={buttonVariants({
+        variant: primary ? "default" : "outline",
+        size: "sm",
+      })}
     >
       {children}
     </a>

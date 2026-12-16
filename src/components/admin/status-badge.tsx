@@ -1,4 +1,4 @@
-import type { Tone } from "@/lib/invoicing/month-view";
+import type { Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
 const TONE: Record<Tone, string> = {
@@ -14,7 +14,10 @@ const DOT: Record<Tone, string> = {
   error: "bg-destructive",
 };
 
-/** An invoice state as a small pill with a dot (color is never alone). */
+/**
+ * A state as a small pill with a dot (color is never alone): the admin's
+ * one status pill (order summary, Facturación).
+ */
 export function StatusBadge({
   text,
   tone,

@@ -153,9 +153,7 @@ export function OrderStatusPanel({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-            Estado
-          </p>
+          <p className="text-muted-foreground text-xs font-medium">Estado</p>
           <p
             data-testid="current-stage"
             className={cn(
@@ -239,7 +237,7 @@ export function OrderStatusPanel({
               aria-hidden
               className="text-brand-ink mt-0.5 size-4 shrink-0"
             />
-            Genera la guía en Enviar: Estafeta lo pasa a Enviado cuando la
+            Genera la guía en Envío: Estafeta lo pasa a Enviado cuando la
             escanee.
           </p>
           <a
@@ -250,7 +248,7 @@ export function OrderStatusPanel({
               className: "w-full",
             })}
           >
-            Ir a Enviar
+            Ir a Envío
           </a>
         </div>
       ) : next ? (

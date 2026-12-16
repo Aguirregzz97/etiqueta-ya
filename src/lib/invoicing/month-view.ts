@@ -4,7 +4,8 @@
 import type { InvoiceRow, MonthOrder } from "./server";
 
 export type Category = "own" | "global" | "todo" | "problem";
-export type Tone = "ok" | "neutral" | "warn" | "error";
+import type { Tone } from "@/lib/tone";
+export type { Tone };
 
 /** A stamp that got no answer this long is stuck (Facturapi gives up at 30 s). */
 export const STUCK_MS = 60_000;

@@ -289,7 +289,7 @@ export default async function AdminOrderPage({
           <OrderSection
             id={SECTION.print}
             number={numberOf(customLines.length > 0 ? "print" : "products")}
-            title={customLines.length > 0 ? "Imprimir" : "Productos"}
+            title={customLines.length > 0 ? "Impresión" : "Productos"}
             status={overview.print}
           >
             <OrderLines
@@ -303,7 +303,7 @@ export default async function AdminOrderPage({
           <OrderSection
             id={SECTION.ship}
             number={numberOf("ship")}
-            title={shipped ? "Enviar" : "Entrega"}
+            title={shipped ? "Envío" : "Entrega"}
             status={overview.shipping ?? overview.delivery}
             testId="admin-delivery"
           >
@@ -334,7 +334,7 @@ export default async function AdminOrderPage({
 
           <details className="bg-card group rounded-2xl border p-5">
             <summary className="text-muted-foreground cursor-pointer text-sm font-medium select-none">
-              Actividad completa ({events.length})
+              Actividad completa · {events.length}
             </summary>
             <ul className="mt-3 space-y-2 text-sm">
               {events.map((event) => (

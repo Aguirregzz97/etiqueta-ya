@@ -33,7 +33,6 @@ import {
 } from "@/lib/print/planilla-adjust";
 import { MAX_ADJUST_NOTE } from "@/lib/print/sheet-adjust";
 import type { DigitalSettings } from "@/lib/settings/schema";
-import { cn } from "@/lib/utils";
 import { PlanillaAdjustPanel } from "./planilla-adjust-panel";
 
 const dateFormat = new Intl.DateTimeFormat("es-MX", {
@@ -110,9 +109,10 @@ export function PlanillaVersions({
   return (
     <div className="space-y-2.5" data-testid={`planilla-versions-${position}`}>
       <div className="flex flex-wrap gap-2">
+        {/* The admin's one button pair: primary or the plain outline, small. */}
         <a
           href={`${pdfPath}${q(latest)}`}
-          className={cn(buttonVariants(), "shadow-xs")}
+          className={buttonVariants({ size: "sm" })}
           data-testid="planilla-download-latest"
         >
           <DownloadIcon aria-hidden />
@@ -120,10 +120,7 @@ export function PlanillaVersions({
         </a>
         <a
           href={`${pltPath}${q(latest)}`}
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "border-brand/50 text-brand-ink hover:bg-brand/10 hover:text-brand-ink shadow-xs",
-          )}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
           data-testid="planilla-cut-latest"
         >
           <ScissorsIcon aria-hidden />
@@ -131,7 +128,7 @@ export function PlanillaVersions({
         </a>
         <Button
           variant="outline"
-          className="border-brand/50 text-brand-ink hover:bg-brand/10 hover:text-brand-ink shadow-xs"
+          size="sm"
           onClick={() => setOpen(true)}
           data-testid="planilla-adjust-open"
         >

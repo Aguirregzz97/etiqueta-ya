@@ -1,6 +1,12 @@
 import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Overview, Status, Tone } from "@/lib/orders/overview";
+import { StatusBadge } from "@/components/admin/status-badge";
+import {
+  SECTION_NAME,
+  type Overview,
+  type Status,
+  type Tone,
+} from "@/lib/orders/overview";
 import { cn } from "@/lib/utils";
 
 export const toneText: Record<Tone, string> = {
@@ -9,13 +15,6 @@ export const toneText: Record<Tone, string> = {
   warn: "text-warning",
   error: "text-destructive",
 };
-const toneDot: Record<Tone, string> = {
-  ok: "bg-success",
-  neutral: "bg-muted-foreground/50",
-  warn: "bg-warning",
-  error: "bg-destructive",
-};
-
 /**
  * The order at a glance, under its header: where it is (stage, delivery,
  * print, guía, factura), each linking to its section, and every warning of
@@ -40,17 +39,9 @@ export function OrderSummary({ overview }: { overview: Overview }) {
           <li key={chip.text}>
             <a
               href={`#${chip.section}`}
-              className="hover:bg-accent inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium"
+              className="focus-visible:ring-ring block rounded-full outline-none hover:opacity-80 focus-visible:ring-2"
             >
-              <span
-                aria-hidden
-                className={cn("size-1.5 rounded-full", toneDot[chip.tone])}
-              />
-              <span
-                className={chip.tone === "neutral" ? "" : toneText[chip.tone]}
-              >
-                {chip.text}
-              </span>
+              <StatusBadge text={chip.text} tone={chip.tone} />
             </a>
           </li>
         ))}
@@ -58,7 +49,10 @@ export function OrderSummary({ overview }: { overview: Overview }) {
       {overview.alerts.length > 0 ? (
         <div className="border-t pt-3">
           <h2 className="mb-2 text-sm font-semibold">
-            Avisos ({overview.alerts.length})
+            Avisos{" "}
+            <span className="text-muted-foreground font-normal tabular-nums">
+              · {overview.alerts.length}
+            </span>
           </h2>
           <ul className="space-y-1.5 text-sm" data-testid="order-alerts">
             {overview.alerts.map((alert, i) => (
@@ -70,7 +64,7 @@ export function OrderSummary({ overview }: { overview: Overview }) {
                   href={`#${alert.section}`}
                   className="text-brand-ink shrink-0 text-xs font-medium hover:underline"
                 >
-                  Ver
+                  Ir a {SECTION_NAME[alert.section]}
                 </a>
               </li>
             ))}
@@ -92,8 +86,9 @@ function AlertIcon({ tone }: { tone: "warn" | "error" }) {
 }
 
 /**
- * One of the page's numbered sections (1 Imprimir, 2 Enviar…), with its
- * status beside the title; `id` is the anchor the summary links to.
+ * One of the page's numbered sections (1 Impresión, 2 Envío…), with its
+ * status beside the title when it needs attention; `id` is the anchor the
+ * summary links to.
  */
 export function OrderSection({
   id,
@@ -131,7 +126,9 @@ export function OrderSection({
           </span>
           {title}
         </h2>
-        {status ? (
+        {/* Only what needs attention: the summary's chips already say the
+            rest, and the section's own content says it in full. */}
+        {status && (status.tone === "warn" || status.tone === "error") ? (
           <p className={cn("text-sm font-medium", toneText[status.tone])}>
             {status.text}
           </p>

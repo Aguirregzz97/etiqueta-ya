@@ -14,7 +14,7 @@ export interface PendingInvoicing {
   globals: { month: string; orders: number; totalCentavos: number }[];
   /**
    * Delivered orders with billing data and no invoice of their own, and
-   * the oldest month they're in (where "Revisar" goes).
+   * the oldest month they're in (where "Ver pedidos" goes).
    */
   own: { orders: number; totalCentavos: number; oldestMonth: string | null };
 }

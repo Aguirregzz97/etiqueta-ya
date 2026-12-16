@@ -422,7 +422,7 @@ test.describe("with the staging database", () => {
     await expect(
       page.getByRole("link", { name: new RegExp(`EY-${seeded.number}`) }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Limpiar" }).click();
+    await page.getByRole("link", { name: "Borrar búsqueda" }).click();
     await expect(page.getByTestId("board-column-new")).toBeVisible();
   });
 
@@ -533,7 +533,9 @@ test.describe("with the staging database", () => {
     await expect(
       label.getByRole("link", { name: /Imprimir guía/ }),
     ).toHaveAttribute("href", "https://example.com/guia.pdf");
-    await expect(label.getByRole("link", { name: "Rastrear" })).toBeVisible();
+    await expect(
+      label.getByRole("link", { name: "Rastrear envío" }),
+    ).toBeVisible();
     await expect(
       label.getByRole("link", { name: "Programar en Recolecciones" }),
     ).toBeVisible();

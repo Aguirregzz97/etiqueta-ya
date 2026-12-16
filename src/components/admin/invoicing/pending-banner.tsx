@@ -46,7 +46,7 @@ export async function PendingInvoicingBanner() {
               href={`/admin/facturacion?mes=${g.month}`}
               className="font-medium underline underline-offset-2"
             >
-              Emitirla
+              Emitir la global
             </Link>
           </li>
         ))}
@@ -64,7 +64,7 @@ export async function PendingInvoicingBanner() {
               href={`/admin/facturacion${pending.own.oldestMonth ? `?mes=${pending.own.oldestMonth}` : ""}`}
               className="font-medium underline underline-offset-2"
             >
-              Revisar
+              Ver pedidos
             </Link>
           </li>
         ) : null}

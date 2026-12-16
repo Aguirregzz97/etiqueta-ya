@@ -611,7 +611,7 @@ queue.
   canceled labels stay listed and a new one can be made; the dialog warns
   when a pickup is booked, which Envia keeps: adjust it in its panel). **Recolecciones**
   (`/admin/recolecciones`, staff, in the Panel nav;
-  `src/components/admin/pickups/pickup-planner.tsx`): "Por recoger" lists
+  `src/components/admin/pickups/pickup-planner.tsx`): "Guías por recoger" lists
   the live labels of orders in Nuevo or En producción (not yet "Enviado")
   without a pickup, or whose booked day passed ("Recolección vencida", the
   carrier didn't come; they can be booked again) (all selected), with a day, one of the next two business days in
@@ -619,7 +619,7 @@ queue.
   `isMxHoliday`, skipped; worked out again in the browser and checked on
   the server), and an hour window; "Programar recolección" books one pickup per carrier
   with all the selected tracking numbers (`scheduleLabelsPickup`,
-  `/ship/pickup/`) and records it on each label; "Programadas" groups the
+  `/ship/pickup/`) and records it on each label; "Recolecciones programadas" groups the
   upcoming ones by day with their confirmation. **Only Estafeta** is
   offered (`SHIPPING_CARRIERS`), so pickups are one truck; versions saved
   with other carriers read as Estafeta, and adding one back to the list
@@ -627,7 +627,7 @@ queue.
   `manual-move.ts`, shared by the server, the board and the order page):
   with a guía Estafeta's scans move them; without one the board card says
   "Genera la guía para enviarlo" and the status card "Genera la guía en
-  Enviar"; by hand only from ⋯ with a reason ("Lo enviamos por otra
+  Envío" with "Ir a Envío"; by hand only from ⋯ with a reason ("Lo enviamos por otra
   paquetería" and "La paquetería no escaneó el paquete" add Paquetería and
   Número de guía, filled in from the quote or label; the other reasons name
   no carrier). A shipping order sent by hand without a guía is delivered with
@@ -758,7 +758,7 @@ queue.
   action: emit/retry by hand, or its PDF/XML), four cards (Facturas
   propias, En la global, Por facturar, Con problema) that filter the
   orders table, and each order's state with its own invoice's PDF/XML or
-  "Resolver" (the order page's Factura card); states and marks are pure in
+  "Revisar factura" (the order page's Factura card); states and marks are pure in
   `month-view.ts` (`invoiceStateOf`, `monthMark`, `globalStateOf`).
   "Descargar facturas" gives the month's valid invoices (by
   `invoice.month`, own and global) in one ZIP: PDF y XML, solo PDF or solo
@@ -783,8 +783,12 @@ queue.
   the detail page leads with a summary (stage, delivery, sheets, guía and
   factura chips, and every warning in one "Avisos" list, from the pure
   `orderOverview()` in `src/lib/orders/overview.ts`), then numbered
-  sections in work order: 1 Imprimir (custom lines with their print block,
-  then "Del inventario"), 2 Enviar, 3 Pago y factura, 4 Cliente
+  sections in work order: 1 Impresión (custom lines with their print block,
+  then "Del inventario"), 2 Envío, 3 Pago y factura, 4 Cliente; a section
+  header shows its status only when it needs attention (the chips say the
+  rest; each fact once), the chips and Facturación share `StatusBadge`
+  (`src/components/admin/status-badge.tsx`), small labels are sentence case,
+  and secondary actions are the plain small outline button
   (`src/components/admin/order/`), with status and timeline beside them;
   everyone else gets 404. The admin has its own slim header (the brand
   marked "Panel", "Ver tienda" (icon only on phones), account menu, theme;

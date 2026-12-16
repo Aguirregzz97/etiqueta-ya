@@ -83,13 +83,13 @@ export default async function AdminOrdersPage({
             className="text-foreground inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
           >
             <XIcon className="size-3.5" aria-hidden />
-            Limpiar
+            Borrar búsqueda
           </Link>
         </p>
         {rows.length > 0 ? <OrderList rows={rows} showStage /> : null}
         {rows.length === limit && limit < MAX_ROWS ? (
           <Link href={`/admin/pedidos?${more}`} className="text-sm underline">
-            Ver más
+            Mostrar más pedidos
           </Link>
         ) : null}
       </>
@@ -109,7 +109,7 @@ export default async function AdminOrdersPage({
         <OrderList rows={rows} />
         {rows.length === limit && limit < MAX_ROWS ? (
           <Link href={`/admin/pedidos?${more}`} className="text-sm underline">
-            Ver más
+            Mostrar más pedidos
           </Link>
         ) : null}
       </>
@@ -127,7 +127,7 @@ export default async function AdminOrdersPage({
               role="search"
               className="relative flex-1 sm:w-80"
             >
-              {/* "Limpiar" returns to the tab the search started from. */}
+              {/* "Borrar búsqueda" returns to the tab the search started from. */}
               {view !== "active" ? (
                 <input type="hidden" name="etapa" value={view} />
               ) : null}

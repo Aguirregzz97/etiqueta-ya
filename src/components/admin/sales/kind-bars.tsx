@@ -51,7 +51,7 @@ export function KindBars({
       </ul>
       {top.length ? (
         <div className="space-y-2">
-          <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          <h3 className="text-muted-foreground text-xs font-medium">
             Más vendidos
           </h3>
           <ol className="divide-y text-sm">

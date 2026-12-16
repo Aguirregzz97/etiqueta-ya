@@ -6,7 +6,7 @@ import type { GlobalState, Tone } from "@/lib/invoicing/month-view";
 import { monthText, nextMonth } from "@/lib/invoicing/period";
 import { formatCentavos } from "@/lib/orders/email";
 import { cn } from "@/lib/utils";
-import { StatusBadge } from "./status-badge";
+import { StatusBadge } from "@/components/admin/status-badge";
 
 const plural = (n: number) => `${n} ${n === 1 ? "pedido" : "pedidos"}`;
 

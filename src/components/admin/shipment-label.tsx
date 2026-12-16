@@ -155,7 +155,7 @@ export function ShipmentLabel({
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 <ExternalLinkIcon data-icon="inline-start" />
-                Rastrear
+                Rastrear envío
               </a>
             ) : null}
             {active.pickup && !active.pickupOverdue ? null : (

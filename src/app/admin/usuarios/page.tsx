@@ -131,7 +131,7 @@ export default async function UsuariosPage({
             className="hover:text-foreground inline-flex items-center gap-1 underline-offset-4 hover:underline"
           >
             <XIcon aria-hidden className="size-3.5" />
-            Limpiar
+            Borrar búsqueda
           </Link>
         </p>
       ) : null}

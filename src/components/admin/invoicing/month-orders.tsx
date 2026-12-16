@@ -6,7 +6,7 @@ import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import type { Category, RowState } from "@/lib/invoicing/month-view";
 import { cn } from "@/lib/utils";
-import { StatusBadge } from "./status-badge";
+import { StatusBadge } from "@/components/admin/status-badge";
 
 export interface MonthRow {
   id: string;
@@ -170,7 +170,7 @@ export function MonthOrders({
                         size: "sm",
                       })}
                     >
-                      Resolver
+                      Revisar factura
                       <ArrowRightIcon data-icon="inline-end" />
                     </Link>
                   ) : null}
