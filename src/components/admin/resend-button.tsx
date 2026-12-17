@@ -44,7 +44,7 @@ export function ResendButton({
       >
         <RotateCwIcon
           data-icon="inline-start"
-          className={pending ? "animate-spin" : undefined}
+          className={pending ? "motion-safe:animate-spin" : undefined}
         />
         {pending ? "Enviando…" : "Reenviar"}
       </Button>

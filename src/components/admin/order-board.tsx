@@ -86,6 +86,8 @@ export function OrderBoard({
                       stage={column.stage}
                       fulfillment={row.fulfillment}
                       testId={`board-card-${row.number}`}
+                      // No opacity transition: Chrome loses the drag (no
+                      // drag image, no dragend) on a card mid-transition.
                       className="bg-card hover:border-foreground/20 relative rounded-xl border p-3 shadow-xs transition-colors"
                     >
                       <Link

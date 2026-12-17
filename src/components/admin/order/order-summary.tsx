@@ -39,7 +39,8 @@ export function OrderSummary({ overview }: { overview: Overview }) {
           <li key={chip.text}>
             <a
               href={`#${chip.section}`}
-              className="focus-visible:ring-ring block rounded-full outline-none hover:opacity-80 focus-visible:ring-2"
+              // Presses like the Button (0.97, 160 ms ease-out).
+              className="focus-visible:ring-ring block rounded-full transition-[scale,opacity] duration-160 ease-out outline-none hover:opacity-80 focus-visible:ring-2 active:scale-[0.97]"
             >
               <StatusBadge text={chip.text} tone={chip.tone} />
             </a>

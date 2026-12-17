@@ -78,7 +78,8 @@ export function OrderStatusPanel({
   /** The timeline and email rows, rendered on the server. */
   children: React.ReactNode;
 }) {
-  const { toast, pending, run, undo, dismiss } = useStageToast();
+  const { toast, leaving, pending, run, undo, dismiss, holdHandlers } =
+    useStageToast();
   const [refundOpen, setRefundOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const label = (s: Stage) => stageLabel(s, fulfillment);
@@ -312,9 +313,11 @@ export function OrderStatusPanel({
       ) : null}
       <StageToast
         toast={toast}
+        leaving={leaving}
         pending={pending}
         onUndo={undo}
         onClose={dismiss}
+        holdHandlers={holdHandlers}
       />
     </section>
   );

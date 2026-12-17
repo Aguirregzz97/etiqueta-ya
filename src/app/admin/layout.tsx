@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { AdminNav } from "@/components/admin/nav/admin-nav";
+import { SmoothAnchors } from "@/components/admin/smooth-anchors";
 import { PendingInvoicingBanner } from "@/components/admin/invoicing/pending-banner";
 import { isOwner, requireStaff } from "@/lib/admin/staff";
 
@@ -22,6 +23,7 @@ export default async function AdminLayout({
       {/* Only now (staff confirmed): it replaces the store's header and
           footer, so a 404 for anyone else keeps the store's. */}
       <AdminHeader />
+      <SmoothAnchors />
       {/* Wider than the store's pages: the menu sits beside the order board. */}
       <main className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-start gap-6 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8 xl:grid-cols-[12rem_minmax(0,1fr)]">
         <div className="xl:sticky xl:top-24">

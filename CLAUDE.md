@@ -829,7 +829,18 @@ queue.
   secret breaks links in emails already sent. Emails sent from the panel link
   to `BETTER_AUTH_URL` in Production (the request's origin elsewhere).
   Status changes happen in the status card: one button for the next step, an
-  undo toast right after, and a ⋯ menu to go back or mark a refund.
+  undo toast right after, and a ⋯ menu to go back or mark a refund. The
+  undo toast (`stage-toast.tsx`) lasts 10 s, paused while hovered, focused
+  or the tab is hidden, but never past 12 s (a delivered order's invoice is
+  stamped 15 s after the server's answer), and fades out in 150 ms; the
+  server also refuses undoing a delivery whose invoice is stamped or
+  stamping (reason "invoiced": "cancélala antes de regresarlo"). Under
+  reduced motion, dialogs, menus, selects and the toast fade without sliding
+  or zooming, and the sheet only fades (`globals.css`);
+  on admin pages, links to a section on the same page scroll there
+  smoothly (`SmoothAnchors` in the admin layout, `scrollIntoView`; instant
+  under reduced motion). Never a page-wide `scroll-behavior: smooth`: it
+  breaks the board's drag and drop.
   `/cuenta` is a layout (`src/app/cuenta/layout.tsx`: who's signed in, and
   a section menu, a column on wide screens and pills on phones,
   `src/components/account/account-nav.tsx`) with one page per section:

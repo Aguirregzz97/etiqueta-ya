@@ -15,6 +15,7 @@ import {
 } from "./events";
 import { afterAdvance } from "./after-advance";
 import { getOrder } from "./server";
+import { invoicesOfOrder } from "@/lib/invoicing/server";
 import { listShipments } from "@/lib/shipping/shipments";
 import {
   MANUAL_REASONS,
@@ -26,12 +27,19 @@ import { sendShopEmail, sendStageEmail } from "./notify";
 import type { Shipment } from "@/lib/shipping/delivery";
 import { STAGES, canRefund, nextStage, undoTarget, type Stage } from "./stages";
 
-/** A bit longer than the undo toast (10 s, stage-toast.tsx). */
+/**
+ * Longer than the undo toast can stay up (TOAST_MAX_MS, 12 s, in
+ * stage-toast.tsx); lower one only with the other. Undoing a delivery
+ * whose invoice exists is refused anyway ("invoiced").
+ */
 const INVOICE_AFTER_UNDO_MS = 15_000;
 
 export type AdminActionResult =
   | { ok: true }
-  | { ok: false; reason: "stale" | "email" | "invalid" | "automatic" };
+  | {
+      ok: false;
+      reason: "stale" | "email" | "invalid" | "automatic" | "invoiced";
+    };
 
 const moveInput = z.object({ orderId: z.uuid(), expected: z.enum(STAGES) });
 
@@ -75,6 +83,13 @@ async function move(
       expected === "refunded" ? await latestRefundFrom(orderId) : null,
     );
   if (!to) return { ok: false, reason: "invalid" };
+  // A delivery whose own invoice is stamped (or stamping) can't be undone
+  // here, whatever a toast still offers: cancel the invoice first.
+  if (kind === "undo" && expected === "delivered") {
+    const { own } = await invoicesOfOrder(orderId);
+    if (own.some((i) => i.status === "valid" || i.status === "creating"))
+      return { ok: false, reason: "invoiced" };
+  }
   // Shipping orders reach Enviado (and, with a guía, Entregado) from
   // Estafeta's scans; by hand only from ⋯ with a reason (`needsReason`).
   if (kind === "advance" && !manualNote) {

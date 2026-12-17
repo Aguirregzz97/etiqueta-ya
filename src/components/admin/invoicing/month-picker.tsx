@@ -82,7 +82,8 @@ export function MonthPicker({
                 href={`/admin/facturacion?mes=${month}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "focus-visible:ring-ring flex min-h-12 flex-col justify-center rounded-xl border px-3 py-1.5 text-sm leading-tight outline-none focus-visible:ring-2",
+                  // Presses like the Button (0.97, 160 ms ease-out).
+                  "focus-visible:ring-ring flex min-h-12 flex-col justify-center rounded-xl border px-3 py-1.5 text-sm leading-tight transition-[scale,background-color] duration-160 ease-out outline-none focus-visible:ring-2 active:scale-[0.97]",
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : "bg-card hover:bg-muted",

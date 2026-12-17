@@ -63,7 +63,8 @@ function useFinePointer(): boolean {
  * which would drop anything kept inside it.
  */
 export function BoardActions({ children }: { children: React.ReactNode }) {
-  const { toast, pending, run, undo, dismiss } = useStageToast();
+  const { toast, leaving, pending, run, undo, dismiss, holdHandlers } =
+    useStageToast();
   const [dragged, setDragged] = useState<Dragged | null>(null);
   const [shown, setShown] = useState<BoardStage>("new");
   const canDrag = useFinePointer();
@@ -128,9 +129,11 @@ export function BoardActions({ children }: { children: React.ReactNode }) {
       {children}
       <StageToast
         toast={toast}
+        leaving={leaving}
         pending={pending}
         onUndo={undo}
         onClose={dismiss}
+        holdHandlers={holdHandlers}
       />
     </Ctx.Provider>
   );
@@ -352,7 +355,8 @@ export function BoardColumnSwitch({
             aria-pressed={active}
             onClick={() => setShown(c.stage)}
             className={cn(
-              "focus-visible:ring-ring flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-xs leading-tight font-medium outline-none focus-visible:ring-2",
+              // Presses like the Button (0.97, 160 ms ease-out).
+              "focus-visible:ring-ring flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-xs leading-tight font-medium transition-transform duration-160 ease-out outline-none focus-visible:ring-2 active:scale-[0.97]",
               active
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground",

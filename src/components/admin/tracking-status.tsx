@@ -97,7 +97,7 @@ export function TrackingStatus({
       >
         <RefreshCwIcon
           data-icon="inline-start"
-          className={cn(pending && "animate-spin")}
+          className={cn(pending && "motion-safe:animate-spin")}
         />
         {pending ? "Consultando…" : "Sincronizar con Estafeta"}
       </Button>
