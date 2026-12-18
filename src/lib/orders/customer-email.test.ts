@@ -282,6 +282,14 @@ describe("shipping orders", () => {
     expect(sent.text).not.toContain("Joaquín García");
   });
 
+  it("leaves the branch out once it no longer matters", () => {
+    for (const stage of ["in_production", "delivered", "refunded"] as const) {
+      const mail = renderCustomerEmail({ ...order, stage }, stage, opts);
+      expect(mail.text).not.toContain("Joaquín García");
+      expect(mail.html).not.toContain(PICKUP_PLACE.mapsUrl);
+    }
+  });
+
   it("puts the branch and directions in the pickup confirmation", () => {
     const mail = renderCustomerEmail(order, "new", opts);
     expect(mail.text).toContain("Recoger en nuestra sucursal");

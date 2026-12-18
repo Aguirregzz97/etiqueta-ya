@@ -77,6 +77,14 @@ describe("reorderHref", () => {
         position: 0,
       }),
     ).toBeNull();
+    // Bought on dinlabel.com now.
+    expect(
+      reorderHref(orderId, {
+        kind: "catalog",
+        config: { slug: "software", variantId: "licencia" },
+        position: 0,
+      }),
+    ).toBeNull();
   });
 
   it("reopens a laser label in the laser designer", () => {

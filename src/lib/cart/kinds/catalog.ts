@@ -4,6 +4,7 @@ import {
   PRODUCT_SLUGS,
   type Product,
   sellingUnitOf,
+  soldElsewhere,
   variantPriceParts,
   type Variant,
 } from "@/lib/catalog/products";
@@ -56,6 +57,10 @@ export const catalogKind: KindModule<CatalogConfig> = {
   newSchema: z
     .object({ slug: z.enum(PRODUCT_SLUGS), variantId: z.string(), packSheets })
     .refine((config) => find(config) !== null, "Producto desconocido")
+    .refine(
+      (config) => !soldElsewhere(config.slug),
+      "Este producto se compra en su propio sitio",
+    )
     // New blank-sheet lines must say which pack the customer saw, and only
     // they carry one (so other products still share a line).
     .refine(
@@ -80,6 +85,17 @@ export const catalogKind: KindModule<CatalogConfig> = {
       };
     }
     const { product, variant } = found;
+    // Added before it moved to its own site: only "Quitar".
+    if (product.soldElsewhere) {
+      return {
+        title: product.name,
+        image,
+        details: [`Se compra en ${product.soldElsewhere.site}`],
+        href: `/${product.slug}`,
+        unavailable: true,
+        unavailableReason: `Ya no se vende aquí: cómpralo en ${product.soldElsewhere.site}. Quítalo para continuar.`,
+      };
+    }
     const stale = stalePack(config, variant, settings);
     if (stale !== null) {
       return {
@@ -105,7 +121,11 @@ export const catalogKind: KindModule<CatalogConfig> = {
   },
   price(config, ctx) {
     const found = find(config);
-    if (!found || stalePack(config, found.variant, ctx.settings) !== null) {
+    if (
+      !found ||
+      found.product.soldElsewhere ||
+      stalePack(config, found.variant, ctx.settings) !== null
+    ) {
       return null;
     }
     return variantPriceParts(found.variant, ctx.mxnPerUsd, ctx.settings.tienda);

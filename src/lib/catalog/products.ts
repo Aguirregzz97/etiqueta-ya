@@ -50,7 +50,18 @@ export interface Product {
   variantTitle: string;
   art: ProductArtKind;
   brandNote?: string;
-  externalLink?: { label: string; href: string };
+  /**
+   * Bought on another site, not here: the product page shows this link
+   * instead of the price and "Agregar al carrito", the Tienda cards say
+   * where, and the cart refuses it (lines already in a cart show as
+   * unavailable).
+   */
+  soldElsewhere?: { site: string; href: string };
+}
+
+/** The other site a product is bought on, or null when we sell it. */
+export function soldElsewhere(slug: string): Product["soldElsewhere"] | null {
+  return PRODUCTS.find((p) => p.slug === slug)?.soldElsewhere ?? null;
 }
 
 const NUMBER_WORDS = [
@@ -239,10 +250,7 @@ export const PRODUCTS: readonly Product[] = [
     variantTitle: "Licencia",
     art: "software",
     brandNote: "Marca de terceros",
-    externalLink: {
-      label: "Descargar demo",
-      href: "https://dinlabel.com",
-    },
+    soldElsewhere: { site: "dinlabel.com", href: "https://dinlabel.com" },
   },
 ];
 
@@ -333,6 +341,8 @@ export function fromPrice(
   mxnPerUsd: number,
   tienda: TiendaSettings,
 ): number | null {
+  // Not sold here: the cards say where instead of a price.
+  if (product.soldElsewhere) return null;
   const known = product.variants
     .map((v) => variantPriceMxn(v, mxnPerUsd, tienda))
     .filter((p): p is number => p !== null);

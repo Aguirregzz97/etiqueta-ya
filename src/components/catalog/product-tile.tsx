@@ -72,7 +72,9 @@ export function ProductTile({
             </p>
           ) : (
             <p className="text-muted-foreground text-sm">
-              Precio por confirmar
+              {product.soldElsewhere
+                ? `Se compra en ${product.soldElsewhere.site}`
+                : "Precio por confirmar"}
             </p>
           )}
           {options ? (

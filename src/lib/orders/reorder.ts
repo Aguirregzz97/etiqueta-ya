@@ -2,6 +2,7 @@
 // a custom label reopens in the configurator with the same options and
 // design; a catalog product opens its page on the same variant. Pure.
 import { KINDS } from "@/lib/cart/kinds";
+import { soldElsewhere } from "@/lib/catalog/products";
 import { ITEM_KINDS, type ItemKind } from "@/lib/cart/types";
 
 /** How many orders "Mis pedidos" lists (the most recent ones). */
@@ -58,6 +59,9 @@ export function reorderHref(
   }
   const parsed = kindModule.schema.safeParse(line.config);
   if (!parsed.success) return null;
+  // Bought on its own site now (DinLabel): nothing to order again here.
+  const slug = (parsed.data as { slug?: unknown }).slug;
+  if (typeof slug === "string" && soldElsewhere(slug)) return null;
   return kindModule.describe(parsed.data).href ?? null;
 }
 

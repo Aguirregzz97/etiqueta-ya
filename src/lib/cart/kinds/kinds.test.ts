@@ -90,8 +90,8 @@ it("needs the pack size on a new blank-sheet line", () => {
 });
 
 describe("catalog kind", () => {
-  it("accepts every product variant", () => {
-    for (const product of PRODUCTS) {
+  it("accepts every product variant we sell", () => {
+    for (const product of PRODUCTS.filter((p) => !p.soldElsewhere)) {
       for (const variant of product.variants) {
         expect(
           parseNewItem({
@@ -106,6 +106,21 @@ describe("catalog kind", () => {
         ).not.toBeNull();
       }
     }
+  });
+
+  it("refuses DinLabel (bought on dinlabel.com), and an old line can only be removed", () => {
+    const config = { slug: "software", variantId: "licencia" };
+    expect(parseNewItem({ kind: "catalog", config, quantity: 1 })).toBeNull();
+    const stored = parseItem(item({ kind: "catalog", config }));
+    expect(stored).not.toBeNull();
+    expect(
+      priceItem(stored!, { mxnPerUsd: 20, settings: DEFAULT_SETTINGS }),
+    ).toBeNull();
+    expect(describeItem(stored!)).toMatchObject({
+      title: "DinLabel",
+      details: ["Se compra en dinlabel.com"],
+      unavailable: true,
+    });
   });
 
   it("rejects unknown products and variants", () => {

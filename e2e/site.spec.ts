@@ -123,7 +123,6 @@ for (const [path, name] of [
   ["/rollos-termicos", "Rollos para impresora de etiquetas"],
   ["/ribbons", "Ribbons para impresora de etiquetas"],
   ["/impresoras", "Impresoras de etiquetas"],
-  ["/software", "DinLabel"],
 ] as const) {
   test(`${path}: price placeholder and enabled add to cart`, async ({
     page,
@@ -140,6 +139,23 @@ for (const [path, name] of [
     ).toBeEnabled();
   });
 }
+
+test("DinLabel is bought on dinlabel.com, not in the cart", async ({
+  page,
+}) => {
+  await page.goto("/software");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "DinLabel", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("sold-elsewhere")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Comprar en dinlabel\.com/ }),
+  ).toHaveAttribute("href", "https://dinlabel.com");
+  await expect(page.getByTestId("product-price")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Agregar al carrito" }),
+  ).toHaveCount(0);
+});
 
 test("laser sheets: packs of 100 at a real price", async ({ page }) => {
   await page.goto("/hojas-laser");

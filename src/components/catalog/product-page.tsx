@@ -165,42 +165,65 @@ export function ProductPage({
           ))}
         </ul>
 
-        <div className="space-y-4 rounded-xl border p-5">
-          {parts ? (
-            <PriceLines
-              className="border-b pb-3"
-              parts={parts}
-              itemsLabel="Precio sin IVA"
-            />
-          ) : null}
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p
-              className="text-3xl font-semibold tracking-tight tabular-nums"
-              data-testid="product-price"
-            >
-              {formatPrice(price)}
-            </p>
-            <p className="text-muted-foreground text-sm">
-              {sellingUnitOf(variant, tienda)}
-              {price !== null ? " · IVA incluido" : ""}
-            </p>
-          </div>
-          {price !== null && pricedInUsd(variant) ? (
-            <p className="text-muted-foreground -mt-2 text-xs">
-              Precio según el tipo de cambio del día
-            </p>
-          ) : null}
-          <Button
-            size="lg"
-            className="w-full"
-            disabled={adding || status === "loading"}
-            onClick={() => void addToCart()}
+        {product.soldElsewhere ? (
+          <div
+            className="space-y-4 rounded-xl border p-5"
+            data-testid="sold-elsewhere"
           >
-            Agregar al carrito
-          </Button>
-          <AddFeedback state={feedback} />
-        </div>
-        {costsFx ? (
+            <p className="text-pretty">
+              {product.name} se compra directamente en{" "}
+              <span className="font-medium">{product.soldElsewhere.site}</span>,
+              donde también puedes descargar la versión de prueba.
+            </p>
+            <a
+              href={product.soldElsewhere.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "lg", className: "w-full" })}
+            >
+              Comprar en {product.soldElsewhere.site}
+              <ArrowUpRightIcon aria-hidden />
+              <span className="sr-only"> (se abre en otra pestaña)</span>
+            </a>
+          </div>
+        ) : (
+          <div className="space-y-4 rounded-xl border p-5">
+            {parts ? (
+              <PriceLines
+                className="border-b pb-3"
+                parts={parts}
+                itemsLabel="Precio sin IVA"
+              />
+            ) : null}
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p
+                className="text-3xl font-semibold tracking-tight tabular-nums"
+                data-testid="product-price"
+              >
+                {formatPrice(price)}
+              </p>
+              <p className="text-muted-foreground text-sm">
+                {sellingUnitOf(variant, tienda)}
+                {price !== null ? " · IVA incluido" : ""}
+              </p>
+            </div>
+            {price !== null && pricedInUsd(variant) ? (
+              <p className="text-muted-foreground -mt-2 text-xs">
+                Precio según el tipo de cambio del día
+              </p>
+            ) : null}
+            <Button
+              size="lg"
+              className="w-full"
+              disabled={adding || status === "loading"}
+              onClick={() => void addToCart()}
+            >
+              Agregar al carrito
+            </Button>
+            <AddFeedback state={feedback} />
+          </div>
+        )}
+        {costsFx && !product.soldElsewhere ? (
           <TiendaCostBreakdown variant={variant} fx={costsFx} tienda={tienda} />
         ) : null}
 
@@ -219,18 +242,6 @@ export function ProductPage({
             ))}
           </ul>
         </section>
-
-        {product.externalLink ? (
-          <a
-            href={product.externalLink.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {product.externalLink.label}
-            <ArrowUpRightIcon aria-hidden />
-          </a>
-        ) : null}
       </div>
     </main>
   );

@@ -148,6 +148,25 @@ describe("designArt", () => {
     expect(art).toMatchObject({ w: 300, h: 200 });
   });
 
+  it("prints a new upload's crop box past the paper as the paper, like the preview", async () => {
+    const src = await PDFDocument.create();
+    const page = src.addPage([300, 200]);
+    page.drawRectangle({ x: 0, y: 0, width: 300, height: 200 });
+    // No TrimBox, a crop box larger than the paper: pdf.js previews only
+    // the paper, so new uploads print the paper. Older uploads keep the raw
+    // crop box, exactly as they always printed.
+    page.setCropBox(-20, -20, 340, 240);
+    const bytes = await src.save();
+    const doc = await PDFDocument.create();
+    expect(
+      await designArt(doc, { format: "pdf", bytes, pdfBox: "trim" }),
+    ).toMatchObject({ w: 300, h: 200 });
+    expect(await designArt(doc, { format: "pdf", bytes })).toMatchObject({
+      w: 340,
+      h: 240,
+    });
+  });
+
   it("knows a page saved turned, so it prints upright", async () => {
     const src = await PDFDocument.create();
     const page = src.addPage([300, 200]);

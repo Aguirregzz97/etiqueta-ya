@@ -19,7 +19,11 @@ Mexico. Two product lines:
    círculo and óvalo, nested on 11×17 tabloid sheets.
 2. **Catalog e-commerce** for customers who print their own labels: compact
    thermal transfer printers (up to 4" wide), DinLabel software
-   (dinlabel.com — a third-party brand we resell, not our brand), blank
+   (dinlabel.com — a third-party brand, not ours; bought on dinlabel.com:
+   its page links there instead of a price, the Tienda cards say "Se compra
+   en dinlabel.com", the cart refuses it and old cart lines show as
+   unavailable, "Pedir de nuevo" skips it; `soldElsewhere` in
+   `src/lib/catalog/products.ts`), blank
    thermal transfer rolls (4×6, 4×4, 4×2, 4×1; 500 labels/roll), and blank
    laser label sheets (1, 2, 30, 50, 80, 84 per sheet; packs whose size is an
    admin setting, 100 sheets by default).

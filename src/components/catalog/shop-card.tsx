@@ -60,7 +60,9 @@ export function ShopCard({
         <span className="text-muted-foreground">
           {from !== null
             ? `Desde ${formatPrice(from)}`
-            : "Precio por confirmar"}
+            : product.soldElsewhere
+              ? `Se compra en ${product.soldElsewhere.site}`
+              : "Precio por confirmar"}
         </span>
         <ArrowRightIcon className="lift-arrow text-brand-ink size-4" />
       </div>

@@ -154,6 +154,17 @@ describe("price helpers", () => {
     expect(
       fromPrice(withPrices([null, null]), 20, DEFAULT_SETTINGS.tienda),
     ).toBeNull();
+    // Sold on its own site: no price here, even if a variant had one.
+    expect(
+      fromPrice(
+        {
+          ...withPrices([320]),
+          soldElsewhere: { site: "dinlabel.com", href: "https://dinlabel.com" },
+        },
+        20,
+        DEFAULT_SETTINGS.tienda,
+      ),
+    ).toBeNull();
   });
 
   it("formatPrice shows MXN or the placeholder text", () => {

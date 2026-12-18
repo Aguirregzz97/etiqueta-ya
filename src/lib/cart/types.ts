@@ -70,6 +70,8 @@ export interface LineDescription {
    * what happened.
    */
   unavailable?: boolean;
+  /** Why it's unavailable, when the generic "ya no está disponible" is wrong. */
+  unavailableReason?: string;
 }
 
 /** One product type. Method syntax keeps modules assignable to KindModule<unknown>. */

@@ -282,7 +282,7 @@ export function CartView({
                 </ul>
                 {description.unavailable && !problems.has(item.id) ? (
                   <p className="text-destructive text-sm">
-                    {PROBLEM_TEXT.unavailable}
+                    {description.unavailableReason ?? PROBLEM_TEXT.unavailable}
                   </p>
                 ) : null}
                 {problems.has(item.id) ? (
