@@ -88,6 +88,19 @@ describe("touchingLabels", () => {
     expect(touchingLabels({ ...f("30"), gapYIn: 0.5 / IN })).toBeNull();
   });
 
+  it("bleeds between rows exactly when the note says they don't touch", () => {
+    const tiny = { ...findLaserFormat("30")!, gapYIn: 0.2 / IN };
+    const roomy = { ...findLaserFormat("30")!, gapYIn: 1 / IN };
+    const between = (f: typeof tiny) =>
+      adjustedLabels(f, { ...NO_ADJUST, bleedMm: 1 })[f.cols].reach.top;
+    // 0.2 mm: "las filas se tocan", and no bleed between them.
+    expect(touchingLabels(tiny)).toBe("rows");
+    expect(between(tiny)).toBe(0);
+    // 1 mm: half of it toward each row.
+    expect(touchingLabels(roomy)).toBeNull();
+    expect(between(roomy)).toBeCloseTo(0.5 / IN, 9);
+  });
+
   it("gives touching rows no bleed between them, only at the sheet's top and bottom", () => {
     const format = findLaserFormat("30")!;
     const labels = adjustedLabels(format, { ...NO_ADJUST, bleedMm: 1 });

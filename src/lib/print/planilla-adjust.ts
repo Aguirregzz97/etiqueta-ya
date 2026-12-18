@@ -76,14 +76,14 @@ export function clampPlanilla(a: PlanillaAdjust): PlanillaAdjust {
 }
 
 const perSheetAt = (
-  config: Pick<LabelConfig, "widthIn" | "heightIn">,
+  config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn">,
   digital: DigitalSettings,
   gapMm: number,
 ) =>
   layoutSheet(
     config.widthIn,
     config.heightIn,
-    digitalSheetSpec({ ...digital, labelGapMm: gapMm }),
+    digitalSheetSpec({ ...digital, labelGapMm: gapMm }, config.shape),
   ).perSheet;
 
 /**
@@ -92,7 +92,7 @@ const perSheetAt = (
  * line's space.
  */
 export function maxGapKeeping(
-  config: Pick<LabelConfig, "widthIn" | "heightIn">,
+  config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn">,
   digital: DigitalSettings,
 ): number {
   const base = perSheetAt(config, digital, digital.labelGapMm);

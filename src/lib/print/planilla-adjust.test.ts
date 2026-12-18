@@ -90,13 +90,30 @@ describe("planilla corrections", () => {
 describe("registration marks", () => {
   it("warns only when a label's outline, with its bleed, comes near a mark", async () => {
     const { bleedNearMarks } = await import("./line-layout");
-    const layout = printLayout(config, digital);
+    // The labels packed into the printable area's corner (as the layout
+    // placed them before it centered them).
+    const atCorner = (l: ReturnType<typeof printLayout>) => {
+      const [first] = l.placements;
+      return {
+        ...l,
+        placements: l.placements.map((p) => ({
+          ...p,
+          x: p.x - first.x,
+          y: p.y - first.y,
+        })),
+      };
+    };
+    const packed = atCorner(printLayout(config, digital));
     // Square corners sit ~4 mm from the top-left mark diagonally.
-    expect(bleedNearMarks(layout, config, 1 / 25.4)).toBe(false);
-    expect(bleedNearMarks(layout, config, 3 / 25.4)).toBe(true);
+    expect(bleedNearMarks(packed, config, 1 / 25.4)).toBe(false);
+    expect(bleedNearMarks(packed, config, 3 / 25.4)).toBe(true);
     // An oval of the same box keeps its curve far from the corner.
     const oval = { ...config, shape: "oval" as const };
-    expect(bleedNearMarks(printLayout(oval, digital), oval, 3 / 25.4)).toBe(
+    expect(
+      bleedNearMarks(atCorner(printLayout(oval, digital)), oval, 3 / 25.4),
+    ).toBe(false);
+    // Centered, the spare space keeps the same squares clear of the marks.
+    expect(bleedNearMarks(printLayout(config, digital), config, 3 / 25.4)).toBe(
       false,
     );
   });

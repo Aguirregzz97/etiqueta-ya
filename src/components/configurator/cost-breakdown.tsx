@@ -63,7 +63,7 @@ export function CostBreakdown({
   const facts: [string, string][] = [
     [
       "Acomodo",
-      `${perSheet} por planilla (opción ${layout.option}: ${layout.cols}×${layout.rows}${layout.cols2 * layout.rows2 ? ` + ${layout.cols2}×${layout.rows2} girada` : ""}) · ${pct(layout.usage)} aprovechado`,
+      `${perSheet} por planilla (opción ${layout.option}: ${layout.cols}×${layout.rows}${layout.cols2 * layout.rows2 ? ` + ${layout.cols2}×${layout.rows2} girada` : ""}${layout.leftOutForMarks ? ` − ${layout.leftOutForMarks} junto a las marcas` : ""}) · ${pct(layout.usage)} aprovechado`,
     ],
     ["Perímetro por etiqueta", `${num(perimeter)} in`],
     [

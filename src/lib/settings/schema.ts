@@ -54,6 +54,18 @@ export interface DigitalSettings extends ProfitRates {
   labelGapMm: number;
   /** Artwork past the cut line in the print file, millimetres (≤ half the gap). */
   bleedMm: number;
+  /**
+   * Least space between a registration mark's edge and any ink (a label's
+   * cut plus half the gap, its widest bleed), millimetres: closer labels
+   * are left out of the planilla, so the cutter's sensor doesn't take a
+   * dark design for the mark. 0 = off.
+   */
+  markClearanceMm: number;
+  /**
+   * Not a setting: `digitalForLine` sets it for order lines paid before the
+   * planilla was centered, so their files keep the old layout.
+   */
+  legacyLayout?: boolean;
 }
 
 export interface LaserSettings extends ProfitRates {
@@ -199,6 +211,7 @@ export const DEFAULT_SETTINGS: Settings = {
     sheetMarginYIn: (SHEET_IN.height - PRINTABLE_IN.height) / 2,
     labelGapMm: Math.round(LABEL_GAP_IN * 25.4 * 1e6) / 1e6,
     bleedMm: 1,
+    markClearanceMm: 5,
   },
   laser: {
     utilidad: 0,
@@ -317,6 +330,7 @@ const digital = z
     sheetMarginYIn: sheetMargin(SHEET_IN.height),
     labelGapMm: inches(25, "Debe estar entre 0 y 25 mm."),
     bleedMm: inches(12.5, "Debe estar entre 0 y 12.5 mm."),
+    markClearanceMm: inches(30, "Debe estar entre 0 y 30 mm."),
   })
   .superRefine((value, ctx) => {
     ratesRule(value, ctx);

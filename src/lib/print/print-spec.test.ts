@@ -18,12 +18,33 @@ describe("digitalForLine", () => {
     // Print-only settings stay today's.
     expect(digital.bleedMm).toBe(current.bleedMm);
   });
-  it("falls back to today's settings for older lines", () => {
+  it("falls back to today's settings for older lines, without the marks' keep-out", () => {
     expect(digitalForLine(current, null)).toEqual({
-      digital: current,
+      digital: { ...current, markClearanceMm: 0, legacyLayout: true },
       frozen: false,
     });
     expect(digitalForLine(current, { junk: true }).frozen).toBe(false);
+  });
+  it("freezes the marks' keep-out and the centered layout on new lines", () => {
+    const spec = printSpecOf({
+      ...DEFAULT_SETTINGS.digital,
+      markClearanceMm: 7,
+    });
+    expect(spec).toMatchObject({ markClearanceMm: 7, layoutVersion: 2 });
+    const { digital } = digitalForLine(current, spec);
+    expect(digital.markClearanceMm).toBe(7);
+    expect(digital.legacyLayout).toBeUndefined();
+  });
+  it("keeps lines frozen before centering packed and without keep-out", () => {
+    const spec = printSpecOf(DEFAULT_SETTINGS.digital);
+    // What checkout saved before this change: no clearance, no version.
+    const older: Record<string, unknown> = { ...spec };
+    delete older.markClearanceMm;
+    delete older.layoutVersion;
+    expect(digitalForLine(current, older)).toMatchObject({
+      digital: { markClearanceMm: 0, legacyLayout: true },
+      frozen: true,
+    });
   });
 });
 

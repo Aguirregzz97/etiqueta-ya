@@ -46,6 +46,14 @@ export const sheetAdjustSchema = z.object({
 
 export const MAX_ADJUST_NOTE = 120;
 
+/**
+ * A gap under one adjustment step (0.25 mm) leaves no room to bleed into
+ * (half of it toward each label): those labels count as touching.
+ */
+function isTouchingGap(gapIn: number): boolean {
+  return gapIn < ADJUST_STEP_MM / MM_PER_IN;
+}
+
 /** A label's place on the adjusted sheet, in inches (y down). */
 export interface AdjustedLabel {
   /** Where the label's print starts (the die cut moved by the offset). */
@@ -71,8 +79,11 @@ export function adjustedLabels(
   const dx = adjust.offsetXMm / MM_PER_IN;
   const dy = adjust.offsetYMm / MM_PER_IN;
   const bleed = adjust.bleedMm / MM_PER_IN;
-  const halfGapX = format.gapXIn / 2;
-  const halfGapY = format.gapYIn / 2;
+  // Labels that touch (a gap under one step) share no space to bleed into,
+  // the same rule the panel's note uses (`touchingLabels`).
+  const halfGap = (gap: number) => (isTouchingGap(gap) ? 0 : gap / 2);
+  const halfGapX = halfGap(format.gapXIn);
+  const halfGapY = halfGap(format.gapYIn);
   const cols = format.cols;
   return labelRects(format).map((r, i) => {
     const col = i % cols;
@@ -224,11 +235,8 @@ export function bleedPieces(
 export function touchingLabels(
   format: LaserFormat,
 ): "rows" | "cols" | "both" | null {
-  // A gap under one adjustment step (0.25 mm) leaves no room to bleed into
-  // (half of it toward each label): it counts as touching.
-  const touching = (gap: number) => gap < ADJUST_STEP_MM / MM_PER_IN;
-  const rows = format.rows > 1 && touching(format.gapYIn);
-  const cols = format.cols > 1 && touching(format.gapXIn);
+  const rows = format.rows > 1 && isTouchingGap(format.gapYIn);
+  const cols = format.cols > 1 && isTouchingGap(format.gapXIn);
   return rows && cols ? "both" : rows ? "rows" : cols ? "cols" : null;
 }
 

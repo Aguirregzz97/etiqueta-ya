@@ -118,7 +118,7 @@ export function quoteOrder(
   const layout = layoutSheet(
     config.widthIn,
     config.heightIn,
-    digitalSheetSpec(digital),
+    digitalSheetSpec(digital, config.shape),
   );
   const { perSheet } = layout;
   if (perSheet === 0) {

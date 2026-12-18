@@ -344,7 +344,25 @@ queue.
   `/api/admin/pedidos/[id]/lineas/[posicion]/planilla.pdf` and `…/corte.plt`
   (404 for everyone else), plus "Imprime N planillas". They replace the
   Illustrator "AIDCut" plugin and match its files: the PDF is 11 × 17″ in the
-  layout's orientation (same `layoutSheet` as the customer's preview) with
+  layout's orientation (same `layoutSheet` as the customer's preview and
+  the price; it keeps the workbook macro's spacing but centers the
+  arrangement in the printable area, so labels stay as far as possible
+  from the marks: a dark design next to a mark confused the cutter's
+  optical sensor. Ajustes → Planilla → "Espacio libre junto a las marcas"
+  (`digital.markClearanceMm`, default 5) leaves out any label whose cut
+  comes closer than that to a mark's edge plus half the gap, the widest
+  bleed, so it never depends on today's bleed (`leftOutForMarks`; the
+  customer sees fewer per planilla and pays for the planillas that takes).
+  Among the macro's four options with as many labels, one that comes
+  within 10 mm of a mark gives way to one at least 1 mm farther
+  (`markGapIn`). Circles and ovals are measured by their curve. A planilla
+  is never left empty: a label that fills it keeps its spot (staff get
+  `bleedNearMarks`). Checkout freezes the clearance and `layoutVersion: 2`
+  in `print_spec`; lines frozen before that, and older lines, get
+  `legacyLayout` from `digitalForLine`: packed in the corner with the
+  macro's tie and no keep-out, exactly as their files were first made, so
+  a planilla printed then still matches a cut file downloaded now, and the
+  count stays what was paid) with
   four Ø 5 mm registration marks 10 mm from the edges and a magenta feed
   arrow; artwork is cover-fitted like the preview, PDF/AI designs embedded
   as vector pages, PNG/JPG as images, others get "Colocar diseño

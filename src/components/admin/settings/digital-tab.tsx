@@ -47,7 +47,7 @@ export function DigitalTab({
   const layout = layoutSheet(
     EXAMPLE.widthIn,
     EXAMPLE.heightIn,
-    digitalSheetSpec(valid ? d : saved.digital),
+    digitalSheetSpec(valid ? d : saved.digital, EXAMPLE.shape),
   );
   return (
     <div className="space-y-6">
@@ -156,6 +156,16 @@ export function DigitalTab({
               error={errors["digital.bleedMm"]}
               disabled={disabled}
               hint="Cuánto se extiende el diseño más allá del corte. Máximo la mitad de la separación."
+            />
+            <NumberField
+              label="Espacio libre junto a las marcas"
+              unit="mm"
+              step={0.5}
+              value={d.markClearanceMm}
+              onChange={(v) => set({ markClearanceMm: v })}
+              error={errors["digital.markClearanceMm"]}
+              disabled={disabled}
+              hint="Mínimo de papel blanco entre cada marca de registro y cualquier tinta (con sangrado), para que la cortadora no confunda un diseño oscuro con la marca. Una etiqueta más cerca se quita de la planilla. 0 = sin límite."
             />
           </div>
           <figure className="bg-muted/40 mx-auto w-full max-w-52 space-y-2 rounded-xl p-3 md:max-w-none">

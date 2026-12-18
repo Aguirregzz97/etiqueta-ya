@@ -19,6 +19,13 @@ describe("diffSettings", () => {
       "Láser · 30 por hoja · margen superior 0.5″ → 0.45″",
     ]);
   });
+  it("describes a changed space next to the marks", () => {
+    const after: Settings = structuredClone(DEFAULT_SETTINGS);
+    after.digital.markClearanceMm = 8;
+    expect(diffSettings(DEFAULT_SETTINGS, after)).toEqual([
+      "Digital · espacio libre junto a las marcas 5 mm → 8 mm",
+    ]);
+  });
   it("describes the job charges, sheet costs, minimums and packs", () => {
     const after: Settings = structuredClone(DEFAULT_SETTINGS);
     after.digital.fixedMxn = 200;

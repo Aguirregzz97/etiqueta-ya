@@ -24,13 +24,13 @@ export interface PrintLayout {
 }
 
 export function printLayout(
-  config: Pick<LabelConfig, "widthIn" | "heightIn" | "labels">,
+  config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn" | "labels">,
   digital: DigitalSettings,
 ): PrintLayout {
   const layout = layoutSheet(
     config.widthIn,
     config.heightIn,
-    digitalSheetSpec(digital),
+    digitalSheetSpec(digital, config.shape),
   );
   const page = pageIn(layout.orientation);
   const sheets =

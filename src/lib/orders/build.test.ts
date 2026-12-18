@@ -118,6 +118,8 @@ describe("buildOrderLines", () => {
       sheetMarginYIn: ctx.settings.digital.sheetMarginYIn,
       labelGapMm: ctx.settings.digital.labelGapMm,
       minSheets: ctx.settings.digital.minSheets,
+      markClearanceMm: ctx.settings.digital.markClearanceMm,
+      layoutVersion: 2,
     });
   });
 
