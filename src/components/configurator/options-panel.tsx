@@ -112,6 +112,7 @@ export function OptionsPanel({
           loading={state.loadingFile}
           widthIn={config.widthIn}
           heightIn={config.heightIn}
+          warnWhiteFrame
           onFile={onFile}
         />
       </StepCard>

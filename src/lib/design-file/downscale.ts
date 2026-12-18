@@ -4,6 +4,7 @@
 // cheap filter that skips pixels, so fine text and barcodes turn to noise;
 // a copy shrunk in halving steps keeps them. Browser only.
 
+import { releaseBlankBorder } from "./blank-border";
 import type { DesignAsset } from "./types";
 
 /** The sizes we make, by the image's longest side in pixels. */
@@ -122,5 +123,6 @@ export function releaseDownscaled(src: string): void {
 export function revokeDesignAsset(asset: DesignAsset | null): void {
   if (asset?.kind !== "image") return;
   releaseDownscaled(asset.src);
+  releaseBlankBorder(asset.src);
   URL.revokeObjectURL(asset.src);
 }

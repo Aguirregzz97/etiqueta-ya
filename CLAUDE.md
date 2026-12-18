@@ -230,6 +230,13 @@ queue.
   the uploaded artwork (`designSizeIn`, `designSizeFor` in
   `src/lib/configurator/state.ts`, also set when a cart line is restored);
   once the size differs, "Usar el tamaño de mi diseño (…)" puts it back.
+- **White frame warning.** Designs print as uploaded, so a blank (white or
+  transparent) frame around the artwork, often an export's empty bleed area,
+  prints as a white border. The digital upload step measures it in the
+  browser (`src/lib/design-file/blank-border.ts`: blank on all four sides
+  of the printed label after the cover crop, at least 0.5 mm) and says so
+  ("Tu diseño tiene un borde blanco", with its width in mm). Laser labels
+  don't warn.
 - **Editing from the cart.** "Editar" links to
   `/etiquetas-para-productos?editar=<lineId>`. The configurator then shows "Editando
   un producto de tu carrito" and the button "Actualizar carrito", which replaces

@@ -2,11 +2,12 @@
 
 import {
   CheckCircle2Icon,
+  FrameIcon,
   FileIcon,
   Loader2Icon,
   UploadIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,13 @@ import {
   type ArtFit,
   type FileError,
 } from "@/lib/design-file/check-file";
+import {
+  frameWidthText,
+  measureBlankBorder,
+  printedBorderMm,
+  whiteFrameMm,
+  type BlankBorder,
+} from "@/lib/design-file/blank-border";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { cn } from "@/lib/utils";
 import { FILE_ERROR_MESSAGES, PLACEHOLDER_TIPS } from "./messages";
@@ -28,6 +36,11 @@ interface FileDropProps {
   heightIn: number;
   /** How the artwork sits in the label (digital: always "cover"). */
   fit?: ArtFit;
+  /**
+   * Warn when the design has a blank frame that will print as a white
+   * border (digital: the design is printed exactly as uploaded).
+   */
+  warnWhiteFrame?: boolean;
   onFile: (file: File) => void;
 }
 
@@ -38,10 +51,22 @@ export function FileDrop({
   widthIn,
   heightIn,
   fit = "cover",
+  warnWhiteFrame = false,
   onFile,
 }: FileDropProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  // An SVG without a size is drawn as a stand-in square, so its frame
+  // can't be measured in mm: no warning rather than a wrong one.
+  const border = useBlankBorder(
+    warnWhiteFrame && asset?.kind === "image" && !asset.sizeUnknown
+      ? asset.src
+      : null,
+  );
+  const frame =
+    border && asset?.kind === "image"
+      ? whiteFrameMm(printedBorderMm(border, asset, widthIn, heightIn))
+      : null;
 
   const openPicker = () => inputRef.current?.click();
   const dropHandlers = {
@@ -191,6 +216,9 @@ export function FileDrop({
             fit={fit}
           />
         ) : null}
+        {frame && !loading ? (
+          <WhiteFrameNote widthText={frameWidthText(frame)} />
+        ) : null}
       </div>
     </div>
   );
@@ -222,5 +250,46 @@ function LowResolutionNote({
       </strong>{" "}
       o un PDF.
     </p>
+  );
+}
+
+/** The design's blank frame, measured once its pixels load (null until then). */
+function useBlankBorder(src: string | null): BlankBorder | null {
+  const [found, setFound] = useState<{
+    src: string;
+    border: BlankBorder | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    let live = true;
+    void measureBlankBorder(src).then((border) => {
+      if (live) setFound({ src, border });
+    });
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return found && found.src === src ? found.border : null;
+}
+
+/** The design will print with a white border around it. */
+function WhiteFrameNote({ widthText }: { widthText: string }) {
+  return (
+    <div
+      data-testid="white-frame"
+      className="border-warning/40 bg-warning-soft mt-2 flex gap-3 rounded-xl border p-3 text-sm"
+    >
+      <FrameIcon className="text-warning mt-0.5 size-4 shrink-0" aria-hidden />
+      <div className="space-y-1">
+        <p className="font-medium">Tu diseño tiene un borde blanco</p>
+        <p className="text-muted-foreground text-xs leading-relaxed">
+          Imprimimos tu diseño tal como lo subiste, así que tus etiquetas
+          saldrán con un borde blanco {widthText} alrededor, como se ve en la
+          vista previa. Si no lo quieres, quítalo en tu archivo (el fondo debe
+          llegar hasta la orilla) y vuelve a subirlo. Si tu etiqueta es de fondo
+          blanco, puedes ignorar este aviso.
+        </p>
+      </div>
+    </div>
   );
 }
