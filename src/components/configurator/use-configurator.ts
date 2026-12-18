@@ -49,7 +49,8 @@ export function useConfigurator(mxnPerUsd: number, digital: DigitalSettings) {
     }
     const id = ++latestUpload.current;
     dispatch({ type: "fileLoading" });
-    const asset = await loadDesign(file, check.format);
+    // A new upload: PDFs are read as their TrimBox (pdf-box.ts).
+    const asset = await loadDesign(file, check.format, "trim");
     if (id !== latestUpload.current) {
       revoke(asset);
       return;

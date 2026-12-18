@@ -53,7 +53,13 @@ export async function GET(
       config: source.config,
       bleedIn: planilla.bleedIn,
       design:
-        source.design && bytes ? { format: source.design.format, bytes } : null,
+        source.design && bytes
+          ? {
+              format: source.design.format,
+              bytes,
+              pdfBox: source.design.pdfBox,
+            }
+          : null,
     });
     return new Response(Buffer.from(pdf), {
       headers: {

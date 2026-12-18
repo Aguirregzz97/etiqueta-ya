@@ -67,6 +67,15 @@ describe("findBlankBorder", () => {
     expect(findBlankBorder(data, w, 10)?.top).toBeCloseTo(0.1);
   });
 
+  it("stays inside the image when a thin rule is the only ink", () => {
+    // Row noise allowance 0, column allowance 1: the rule's row has ink but
+    // every column reads blank.
+    const w = 300;
+    const h = 800;
+    const data = image(w, h, { x0: 0, x1: w, y0: 400, y1: 401 });
+    expect(findBlankBorder(data, w, h)).toBeNull();
+  });
+
   it("returns null for an all-blank image", () => {
     expect(findBlankBorder(image(10, 10, null), 10, 10)).toBeNull();
   });

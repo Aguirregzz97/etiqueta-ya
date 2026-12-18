@@ -134,6 +134,13 @@
       "when": 1797297651113,
       "tag": "0018_tan_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797616172931,
+      "tag": "0019_wakeful_stone_men",
+      "breakpoints": true
     }
   ]
 }

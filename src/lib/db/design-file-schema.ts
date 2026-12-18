@@ -27,6 +27,12 @@ export const designFile = pgTable(
     heightPx: integer("height_px"),
     /** Artwork-only preview data URL (≤ MAX_THUMBNAIL_CHARS). */
     thumbnail: text("thumbnail"),
+    /**
+     * "trim": a PDF/AI uploaded since the TrimBox rule, read (preview and
+     * print files) as its TrimBox; null: the whole crop box, as before
+     * (src/lib/design-file/pdf-box.ts).
+     */
+    pdfBox: text("pdf_box"),
     /** Set once the browser's upload has finished. */
     uploadedAt: timestamp("uploaded_at"),
     /**

@@ -256,7 +256,8 @@ export function LaserDesigner({
     const id = ++latestUpload.current;
     setFileError(null);
     setLoadingFile(true);
-    const nextAsset = await loadDesign(next, check.format);
+    // A new upload: PDFs are read as their TrimBox (pdf-box.ts).
+    const nextAsset = await loadDesign(next, check.format, "trim");
     if (id !== latestUpload.current) {
       revoke(nextAsset);
       return;
@@ -717,6 +718,7 @@ export function LaserDesigner({
                   ? {
                       format: asset.format,
                       bytes: new Uint8Array(await file.arrayBuffer()),
+                      pdfBox: asset.pdfBox,
                     }
                   : null,
             });

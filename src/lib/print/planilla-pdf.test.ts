@@ -99,6 +99,55 @@ describe("designArt", () => {
     expect(art).toMatchObject({ w: 264, h: 164, turn: 0 });
   });
 
+  it("uses the TrimBox for uploads read with it, the crop box otherwise", async () => {
+    const src = await PDFDocument.create();
+    const page = src.addPage([542, 202]);
+    page.drawRectangle({ x: 9, y: 9, width: 524, height: 184 });
+    // A CorelDRAW export: 9 pt of empty bleed around a 524 × 184 label.
+    page.setTrimBox(9, 9, 524, 184);
+    const bytes = await src.save();
+    const doc = await PDFDocument.create();
+    const trimmed = await designArt(doc, {
+      format: "pdf",
+      bytes,
+      pdfBox: "trim",
+    });
+    expect(trimmed).toMatchObject({ w: 524, h: 184 });
+    const older = await designArt(doc, { format: "pdf", bytes });
+    expect(older).toMatchObject({ w: 542, h: 202 });
+  });
+
+  it("ignores a malformed TrimBox (old uploads print as before)", async () => {
+    const src = await PDFDocument.create();
+    const page = src.addPage([300, 200]);
+    page.drawRectangle({ x: 0, y: 0, width: 300, height: 200 });
+    page.node.set(PDFName.of("TrimBox"), src.context.obj([0, 0, 100]));
+    const bytes = await src.save();
+    const doc = await PDFDocument.create();
+    for (const pdfBox of ["crop", "trim"] as const) {
+      const art = await designArt(doc, { format: "pdf", bytes, pdfBox });
+      expect(art).toMatchObject({ w: 300, h: 200 });
+    }
+  });
+
+  it("measures the TrimBox against the crop box clipped to the page, like the preview", async () => {
+    const src = await PDFDocument.create();
+    const page = src.addPage([300, 200]);
+    page.drawRectangle({ x: 0, y: 0, width: 300, height: 200 });
+    // A crop box past the paper and a TrimBox a hair inside it: against
+    // the paper (what the preview measures) that's the same edge, so the
+    // print file keeps the whole page too.
+    page.setCropBox(-20, -20, 340, 240);
+    page.setTrimBox(0.25, 0.25, 299.5, 199.5);
+    const doc = await PDFDocument.create();
+    const art = await designArt(doc, {
+      format: "pdf",
+      bytes: await src.save(),
+      pdfBox: "trim",
+    });
+    expect(art).toMatchObject({ w: 300, h: 200 });
+  });
+
   it("knows a page saved turned, so it prints upright", async () => {
     const src = await PDFDocument.create();
     const page = src.addPage([300, 200]);

@@ -237,6 +237,16 @@ queue.
   of the printed label after the cover crop, at least 0.5 mm) and says so
   ("Tu diseño tiene un borde blanco", with its width in mm). Laser labels
   don't warn.
+- **PDF TrimBox.** Exports with bleed make the page bigger than the label
+  and record the label as the TrimBox. Uploads since Dec 2026 are read as
+  their TrimBox (when it's a plausible label inside the crop box,
+  `designRect` in `src/lib/design-file/pdf-box.ts`), in both designers and
+  their print files; the browser marks the upload (`prepareDesignUpload`
+  `pdfBox`, column `design_file.pdf_box` = "trim"), `/api/design-files/[id]`
+  says so in `X-Pdf-Box`, and editing, ordering again, the admin previews
+  and the print routes read it the same way. Older rows (null) keep the
+  whole crop box, so their files print exactly as before. pdf.js doesn't
+  expose the TrimBox, so `load-pdf.ts` reads it with pdf-lib.
 - **Editing from the cart.** "Editar" links to
   `/etiquetas-para-productos?editar=<lineId>`. The configurator then shows "Editando
   un producto de tu carrito" and the button "Actualizar carrito", which replaces
@@ -365,7 +375,7 @@ queue.
   the layout and "Imprime N planillas" match what was paid even after Ajustes
   change; older lines use today's settings and say so. Bleed is always
   today's (`digital.bleedMm`; saved settings from before it get at most half
-  their gap). PDF designs use their crop box and /Rotate, JPEGs their EXIF
+  their gap). PDF designs use their crop box (TrimBox for new uploads) and /Rotate, JPEGs their EXIF
   turn, as the preview shows them; a design that can't be read answers 503
   instead of a placeholder sheet. Test-domain addresses (`recipients.ts`)
   skip Resend outside production.

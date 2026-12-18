@@ -65,12 +65,16 @@ export function findBlankBorder(
   let top = 0;
   while (top < height && rowBlank(top)) top++;
   if (top === height) return null;
+  // Every scan stays inside the image: rows and columns allow different
+  // amounts of noise, so a row with ink can sit in columns that all read
+  // blank (a 1 px rule). No column with ink: no frame to speak of.
   let bottom = 0;
-  while (rowBlank(height - 1 - bottom)) bottom++;
+  while (bottom < height - top && rowBlank(height - 1 - bottom)) bottom++;
   let left = 0;
-  while (colBlank(left)) left++;
+  while (left < width && colBlank(left)) left++;
+  if (left === width) return null;
   let right = 0;
-  while (colBlank(width - 1 - right)) right++;
+  while (right < width - left && colBlank(width - 1 - right)) right++;
 
   return {
     top: top / height,

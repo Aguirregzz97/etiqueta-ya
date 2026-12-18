@@ -18,6 +18,7 @@ export async function uploadDesignFile(
     fileName: asset.fileName,
     format: asset.format,
     sizeBytes: file.size,
+    pdfBox: asset.pdfBox ?? "crop",
   });
   if (!prepared.ok) throw new Error("Could not prepare the upload");
   const [, thumbnail] = await Promise.all([

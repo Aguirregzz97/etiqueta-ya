@@ -4,7 +4,6 @@
 // settings. Nothing is stored. Loaded on demand (pdf-lib); what the confirm
 // step shows is in sample-facts.ts.
 import type { LabelConfig } from "@/lib/configurator/types";
-import type { DesignFormat } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
 import type { LaserFormat } from "@/lib/laser/formats";
 import type { DigitalSettings } from "@/lib/settings/schema";
@@ -14,7 +13,7 @@ import { printLayout } from "./line-layout";
 import { placeable } from "./placeable";
 import { buildPlanillaPdf } from "./planilla-pdf";
 import { PDFDocument } from "pdf-lib";
-import { designArt } from "./design-art";
+import { designArt, type DesignBytes } from "./design-art";
 import {
   bleedInOf,
   originalPlanilla,
@@ -33,10 +32,7 @@ export interface SampleFile {
   data: Uint8Array | string;
 }
 
-export interface SampleDesign {
-  format: DesignFormat;
-  bytes: Uint8Array;
-}
+export type SampleDesign = DesignBytes;
 
 /**
  * The design to place, or null for placeholders (not placeable, or the

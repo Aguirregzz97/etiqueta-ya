@@ -3,6 +3,7 @@
 // scripts and these are customers' private files.
 import { get } from "@vercel/blob";
 import { DESIGN_CONTENT_TYPES } from "@/lib/cart/design-files";
+import { PDF_BOX_HEADER, asPdfBox } from "@/lib/design-file/pdf-box";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { contentDisposition } from "@/lib/design-files/data-url";
 import {
@@ -42,6 +43,8 @@ export async function GET(
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "sandbox",
         "Cache-Control": "private, no-store",
+        // How the preview reads it, the same as its print files.
+        [PDF_BOX_HEADER]: asPdfBox(row.pdfBox),
       },
     });
   } catch (error) {

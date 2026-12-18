@@ -32,6 +32,8 @@ const prepareSchema = z.object({
   fileName: z.string().min(1).max(255),
   format: z.enum(formats),
   sizeBytes: z.number().int().positive().max(MAX_FILE_BYTES),
+  /** How the browser read it (absent: an older page, so the crop box). */
+  pdfBox: z.enum(["trim", "crop"]).optional(),
 });
 
 export async function prepareDesignUpload(
@@ -44,15 +46,18 @@ export async function prepareDesignUpload(
     const ownerGuestId = who.userId ? null : await ensureGuestId();
     const id = crypto.randomUUID();
     const pathname = designFilePathname(id, parsed.data.format);
-    await getDb().insert(designFile).values({
-      id,
-      ownerUserId: who.userId,
-      ownerGuestId,
-      pathname,
-      fileName: parsed.data.fileName,
-      format: parsed.data.format,
-      sizeBytes: parsed.data.sizeBytes,
-    });
+    await getDb()
+      .insert(designFile)
+      .values({
+        id,
+        ownerUserId: who.userId,
+        ownerGuestId,
+        pathname,
+        fileName: parsed.data.fileName,
+        format: parsed.data.format,
+        sizeBytes: parsed.data.sizeBytes,
+        pdfBox: parsed.data.pdfBox === "trim" ? "trim" : null,
+      });
     return { ok: true, id, pathname };
   } catch (error) {
     console.error("designs: could not prepare an upload:", error);

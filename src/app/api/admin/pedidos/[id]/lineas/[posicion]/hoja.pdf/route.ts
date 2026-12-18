@@ -59,7 +59,13 @@ export async function GET(
       format,
       fit: source.config.fit,
       design:
-        source.design && bytes ? { format: source.design.format, bytes } : null,
+        source.design && bytes
+          ? {
+              format: source.design.format,
+              bytes,
+              pdfBox: source.design.pdfBox,
+            }
+          : null,
       adjust,
     });
     const print = source.config.print === "bw" ? "BN" : "Color";

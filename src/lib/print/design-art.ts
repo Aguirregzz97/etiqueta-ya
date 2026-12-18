@@ -4,6 +4,7 @@
 // placeholder for designs that can't be placed.
 import {
   PDFDocument,
+  PDFName,
   clip,
   clipEvenOdd,
   closePath,
@@ -17,6 +18,12 @@ import {
   type PDFImage,
   type PDFPage,
 } from "pdf-lib";
+import {
+  designRect,
+  visibleCrop,
+  type PdfBox,
+  type PdfRect,
+} from "@/lib/design-file/pdf-box";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { jpegRotation, type Turn } from "./exif";
 import type { Point } from "./outline";
@@ -25,6 +32,13 @@ import { fitRect, type Rect } from "./sheet-adjust";
 const GRAY = cmyk(0, 0, 0, 0.45);
 
 export const PLACE_BY_HAND = "Colocar diseño manualmente";
+
+/** A design file's bytes, and how a PDF/AI is read (absent: crop box). */
+export interface DesignBytes {
+  format: DesignFormat;
+  bytes: Uint8Array;
+  pdfBox?: PdfBox;
+}
 
 /** A design ready to place: its size as stored, and the turn it's shown with. */
 export type Art = (
@@ -49,10 +63,21 @@ const asTurn = (angle: number): Turn => {
   return a as Turn;
 };
 
+/** The page's own TrimBox; null when it has none or it's malformed. */
+function trimBoxOf(page: PDFPage): PdfRect | null {
+  // getTrimBox() falls back to the crop box: only a real TrimBox counts.
+  if (!page.node.get(PDFName.of("TrimBox"))) return null;
+  try {
+    return page.getTrimBox();
+  } catch {
+    return null;
+  }
+}
+
 /** The design as something drawable; null when it can't be placed. */
 export async function designArt(
   doc: PDFDocument,
-  design: { format: DesignFormat; bytes: Uint8Array } | null,
+  design: DesignBytes | null,
 ): Promise<Art | null> {
   if (!design) return null;
   try {
@@ -78,14 +103,24 @@ export async function designArt(
         };
       }
       // An AI file saved with PDF content embeds like a PDF: page 1, cut to
-      // its crop box and turned by its /Rotate, as the configurator shows it.
+      // its crop box (or TrimBox, pdf-box.ts) and turned by its /Rotate, as
+      // the configurator shows it.
       case "pdf":
       case "ai": {
         const src = await PDFDocument.load(design.bytes, {
           ignoreEncryption: true,
         });
         const page = src.getPage(0);
-        const box = page.getCropBox();
+        // Older uploads: the raw crop box, exactly as before. New ones: the
+        // TrimBox rule against the crop box as the preview measured it.
+        const box =
+          design.pdfBox === "trim"
+            ? designRect(
+                visibleCrop(page.getCropBox(), page.getMediaBox()),
+                trimBoxOf(page),
+                "trim",
+              )
+            : page.getCropBox();
         const obj = await doc.embedPage(page, {
           left: box.x,
           bottom: box.y,

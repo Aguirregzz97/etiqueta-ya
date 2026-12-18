@@ -355,6 +355,7 @@ export function Configurator({
                   ? {
                       format: sampleAsset.format,
                       bytes: new Uint8Array(await file.arrayBuffer()),
+                      pdfBox: sampleAsset.pdfBox,
                     }
                   : null,
             });

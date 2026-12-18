@@ -14,12 +14,12 @@ import {
   rectangle,
 } from "pdf-lib";
 import type { LabelConfig } from "@/lib/configurator/types";
-import type { DesignFormat } from "@/lib/design-file/types";
 import { MARK, arrowIn, markCentersIn } from "./frame";
 import {
   clipRing,
   clipTo,
   designArt,
+  type DesignBytes,
   displayedSize,
   drawFitted,
   drawInRect,
@@ -61,7 +61,7 @@ export async function buildPlanillaPdf({
    * and ovals fill the ring past their curved cut in bands, `radialBleedBands`).
    */
   bleedIn: number;
-  design: { format: DesignFormat; bytes: Uint8Array } | null;
+  design: DesignBytes | null;
 }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle("Planilla");

@@ -13,12 +13,12 @@ import {
   pushGraphicsState,
   rectangle,
 } from "pdf-lib";
-import type { DesignFormat } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
 import { LETTER_IN, type LaserFormat } from "@/lib/laser/formats";
 import {
   clipTo,
   designArt,
+  type DesignBytes,
   drawFitted,
   drawInRect,
   drawPlaceholder,
@@ -42,7 +42,7 @@ export async function buildLaserSheetPdf({
   /** The format with the line's layout (margins and gaps). */
   format: LaserFormat;
   fit: FitMode;
-  design: { format: DesignFormat; bytes: Uint8Array } | null;
+  design: DesignBytes | null;
   /** Staff's correction for the printer (moves and bleed); none by default. */
   adjust?: SheetAdjust;
 }): Promise<Uint8Array> {

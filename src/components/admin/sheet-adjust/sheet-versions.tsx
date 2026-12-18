@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { loadDesign } from "@/lib/design-file/load-design";
+import { PDF_BOX_HEADER, asPdfBox } from "@/lib/design-file/pdf-box";
 import type { DesignFormat } from "@/lib/design-file/types";
 import type { FitMode } from "@/lib/laser/fit";
 import type { LaserFormat } from "@/lib/laser/formats";
@@ -185,7 +186,11 @@ export function useDesignSrc(
         const res = await fetch(`/api/design-files/${design.id}`);
         if (!res.ok) throw new Error(`design ${res.status}`);
         const file = new File([await res.blob()], design.fileName);
-        const asset = await loadDesign(file, design.format);
+        const asset = await loadDesign(
+          file,
+          design.format,
+          asPdfBox(res.headers.get(PDF_BOX_HEADER)),
+        );
         made = asset.kind === "image" ? asset.src : null;
         // Closed before it loaded: nobody will show it.
         if (!live) {

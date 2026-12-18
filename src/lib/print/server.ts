@@ -9,10 +9,18 @@ import {
 } from "@/lib/cart/kinds/laser-label";
 import { getDb } from "@/lib/db";
 import { designFile, order, orderLine } from "@/lib/db/schema";
+import { asPdfBox, type PdfBox } from "@/lib/design-file/pdf-box";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { designsBlobToken } from "@/lib/design-files/server";
 import type { LabelConfig } from "@/lib/configurator/types";
 import { orderLabel } from "@/lib/orders/types";
+
+/** A line's design file: where it is, and how a PDF/AI is read. */
+export interface PrintDesign {
+  pathname: string;
+  format: DesignFormat;
+  pdfBox: PdfBox;
+}
 
 export interface PrintSource {
   /** "EY-1042-1 Etiquetas personalizadas": the files' base name. */
@@ -21,7 +29,7 @@ export interface PrintSource {
   /** The planilla settings it was priced with (unknown: validated later). */
   printSpec: unknown;
   /** The design file's row, when the line has one. */
-  design: { pathname: string; format: DesignFormat } | null;
+  design: PrintDesign | null;
 }
 
 /** A paid order's line by position, with its design file; null otherwise. */
@@ -45,15 +53,23 @@ async function paidLine(orderId: string, position: string) {
     .where(and(eq(orderLine.orderId, orderId), eq(orderLine.position, pos)))
     .limit(1);
   if (!row || row.status !== "paid") return null;
-  let design: { pathname: string; format: DesignFormat } | null = null;
+  let design: PrintDesign | null = null;
   if (row.designFileId) {
     const [file] = await db
-      .select({ pathname: designFile.pathname, format: designFile.format })
+      .select({
+        pathname: designFile.pathname,
+        format: designFile.format,
+        pdfBox: designFile.pdfBox,
+      })
       .from(designFile)
       .where(eq(designFile.id, row.designFileId))
       .limit(1);
     if (file) {
-      design = { pathname: file.pathname, format: file.format as DesignFormat };
+      design = {
+        pathname: file.pathname,
+        format: file.format as DesignFormat,
+        pdfBox: asPdfBox(file.pdfBox),
+      };
     }
   }
   return {
@@ -84,7 +100,7 @@ export interface LaserPrintSource {
   name: string;
   config: LaserLabelConfig;
   printSpec: unknown;
-  design: { pathname: string; format: DesignFormat } | null;
+  design: PrintDesign | null;
 }
 
 /** A paid order's laser-label line, by position; null for anything else. */
