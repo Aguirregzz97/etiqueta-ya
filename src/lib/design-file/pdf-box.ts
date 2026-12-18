@@ -69,7 +69,11 @@ export function designRect(
  * media box, or the media box when they don't overlap. The preview measures
  * the TrimBox against this, so the print files must too.
  */
-export function visibleCrop(crop: PdfRect, media: PdfRect): PdfRect {
+export function visibleCrop(rawCrop: PdfRect, rawMedia: PdfRect): PdfRect {
+  // pdf-lib keeps a box's corners as written ([x2 y2 x1 y1] gives a
+  // negative size); pdf.js puts them in order, so do the same.
+  const crop = ordered(rawCrop);
+  const media = ordered(rawMedia);
   const left = Math.max(crop.x, media.x);
   const bottom = Math.max(crop.y, media.y);
   const right = Math.min(crop.x + crop.width, media.x + media.width);
@@ -77,6 +81,16 @@ export function visibleCrop(crop: PdfRect, media: PdfRect): PdfRect {
   return right > left && top > bottom
     ? { x: left, y: bottom, width: right - left, height: top - bottom }
     : media;
+}
+
+/** The same rectangle with a positive width and height. */
+function ordered(r: PdfRect): PdfRect {
+  return {
+    x: Math.min(r.x, r.x + r.width),
+    y: Math.min(r.y, r.y + r.height),
+    width: Math.abs(r.width),
+    height: Math.abs(r.height),
+  };
 }
 
 /** Response header of /api/design-files/[id] that says how to read the file. */

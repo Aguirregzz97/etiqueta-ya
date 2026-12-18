@@ -17,6 +17,7 @@ import {
   type Thumbs,
 } from "./email-parts";
 import { addressLines } from "@/lib/shipping/delivery";
+import { PICKUP_PLACE } from "@/lib/pickup";
 import type { Stage } from "./stages";
 import { orderLabel, type OrderRecord } from "./types";
 
@@ -38,10 +39,12 @@ const COPY: Record<
     message:
       "Ya estamos imprimiendo tus etiquetas. Te avisaremos cuando esté listo.",
   },
+  // Pickup orders only: shipping ones get "va en camino" instead.
   ready: {
-    subject: (l) => `Tu pedido ${l} está listo`,
-    heading: "Tu pedido está listo",
-    message: "Te contactaremos para coordinar la entrega.",
+    subject: (l) => `Tu pedido ${l} está listo para recoger`,
+    heading: "Tu pedido está listo para recoger",
+    message:
+      "Ya puedes pasar por él a nuestra sucursal. Menciona tu número de pedido al llegar.",
   },
   delivered: {
     subject: (l) => `Tu pedido ${l} fue entregado`,
@@ -114,13 +117,19 @@ export function renderCustomerEmail(
           : "Preparamos tu pedido y te avisaremos cuando esté listo para recoger."
         : shipped
           ? "Tus etiquetas estarán listas en 3 días hábiles y con envío llegan en unos 2 días más."
-          : "Tus etiquetas estarán listas en 3 días hábiles. Te avisaremos para que pases por ellas.";
+          : "Tus etiquetas estarán listas en 3 días hábiles. Te avisaremos para que pases por ellas a nuestra sucursal.";
+  const pickupLines = [
+    ...PICKUP_PLACE.lines,
+    ...(PICKUP_PLACE.hours ? [`Horario: ${PICKUP_PLACE.hours}`] : []),
+  ];
   const delivery = shipped
     ? [
         "Envío a domicilio",
         ...(order.shippingAddress ? addressLines(order.shippingAddress) : []),
       ]
-    : ["Recoger en Monterrey"];
+    : ["Recoger en nuestra sucursal", ...pickupLines];
+  // Where to pick it up, in the "listo" email.
+  const pickupReady = stage === "ready" && !shipped;
   const shippingRow =
     order.shippingCentavos > 0
       ? `Envío: ${formatCentavos(order.shippingCentavos)}`
@@ -151,7 +160,14 @@ export function renderCustomerEmail(
         shippingRow
           ? `<tr><td style="padding:8px 0;${secondary}">Envío</td><td align="right" style="padding:8px 0;${body}">${formatCentavos(order.shippingCentavos)}</td></tr>`
           : ""
-      }<tr><td style="padding-top:12px;border-top:2px solid ${C.border};${body}">Total (IVA incluido)</td><td align="right" style="padding-top:12px;border-top:2px solid ${C.border};font-family:${FONT};font-size:20px;font-weight:700;color:${C.text}">${total}</td></tr></table><div style="${secondary};margin-top:12px"><strong>Entrega</strong><br>${delivery.map(escapeHtml).join("<br>")}</div>`
+      }<tr><td style="padding-top:12px;border-top:2px solid ${C.border};${body}">Total (IVA incluido)</td><td align="right" style="padding-top:12px;border-top:2px solid ${C.border};font-family:${FONT};font-size:20px;font-weight:700;color:${C.text}">${total}</td></tr></table><div style="${secondary};margin-top:12px"><strong>Entrega</strong><br>${delivery.map(escapeHtml).join("<br>")}${
+        shipped
+          ? ""
+          : `<br><a href="${escapeHtml(PICKUP_PLACE.mapsUrl)}" style="color:${C.primary};font-weight:600">Cómo llegar</a>`
+      }</div>`
+    : "";
+  const pickupBox = pickupReady
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr><td style="background:${C.infoBg};border:1px solid ${C.infoBorder};border-radius:10px;padding:12px 14px;${body};font-size:14px"><strong>${escapeHtml(PICKUP_PLACE.name)}</strong><br>${pickupLines.map(escapeHtml).join("<br>")}<div style="margin:10px 0 0">${outlineButton(escapeHtml(PICKUP_PLACE.mapsUrl), "Cómo llegar")}</div></td></tr></table>`
     : "";
   const nextBox = next
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:4px"><tr><td style="background:${C.infoBg};border:1px solid ${C.infoBorder};border-radius:10px;padding:12px 14px;${body};font-size:14px"><strong>¿Qué sigue?</strong> ${escapeHtml(next)}</td></tr></table>`
@@ -167,6 +183,7 @@ export function renderCustomerEmail(
 <p style="${body};margin:8px 0 0">${escapeHtml(copy.message)}</p>
 ${tracking.length ? `<p style="${body};margin:8px 0 0">${tracking.map(escapeHtml).join("<br>")}</p>` : ""}
 ${trackUrl ? `<div style="margin:12px 0 0">${outlineButton(escapeHtml(trackUrl), "Rastrear envío")}</div>` : ""}
+${pickupBox}
 ${track ? progressBar(stage, order.fulfillment) : ""}
 ${nextBox}
 ${summary}
@@ -179,6 +196,14 @@ ${button(orderUrl, "Ver mi pedido")}`,
     copy.message,
     ...tracking,
     ...(trackUrl ? [`Rastrear envío: ${trackUrl}`] : []),
+    ...(pickupReady
+      ? [
+          "",
+          `${PICKUP_PLACE.name}:`,
+          ...pickupLines.map((l) => `  ${l}`),
+          `Cómo llegar: ${PICKUP_PLACE.mapsUrl}`,
+        ]
+      : []),
     ...(track ? ["", progressText(stage, order.fulfillment)] : []),
     ...(next ? ["", `¿Qué sigue? ${next}`] : []),
     ...(withLines
@@ -195,6 +220,7 @@ ${button(orderUrl, "Ver mi pedido")}`,
           "",
           "Entrega:",
           ...delivery.map((l) => `  ${l}`),
+          ...(shipped ? [] : [`  Cómo llegar: ${PICKUP_PLACE.mapsUrl}`]),
         ]
       : []),
     "",

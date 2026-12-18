@@ -15,6 +15,7 @@ import {
   WineIcon,
   type LucideIcon,
 } from "lucide-react";
+import { PICKUP_PLACE } from "./pickup";
 import type { LabelKind } from "./site";
 
 export type StepArt =
@@ -193,8 +194,7 @@ export function faqItems(): FaqItem[] {
     },
     {
       question: "¿Hacen envíos?",
-      answer:
-        "Sí, a todo México por paquetería. Al pagar, con tu dirección, calculamos el envío: estándar o, si quieres, express. También puedes recogerlas gratis en Monterrey.",
+      answer: `Sí, a todo México por paquetería. Al pagar, con tu dirección, calculamos el envío: estándar o, si quieres, express. También puedes recogerlas gratis en nuestra sucursal en Monterrey (${PICKUP_PLACE.colonia}; la dirección está al pie de la página).`,
     },
     {
       question: "¿Es seguro pagar en línea?",

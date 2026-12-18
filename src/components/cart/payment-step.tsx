@@ -10,6 +10,7 @@ import { ArrowLeftIcon, Loader2Icon, LockIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRef, useState } from "react";
 import { PriceLines } from "@/components/pricing/price-lines";
+import { PickupPlace } from "@/components/site/pickup-place";
 import { Button } from "@/components/ui/button";
 import { quoteCheckoutShipping } from "@/lib/orders/shipping-actions";
 import { partsWithShipping, type PriceParts } from "@/lib/pricing/parts";
@@ -267,7 +268,16 @@ function Payment({
           parts={partsWithShipping(parts, shippingMxn ?? 0)}
           itemsLabel="Productos"
         />
-        {shipping ? <ShippingRow ship={ship} option={option} /> : null}
+        {shipping ? (
+          <ShippingRow ship={ship} option={option} />
+        ) : (
+          <div className="border-b pb-3" data-testid="pickup-place">
+            <p className="text-muted-foreground text-sm">
+              Recoges en nuestra sucursal:
+            </p>
+            <PickupPlace className="mt-1" />
+          </div>
+        )}
         <div className="flex items-baseline justify-between">
           <p className="text-muted-foreground">
             {shipping && shippingMxn === null ? "Total sin envío" : "Total"}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PICKUP_PLACE } from "@/lib/pickup";
 import { renderCustomerEmail } from "./customer-email";
 import type { OrderRecord } from "./types";
 
@@ -52,7 +53,7 @@ describe("renderCustomerEmail", () => {
       "Tu pedido EY-1042 está en producción",
     );
     expect(renderCustomerEmail(order, "ready", opts).subject).toBe(
-      "Tu pedido EY-1042 está listo",
+      "Tu pedido EY-1042 está listo para recoger",
     );
     expect(renderCustomerEmail(order, "delivered", opts).subject).toBe(
       "Tu pedido EY-1042 fue entregado",
@@ -264,5 +265,28 @@ describe("shipping orders", () => {
     const mail = renderCustomerEmail(order, "ready", opts);
     expect(mail.subject).toContain("está listo");
     expect(mail.text).toContain("Listo para recoger");
+  });
+
+  it("says where to pick it up, with directions, when it's ready", () => {
+    const mail = renderCustomerEmail(order, "ready", opts);
+    for (const part of [mail.html, mail.text]) {
+      expect(part).toContain("C. Joaquín García 256");
+      expect(part).toContain("64380 Monterrey, N.L.");
+      expect(part).toContain(PICKUP_PLACE.mapsUrl);
+    }
+    expect(mail.html).toContain("Cómo llegar");
+    expect(mail.text).toContain("Horario: Lunes a viernes, 8:30 a 18:00");
+    expect(mail.text).toContain("Menciona tu número de pedido");
+    // Shipping orders get no branch address.
+    const sent = renderCustomerEmail(shipped, "ready", opts);
+    expect(sent.text).not.toContain("Joaquín García");
+  });
+
+  it("puts the branch and directions in the pickup confirmation", () => {
+    const mail = renderCustomerEmail(order, "new", opts);
+    expect(mail.text).toContain("Recoger en nuestra sucursal");
+    expect(mail.text).toContain("Burócratas del Estado");
+    expect(mail.text).toContain(`Cómo llegar: ${PICKUP_PLACE.mapsUrl}`);
+    expect(mail.html).toContain(`href="${PICKUP_PLACE.mapsUrl}"`);
   });
 });

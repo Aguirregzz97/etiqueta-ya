@@ -15,6 +15,7 @@ import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { SyncCartAfterPayment } from "@/components/orders/sync-cart-after-payment";
 import { ContactLinks } from "@/components/site/contact-links";
+import { PickupPlace } from "@/components/site/pickup-place";
 import { getRequester } from "@/lib/design-files/server";
 import {
   confirmWithStripe,
@@ -83,7 +84,9 @@ const STATUS_TEXT: Record<OrderStatus, string> = {
 const STAGE_TEXT: Record<Stage, string> = {
   new: "Pago recibido. Te avisaremos cuando tu pedido entre a producción.",
   in_production: "Tu pedido está en producción.",
-  ready: "Tu pedido está listo. Te contactaremos para coordinar la entrega.",
+  // Shipping orders say "va en camino" instead (below).
+  ready:
+    "Tu pedido está listo. Ya puedes pasar por él a nuestra sucursal; menciona tu número de pedido.",
   delivered: "Tu pedido fue entregado. ¡Gracias por tu compra!",
   refunded: "Este pedido fue reembolsado.",
 };
@@ -250,6 +253,9 @@ export default async function OrderPage({
                     ? "Tu pedido va en camino."
                     : STAGE_TEXT[order.stage]}
                 </p>
+                {order.stage === "ready" && order.fulfillment === "pickup" ? (
+                  <PickupPlace className="pt-1" />
+                ) : null}
                 {order.fulfillment === "shipping" &&
                 (order.carrier || order.trackingNumber) ? (
                   <div className="space-y-2">
@@ -394,13 +400,18 @@ export default async function OrderPage({
                   <p className="text-foreground font-medium">
                     {order.fulfillment === "shipping"
                       ? "Envío a domicilio"
-                      : "Recoger en Monterrey"}
+                      : "Recoger en nuestra sucursal"}
                   </p>
-                  {order.fulfillment === "shipping" && order.shippingAddress
-                    ? addressLines(order.shippingAddress).map((line, i) => (
+                  {order.fulfillment === "shipping" ? (
+                    order.shippingAddress ? (
+                      addressLines(order.shippingAddress).map((line, i) => (
                         <p key={i}>{line}</p>
                       ))
-                    : null}
+                    ) : null
+                  ) : // Once ready, the status card already shows it.
+                  order.stage === "ready" ? null : (
+                    <PickupPlace className="mt-1" />
+                  )}
                 </div>
               </div>
             )}

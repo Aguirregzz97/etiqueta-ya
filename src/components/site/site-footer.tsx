@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { CONTACT, NAV_LINKS } from "@/lib/site";
+import { PickupPlace } from "./pickup-place";
 
 // Phones: each link a 44 px row, so a thumb lands on the right one.
 const linkClass =
@@ -33,7 +34,10 @@ export function SiteFooter() {
           <p className="font-semibold">
             Etiqueta<span className="text-brand-ink">Ya</span>
           </p>
-          <p className="text-muted-foreground">Monterrey, Nuevo León</p>
+          <PickupPlace />
+          <p className="text-muted-foreground text-xs">
+            Aquí recoges tus pedidos.
+          </p>
           {CONTACT.email ? (
             <p className="text-muted-foreground">{CONTACT.email}</p>
           ) : null}

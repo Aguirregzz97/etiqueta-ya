@@ -66,8 +66,15 @@ describe("visibleCrop", () => {
   });
 
   it("falls back to the media box when they don't overlap", () => {
-    expect(visibleCrop({ x: 200, y: 0, width: 10, height: 10 }, media)).toBe(
+    expect(visibleCrop({ x: 200, y: 0, width: 10, height: 10 }, media)).toEqual(
       media,
     );
+  });
+
+  it("reads a crop box written with its corners swapped, like pdf.js", () => {
+    // [60 40 10 10] in the file: pdf-lib reports a negative size.
+    expect(
+      visibleCrop({ x: 60, y: 40, width: -50, height: -30 }, media),
+    ).toEqual({ x: 10, y: 10, width: 50, height: 30 });
   });
 });

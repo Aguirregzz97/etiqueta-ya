@@ -246,7 +246,12 @@ queue.
   says so in `X-Pdf-Box`, and editing, ordering again, the admin previews
   and the print routes read it the same way. Older rows (null) keep the
   whole crop box, so their files print exactly as before. pdf.js doesn't
-  expose the TrimBox, so `load-pdf.ts` reads it with pdf-lib.
+  expose the TrimBox, so `load-pdf.ts` reads it with pdf-lib (only files up
+  to 15 MB; larger ones, and files pdf-lib can't parse, are stored as crop).
+  Rolling back to a build from before `pdf_box` prints the "trim" uploads
+  made since with their whole page (the export's bleed as a white border,
+  unlike what the customer saw and paid for); fix forward instead of
+  rolling back across it.
 - **Editing from the cart.** "Editar" links to
   `/etiquetas-para-productos?editar=<lineId>`. The configurator then shows "Editando
   un producto de tu carrito" and the button "Actualizar carrito", which replaces
@@ -528,6 +533,13 @@ queue.
   payment-in-progress) orders. Two concurrent deliveries of the same event can
   rarely send the shop email twice; accepted.
 
+  Pickup is at the branch in `PICKUP_PLACE` (`src/lib/pickup.ts`, no
+  imports so `label-kinds.ts` can use it too: address, colonia, Google Maps
+  link, hours), shown with "Cómo llegar" by
+  `PickupPlace` (`src/components/site/pickup-place.tsx`) when "Recoger" is
+  picked in the cart, in the payment step, on `/pedido/[id]` (and its
+  "listo" status), in the footer, and in the customer emails (the
+  confirmation's Entrega, and the "listo para recoger" email's box).
   Delivery: the cart's "Entrega" picker (pickup in Monterrey, free; or
   shipping anywhere in Mexico) is kept in localStorage
   (`etiquetaya:delivery:v1`); the address and the shipping price come in

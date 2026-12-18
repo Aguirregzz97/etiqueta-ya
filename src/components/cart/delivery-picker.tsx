@@ -1,6 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import { PickupPlace } from "@/components/site/pickup-place";
+import { PICKUP_PLACE } from "@/lib/pickup";
 import type { DeliveryDraft } from "@/lib/shipping/storage";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +42,23 @@ export function DeliveryPicker({
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-sm font-medium">Entrega</legend>
-      {option("pickup", "Recoger en Monterrey", "Gratis")}
+      {option(
+        "pickup",
+        "Recoger en Monterrey",
+        `Gratis, en nuestra sucursal en ${PICKUP_PLACE.colonia}.`,
+      )}
+      {/* Outside the label: its link mustn't toggle the choice. */}
+      {value.method === "pickup" ? (
+        <div
+          className="bg-muted/40 space-y-2 rounded-xl border border-dashed p-3 text-sm"
+          data-testid="pickup-place"
+        >
+          <PickupPlace />
+          <p className="text-muted-foreground text-xs">
+            Te avisamos por correo cuando tu pedido esté listo para recoger.
+          </p>
+        </div>
+      ) : null}
       {option(
         "shipping",
         "Envío a domicilio",
