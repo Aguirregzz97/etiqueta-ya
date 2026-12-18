@@ -12,6 +12,8 @@ import {
   adjustText,
   adjustedLabels,
   sheetAdjustSchema,
+  touchingLabels,
+  touchingLabelsText,
 } from "./sheet-adjust";
 
 const IN = 25.4;
@@ -65,6 +67,41 @@ describe("adjustedLabels", () => {
       bleedMm: 2,
     });
     expect(only.reach.left).toBe(0);
+  });
+});
+
+describe("touchingLabels", () => {
+  it("says where labels touch, so the bleed can't go between them", () => {
+    const f = (id: string) => findLaserFormat(id)!;
+    // 30, 80 and 84 per sheet: rows touch, columns have a gap.
+    for (const id of ["30", "80", "84"]) {
+      expect(touchingLabels(f(id))).toBe("rows");
+      expect(touchingLabelsText(f(id))).toContain("las filas se tocan");
+    }
+    expect(touchingLabels(f("50"))).toBe("both");
+    // One label per sheet: nothing to touch.
+    expect(touchingLabels(f("1"))).toBeNull();
+    expect(touchingLabelsText(f("1"))).toBe("");
+    // A gap typed in Ajustes too small to bleed into still touches; a real
+    // one (half a millimetre) doesn't.
+    expect(touchingLabels({ ...f("30"), gapYIn: 0.001 })).toBe("rows");
+    expect(touchingLabels({ ...f("30"), gapYIn: 0.5 / IN })).toBeNull();
+  });
+
+  it("gives touching rows no bleed between them, only at the sheet's top and bottom", () => {
+    const format = findLaserFormat("30")!;
+    const labels = adjustedLabels(format, { ...NO_ADJUST, bleedMm: 1 });
+    const first = labels[0];
+    const middle = labels[format.cols * 2];
+    expect(first.reach.top).toBeCloseTo(1 / IN, 6);
+    expect(first.reach.bottom).toBe(0);
+    expect(middle.reach.top).toBe(0);
+    expect(middle.reach.bottom).toBe(0);
+    // Sideways there's a gap: half of it, or the whole bleed if smaller.
+    expect(middle.reach.right).toBeCloseTo(
+      Math.min(1 / IN, format.gapXIn / 2),
+      6,
+    );
   });
 });
 

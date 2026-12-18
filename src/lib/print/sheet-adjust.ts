@@ -215,9 +215,35 @@ export function bleedPieces(
   return pieces;
 }
 
-/** True when the bleed can't go between labels (they touch). */
-export function bleedOnlyOutside(format: LaserFormat): boolean {
-  return format.gapXIn === 0 && format.gapYIn === 0;
+/**
+ * Where the bleed can't go between labels because they touch (no gap):
+ * between rows (above and below), between columns (the sides), both, or
+ * neither. There it only reaches the sheet's outer labels' outside edges;
+ * a print that lands high or low there is fixed by moving it.
+ */
+export function touchingLabels(
+  format: LaserFormat,
+): "rows" | "cols" | "both" | null {
+  // A gap under one adjustment step (0.25 mm) leaves no room to bleed into
+  // (half of it toward each label): it counts as touching.
+  const touching = (gap: number) => gap < ADJUST_STEP_MM / MM_PER_IN;
+  const rows = format.rows > 1 && touching(format.gapYIn);
+  const cols = format.cols > 1 && touching(format.gapXIn);
+  return rows && cols ? "both" : rows ? "rows" : cols ? "cols" : null;
+}
+
+/** The panel's note on where the bleed can't go ("" when it goes everywhere). */
+export function touchingLabelsText(format: LaserFormat): string {
+  switch (touchingLabels(format)) {
+    case "both":
+      return "En este formato las etiquetas se tocan, así que el sangrado solo sale hacia las orillas de la hoja.";
+    case "rows":
+      return "En este formato las filas se tocan (no hay espacio entre ellas), así que arriba y abajo el sangrado solo sale en la primera y la última fila; si sale corrida hacia arriba o abajo, muévela.";
+    case "cols":
+      return "En este formato las columnas se tocan (no hay espacio entre ellas), así que a los lados el sangrado solo sale en la primera y la última columna; si sale corrida a un lado, muévela.";
+    default:
+      return "";
+  }
 }
 
 const mmText = (v: number) =>

@@ -32,6 +32,56 @@ function ellipsePerimeter(rx: number, ry: number): number {
 }
 
 /**
+ * A rectangle or rounded label (radius 0 = square corners) grown by its own
+ * reach on each side, as laser sheets bleed: up to the bleed, but less (or
+ * none) toward a neighbor. Same orientation as `labelOutline`, closed. Each
+ * rounded corner keeps its center and grows by the reach of its two sides
+ * (an elliptical arc when they differ), so the grown edge follows the
+ * label's curve instead of a straight cut; equal reaches give
+ * `labelOutline("rounded", w, h, reach)`.
+ */
+export function reachOutline(
+  w: number,
+  h: number,
+  reach: { left: number; top: number; right: number; bottom: number },
+  radius = 0,
+  step = MAX_STEP_IN,
+): Point[] {
+  const { left, top, right, bottom } = reach;
+  const r0 = Math.max(0, Math.min(radius, w / 2, h / 2));
+  if (r0 <= 0) {
+    const pts: Point[] = [
+      [-left, -top],
+      [w + right, -top],
+      [w + right, h + bottom],
+      [-left, h + bottom],
+    ];
+    return [...pts, pts[0]];
+  }
+  const q = Math.PI / 2;
+  const corner = (
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    from: number,
+  ): Point[] => {
+    const n = Math.max(2, Math.ceil((q * Math.max(rx, ry)) / step));
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const a = from + (q * i) / n;
+      return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)] as Point;
+    });
+  };
+  const pts = [
+    ...corner(w - r0, r0, r0 + right, r0 + top, -q),
+    ...corner(w - r0, h - r0, r0 + right, r0 + bottom, 0),
+    ...corner(r0, h - r0, r0 + left, r0 + bottom, q),
+    ...corner(r0, r0, r0 + left, r0 + top, 2 * q),
+  ];
+  return [...pts, pts[0]];
+}
+
+/**
  * The label's outline with its top-left at (0, 0), clockwise on screen
  * (y down), closed (the first point repeated last). `grow` offsets it
  * outward (the bleed): straight sides move out, corner and ellipse radii

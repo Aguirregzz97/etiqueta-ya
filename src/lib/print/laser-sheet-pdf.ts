@@ -23,7 +23,7 @@ import {
   drawInRect,
   drawPlaceholder,
 } from "./design-art";
-import { labelOutline } from "./outline";
+import { labelOutline, reachOutline } from "./outline";
 import {
   NO_ADJUST,
   adjustedLabels,
@@ -83,7 +83,7 @@ export async function buildLaserSheetPdf({
     if (art) {
       const { left, top, right, bottom } = l.reach;
       // With a bleed, the clip is the label grown by its reach on each side
-      // (rounded corners grow with it); without, the label itself.
+      // (each rounded corner follows its two sides); without, the label.
       const clipOutline =
         left || top || right || bottom
           ? reachOutline(w, h, l.reach, format.cornerRadiusIn)
@@ -114,30 +114,4 @@ export async function buildLaserSheetPdf({
     page.pushOperators(popGraphicsState());
   }
   return doc.save();
-}
-
-/**
- * The label grown by `reach` on each side, in label inches (y down, origin
- * at the label's top-left, as `clipTo` takes them).
- */
-function reachOutline(
-  w: number,
-  h: number,
-  reach: { left: number; top: number; right: number; bottom: number },
-  cornerRadiusIn: number,
-) {
-  const grownW = w + reach.left + reach.right;
-  const grownH = h + reach.top + reach.bottom;
-  const radius =
-    cornerRadiusIn > 0
-      ? cornerRadiusIn +
-        Math.min(reach.left, reach.top, reach.right, reach.bottom)
-      : 0;
-  const pts =
-    radius > 0
-      ? labelOutline("rounded", grownW, grownH, 0, undefined, radius)
-      : labelOutline("rectangle", grownW, grownH);
-  return pts.map(
-    ([x, y]) => [x - reach.left, y - reach.top] as [number, number],
-  );
 }

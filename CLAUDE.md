@@ -398,7 +398,15 @@ queue.
   "Ajustar impresión" (`src/components/admin/sheet-adjust/`) moves the
   whole print right/left and down/up (±5 mm) and adds a bleed (up to 2 mm;
   only half a gap toward a neighbor and none where labels touch, never past
-  the paper). The bleed never moves or grows the design: past each cut the
+  the paper; in the default layouts every multi-row format's rows touch
+  (`gapYIn` 0), so up and down it only reaches the first row's top and the
+  last row's bottom; `touchingLabels` decides it from the line's layout (a
+  gap under 0.25 mm counts as touching) and the panel says so,
+  `touchingLabelsText`: a print that lands high or low is fixed by moving
+  it). The clip is the die cut grown by each side's reach
+  (`reachOutline` in `outline.ts`, shared by the PDF and the preview): a
+  rounded corner keeps its center and grows by its two sides' reach, so it
+  follows the curve. The bleed never moves or grows the design: past each cut the
   design reaches, the thin strip right at the cut is stretched over the
   bleed (`bleedPieces`, like Acrobat's "add bleed"); where the design
   already continues past the cut ("cover") the real design shows (only the

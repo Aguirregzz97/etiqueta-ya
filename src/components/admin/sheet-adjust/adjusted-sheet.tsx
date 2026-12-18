@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { LETTER_IN, labelRects, type LaserFormat } from "@/lib/laser/formats";
 import type { FitMode } from "@/lib/laser/fit";
+import { reachOutline } from "@/lib/print/outline";
 import {
   adjustedLabels,
   bleedPieces,
@@ -29,6 +30,13 @@ function useImageRatio(src: string | null): number | null {
     };
   }, [src]);
   return ratio && ratio.src === src ? ratio.value : null;
+}
+
+/** A closed outline (label inches, y down) as SVG path data. */
+function pathOf(points: [number, number][]): string {
+  return (
+    points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ") + " Z"
+  );
 }
 
 /** The design stretched to fill a rectangle exactly. */
@@ -104,20 +112,13 @@ export function AdjustedSheet({
         <clipPath id={`${id}-paper`}>
           <rect width={LETTER_IN.width} height={LETTER_IN.height} />
         </clipPath>
-        {labels.map((l, i) => {
-          const { left, top, right, bottom } = l.reach;
-          return (
-            <clipPath key={i} id={`${id}-c${i}`}>
-              <rect
-                x={-left}
-                y={-top}
-                width={w + left + right}
-                height={h + top + bottom}
-                rx={r > 0 ? r + Math.min(left, top, right, bottom) : 0}
-              />
-            </clipPath>
-          );
-        })}
+        {labels.map((l, i) => (
+          // The same grown outline as the PDF: each rounded corner follows
+          // its two sides' reach.
+          <clipPath key={i} id={`${id}-c${i}`}>
+            <path d={pathOf(reachOutline(w, h, l.reach, r))} />
+          </clipPath>
+        ))}
       </defs>
       <rect
         width={LETTER_IN.width}

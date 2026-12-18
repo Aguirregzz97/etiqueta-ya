@@ -17,7 +17,7 @@ import {
   ADJUST_STEP_MM,
   MAX_BLEED_MM,
   MAX_OFFSET_MM,
-  bleedOnlyOutside,
+  touchingLabelsText,
   type SheetAdjust,
 } from "@/lib/print/sheet-adjust";
 import { cn } from "@/lib/utils";
@@ -138,12 +138,16 @@ export function SheetAdjustPanel({
           Si salió corrida a la derecha, muévela a la izquierda la misma medida.
           El sangrado no cambia el diseño: estira el color de sus orillas más
           allá del corte (solo donde el diseño llega al corte) para que no quede
-          un hilo blanco
-          {bleedOnlyOutside(format)
-            ? "; en este formato las etiquetas se tocan, así que solo sale hacia las orillas de la hoja"
-            : ""}
-          .
+          un hilo blanco.
         </p>
+        {touchingLabelsText(format) ? (
+          <p
+            className="text-muted-foreground text-xs"
+            data-testid="adjust-touching"
+          >
+            {touchingLabelsText(format)}
+          </p>
+        ) : null}
         {children}
       </div>
     </div>
