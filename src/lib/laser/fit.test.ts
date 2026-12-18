@@ -4,13 +4,49 @@ import {
   FIT_BADGE_TEXT,
   bestFormatId,
   designRatioOf,
+  effectiveFit,
+  fillTrimIn,
   fitBadge,
+  fitsFormat,
   fitDirection,
   matchesRatio,
 } from "./fit";
 import { fitOptionNote } from "./fit-text";
 
 const f = (id: string) => findLaserFormat(id)!;
+
+describe("effectiveFit", () => {
+  it("fills the label when the design has its shape, so no white line shows", () => {
+    // 1250 × 470 px on 2.625 × 1″: 1.3% wider, "Cabe perfecto". Shown whole
+    // it left ~0.17 mm of white above and below every label.
+    expect(effectiveFit(1250 / 470, f("30"), "contain")).toBe("cover");
+    expect(effectiveFit(2.625, f("30"), "contain")).toBe("cover");
+  });
+
+  it("uses the customer's choice when the shape differs", () => {
+    expect(effectiveFit(1, f("30"), "contain")).toBe("contain");
+    expect(effectiveFit(1, f("30"), "cover")).toBe("cover");
+  });
+
+  it("shows a design it can't measure whole", () => {
+    expect(effectiveFit(null, f("30"), "cover")).toBe("contain");
+  });
+
+  it("asks instead of trimming more than 1 mm a side on a big label", () => {
+    // 2.9% narrower than the 8.5 × 11″ sheet: within the 3% proportion,
+    // but filling it would trim ~4 mm top and bottom.
+    const ratio = (8.5 / 11) * (1 - 0.029);
+    expect(matchesRatio(ratio, 8.5 / 11)).toBe(true);
+    expect(fillTrimIn(ratio, f("1")) * 25.4).toBeGreaterThan(3.5);
+    expect(fitsFormat(ratio, f("1"))).toBe(false);
+    expect(fitDirection(ratio, f("1"))).toBe("taller");
+    expect(effectiveFit(ratio, f("1"), "contain")).toBe("contain");
+    expect(fitBadge(ratio, f("1"), "contain", "1")).toBe("closest");
+    // The same 1.3% on a 1″ label trims ~0.2 mm: it fits.
+    expect(fillTrimIn(1250 / 470, f("30")) * 25.4).toBeLessThan(1);
+    expect(fitsFormat(1250 / 470, f("30"))).toBe(true);
+  });
+});
 
 describe("matching", () => {
   it("allows 3% of difference", () => {

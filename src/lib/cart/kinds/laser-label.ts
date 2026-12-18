@@ -1,7 +1,7 @@
 import { labelKind } from "@/lib/label-kinds";
 import { z } from "zod";
 import { MAX_LABELS } from "@/lib/configurator/options";
-import { FIT_LINE_TEXT } from "@/lib/laser/fit-text";
+import { FIT_AUTO_TEXT, FIT_LINE_TEXT } from "@/lib/laser/fit-text";
 import {
   LASER_FORMAT_IDS,
   findLaserFormat,
@@ -20,6 +20,13 @@ export interface LaserLabelConfig {
   formatId: string;
   print: LaserPrint;
   fit: FitMode;
+  /**
+   * The design had the label's shape, so no fit question was asked and it
+   * fills the label (`effectiveFit`): described as "Ajustada a la etiqueta",
+   * not as a crop the customer chose. Absent on older lines and on lines
+   * where the customer picked.
+   */
+  fitAuto?: true;
   labels: number;
   design: DesignFileRef;
 }
@@ -32,6 +39,7 @@ export const LASER_PRINT_TEXT: Record<LaserPrint, string> = {
 const base = {
   print: z.enum(["bw", "color"] satisfies LaserPrint[]),
   fit: z.enum(["contain", "cover"] satisfies FitMode[]),
+  fitAuto: z.literal(true).optional(),
   labels: z.number().int().min(1).max(MAX_LABELS),
   design: designFileRefSchema,
 };
@@ -87,7 +95,7 @@ export const laserLabelKind: KindModule<LaserLabelConfig> = {
       image,
       details: [
         `${format.name} · ${formatSize(format.labelWidthIn, format.labelHeightIn)} · ${format.perSheet} por hoja`,
-        `${LASER_PRINT_TEXT[config.print]} · ${FIT_LINE_TEXT[config.fit]}`,
+        `${LASER_PRINT_TEXT[config.print]} · ${config.fitAuto ? FIT_AUTO_TEXT : FIT_LINE_TEXT[config.fit]}`,
         `${count(quote.labelsDelivered)} etiquetas (${count(quote.sheets)} hojas)`,
         `Archivo: ${config.design.fileName}`,
       ],

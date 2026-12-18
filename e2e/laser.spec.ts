@@ -26,8 +26,8 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
   );
   // The shape matches: no fit question.
   await expect(page.getByTestId("fit-note")).toHaveCount(0);
-  // A crop picked on another format doesn't follow back to one that fits:
-  // the question goes away and so does the crop.
+  // Back on a format that fits, the question goes away (the design fills
+  // it); the choice is kept for the other shapes, and their cards say so.
   await page.getByTestId("laser-format-30").click();
   await page
     .getByTestId("fit-note")
@@ -36,9 +36,7 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
   await expect(page.getByTestId("laser-format-80")).toContainText("Se recorta");
   await page.getByTestId("laser-format-50").click();
   await expect(page.getByTestId("fit-note")).toHaveCount(0);
-  await expect(page.getByTestId("laser-format-80")).toContainText(
-    "Quedan bordes",
-  );
+  await expect(page.getByTestId("laser-format-80")).toContainText("Se recorta");
   await expect(page.getByTestId("preview-caption")).toHaveText(
     "Hoja carta · 50 etiquetas",
   );

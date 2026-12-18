@@ -18,6 +18,31 @@ export function matchesRatio(designRatio: number, labelRatio: number) {
 
 const labelRatio = (f: LaserFormat) => f.labelWidthIn / f.labelHeightIn;
 
+/** Filling the label may trim at most this off each side (1 mm). */
+export const MAX_FILL_TRIM_IN = 1 / 25.4;
+
+/** How much filling a format's label ("cover") trims off each long side, in. */
+export function fillTrimIn(designRatio: number, format: LaserFormat): number {
+  const w = format.labelWidthIn;
+  const h = format.labelHeightIn;
+  return designRatio > w / h
+    ? (h * designRatio - w) / 2
+    : (w / designRatio - h) / 2;
+}
+
+/**
+ * The design has the label's shape: within 3% of its proportion, and close
+ * enough in size that filling it trims at most MAX_FILL_TRIM_IN off a side.
+ * On a big label 3% is several millimetres, so it counts as a different
+ * shape there and the customer is asked.
+ */
+export function fitsFormat(designRatio: number, format: LaserFormat): boolean {
+  return (
+    matchesRatio(designRatio, labelRatio(format)) &&
+    fillTrimIn(designRatio, format) <= MAX_FILL_TRIM_IN + 1e-12
+  );
+}
+
 export function bestFormatId(
   designRatio: number,
   formats: readonly LaserFormat[] = LASER_FORMATS,
@@ -49,7 +74,7 @@ export function fitBadge(
   fit: FitMode,
   bestId: LaserFormatId,
 ): FitBadge {
-  if (matchesRatio(designRatio, labelRatio(format))) return "perfect";
+  if (fitsFormat(designRatio, format)) return "perfect";
   if (format.id === bestId) return "closest";
   return fit === "contain" ? "bordes" : "recorte";
 }
@@ -59,9 +84,27 @@ export function fitDirection(
   designRatio: number,
   format: LaserFormat,
 ): "wider" | "taller" | null {
-  const label = labelRatio(format);
-  if (matchesRatio(designRatio, label)) return null;
-  return designRatio > label ? "wider" : "taller";
+  if (fitsFormat(designRatio, format)) return null;
+  return designRatio > labelRatio(format) ? "wider" : "taller";
+}
+
+/**
+ * How the design actually sits in a format's label. When it has the label's
+ * shape ("Cabe perfecto", `fitsFormat`) no question is asked and it fills
+ * the label ("cover"), trimming at most 1 mm a side: shrunk to show whole,
+ * it would leave a thin white line on two sides (a 1.3% difference is
+ * ~0.17 mm on a 1″ label), visible on any colored background, and the
+ * bleed can't cover it.
+ * A different shape uses the customer's choice; a design that can't be
+ * measured shows whole.
+ */
+export function effectiveFit(
+  designRatio: number | null,
+  format: LaserFormat,
+  choice: FitMode,
+): FitMode {
+  if (designRatio === null) return "contain";
+  return fitDirection(designRatio, format) ? choice : "cover";
 }
 
 /** Width ÷ height of a loaded design; null when it can't be measured. */

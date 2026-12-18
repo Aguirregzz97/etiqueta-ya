@@ -311,7 +311,17 @@ queue.
   when the shape differs does it ask "Que se vea completo" or "Que llene la
   etiqueta". The preview shows the sheet, or one label enlarged ("Una etiqueta"). A template link for the selected format (PDF from
   `/api/laser/plantilla/<id>`, which also serves `?tipo=png`) sits under the
-  cards; a hidden fit choice counts as "contain". Sheets draw a copy of the design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`, measured by `sharp-src.ts`); the digital planilla (`sheet-preview.tsx`) does the same, so small labels keep fine text and barcodes legible. The planilla view zooms (100 % to 400 % in 50 % steps: buttons, Ctrl/⌘ + wheel, pinch) and pans by dragging (`zoomable.tsx`, pure math in `src/lib/configurator/zoom.ts`); the design copy follows the zoom, and a new design, size or shape resets it. The laser designer's "Hoja" view uses the same `Zoomable` (reset by a new design, format, fit or "Medidas"); "Una etiqueta" has no zoom. "Guía de
+  cards. `effectiveFit` (`fit.ts`) decides how the design sits: a
+  "Cabe perfecto" design (`fitsFormat`: within 3% and filling trims at
+  most 1 mm a side, so on big labels a few percent counts as a different
+  shape and the customer is asked) fills the label ("cover") with no
+  question, so no thin white line shows on two sides, and the line stores
+  `fitAuto` ("Ajustada a la etiqueta" in the cart, emails and panel, not
+  "Llenar y recortar"); a different shape uses the customer's choice (kept
+  across formats, and each card in the picker applies it); a design that
+  can't be measured shows whole ("contain"). Editing a line or "Pedir de
+  nuevo" keeps the line's stored fit until the design, the format or the
+  fit choice changes (`savedFit`), so older lines print as before. Sheets draw a copy of the design shrunk to their on-screen size (`src/lib/design-file/downscale.ts`, measured by `sharp-src.ts`); the digital planilla (`sheet-preview.tsx`) does the same, so small labels keep fine text and barcodes legible. The planilla view zooms (100 % to 400 % in 50 % steps: buttons, Ctrl/⌘ + wheel, pinch) and pans by dragging (`zoomable.tsx`, pure math in `src/lib/configurator/zoom.ts`); the design copy follows the zoom, and a new design, size or shape resets it. The laser designer's "Hoja" view uses the same `Zoomable` (reset by a new design, format, fit or "Medidas"); "Una etiqueta" has no zoom. "Guía de
   tamaños" (also "¿Cómo ajusto mi diseño?" in the fit box) opens a dialog
   (`size-guide-dialog.tsx`, text in `src/lib/laser/size-guide.ts`) that explains the
   label's shape, compares the design and lists every format's size in in, cm

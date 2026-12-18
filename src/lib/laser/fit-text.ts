@@ -12,6 +12,9 @@ export const FIT_LINE_TEXT: Record<FitMode, string> = {
   cover: "Llenar y recortar",
 };
 
+/** A design with the label's shape, fitted without asking (`fitAuto`). */
+export const FIT_AUTO_TEXT = "Ajustada a la etiqueta";
+
 /** What each choice does, for a design wider or taller than the label. */
 export function fitOptionNote(
   mode: FitMode,

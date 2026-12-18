@@ -40,10 +40,16 @@ import { uploadDesignFile } from "@/lib/design-files/upload";
 import {
   bestFormatId,
   designRatioOf,
+  effectiveFit,
   fitDirection,
+  fitsFormat,
   type FitMode,
 } from "@/lib/laser/fit";
-import { FIT_MODES_TEXT, fitOptionNote } from "@/lib/laser/fit-text";
+import {
+  FIT_AUTO_TEXT,
+  FIT_MODES_TEXT,
+  fitOptionNote,
+} from "@/lib/laser/fit-text";
 import {
   formatSize,
   laserFormats,
@@ -144,8 +150,19 @@ export function LaserDesigner({
   const formatPickedFor = useRef<"next" | null>(
     initialFormatId ? "next" : null,
   );
-  // What the customer picked; only used while the fit question is shown.
+  // What the customer picked in the fit question. It's kept across formats:
+  // the current one applies it only when its shape differs, and each card
+  // in the picker applies it to its own format (`effectiveFit`).
   const [fitChoice, setFit] = useState<FitMode>("contain");
+  // A reopened line (editing, "Pedir de nuevo") keeps the fit it was saved
+  // with, while it's the same design and format and the customer hasn't
+  // picked: lines saved before automatic filling print as they did.
+  const [savedFit, setSavedFit] = useState<{
+    fit: FitMode;
+    auto: boolean;
+    formatId: string;
+    asset: DesignAsset;
+  } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [print, setPrint] = useState<LaserPrint>("bw");
   // null: the customer hasn't chosen a count, so it follows the minimum,
@@ -194,6 +211,12 @@ export function LaserDesigner({
     setFormatId(s.config.formatId as LaserFormatId);
     setPrint(s.config.print);
     setFit(s.config.fit);
+    setSavedFit({
+      fit: s.config.fit,
+      auto: s.config.fitAuto === true,
+      formatId: s.config.formatId,
+      asset: s.asset,
+    });
     setLabels(s.config.labels);
     setSheetPick(null);
     setCustomQuantity(false);
@@ -215,10 +238,18 @@ export function LaserDesigner({
   const formats = useMemo(() => laserFormats(laser), [laser]);
   const format = formatById(formats, formatId);
   const ratio = asset ? designRatioOf(asset) : null;
-  // The fit question only shows when the shape differs; otherwise the whole
-  // design is used, so a hidden earlier choice never reaches the cart.
-  const fit: FitMode =
-    ratio !== null && fitDirection(ratio, format) ? fitChoice : "contain";
+  // The fit question only shows when the shape differs; a design with the
+  // label's shape fills it (`effectiveFit`), so a hidden earlier choice
+  // never reaches the cart. A reopened line keeps its own (`savedFit`).
+  const kept =
+    savedFit && savedFit.asset === asset && savedFit.formatId === formatId
+      ? savedFit
+      : null;
+  const fit: FitMode = kept ? kept.fit : effectiveFit(ratio, format, fitChoice);
+  // Filled without asking: the cart says "Ajustada a la etiqueta".
+  const fitAuto = kept
+    ? kept.auto
+    : ratio !== null && fitsFormat(ratio, format);
   const minimumLabels = laser.minSheets * format.perSheet;
   const requested =
     sheetPick !== null
@@ -329,7 +360,14 @@ export function LaserDesigner({
       };
       const input = {
         kind: "laser-label" as const,
-        config: { formatId, print, fit, labels: requested, design },
+        config: {
+          formatId,
+          print,
+          fit,
+          ...(fitAuto ? { fitAuto: true as const } : {}),
+          labels: requested,
+          design,
+        },
         quantity: 1,
       };
       const editedLine = loaded?.lineId ?? null;
@@ -571,7 +609,7 @@ export function LaserDesigner({
               formats={formats}
               asset={asset}
               ratio={ratio}
-              fit={fit}
+              fit={fitChoice}
               value={formatId}
               onChange={(id) => {
                 touch(2);
@@ -586,6 +624,8 @@ export function LaserDesigner({
               onFit={(next) => {
                 touch(2);
                 setFit(next);
+                // The customer chose: the reopened line's fit no longer applies.
+                setSavedFit(null);
               }}
               onHelp={() => setGuideOpen(true)}
             />
@@ -696,7 +736,10 @@ export function LaserDesigner({
             },
             { label: "Etiqueta", value: sizeText(format) },
             { label: "Impresión", value: LASER_PRINT_TEXT[print] },
-            { label: "Ajuste", value: FIT_MODES_TEXT[fit] },
+            {
+              label: "Ajuste",
+              value: fitAuto ? FIT_AUTO_TEXT : FIT_MODES_TEXT[fit],
+            },
             { label: "Etiquetas", value: count(requested) },
             {
               label: "Imprime",

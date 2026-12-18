@@ -4,6 +4,7 @@ import type { DesignAsset } from "@/lib/design-file/types";
 import {
   FIT_BADGE_TEXT,
   bestFormatId,
+  effectiveFit,
   fitBadge,
   type FitMode,
 } from "@/lib/laser/fit";
@@ -31,6 +32,7 @@ export function FormatPicker({
   asset: DesignAsset | null;
   /** The design's width ÷ height; null when unknown or not uploaded. */
   ratio: number | null;
+  /** The customer's fit choice; each card applies it as `effectiveFit` says. */
   fit: FitMode;
   value: LaserFormatId;
   onChange: (id: LaserFormatId) => void;
@@ -64,7 +66,7 @@ export function FormatPicker({
             <SheetArt
               asset={asset}
               format={f}
-              fit={fit}
+              fit={effectiveFit(ratio, f, fit)}
               testId={null}
               className="mx-auto h-24 w-auto max-w-none shadow-xs"
             />

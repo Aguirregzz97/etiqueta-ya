@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { fitDirection, matchesRatio } from "@/lib/laser/fit";
+import { fitDirection, fitsFormat } from "@/lib/laser/fit";
 import type { LaserFormat } from "@/lib/laser/formats";
 import {
   exactSizes,
@@ -133,9 +133,7 @@ export function SizeGuideDialog({
           <ul className="divide-y rounded-lg border">
             {formats.map((f) => {
               const s = exactSizes(f.labelWidthIn, f.labelHeightIn);
-              const yours =
-                ratio !== null &&
-                matchesRatio(ratio, f.labelWidthIn / f.labelHeightIn);
+              const yours = ratio !== null && fitsFormat(ratio, f);
               const template = `/api/laser/plantilla/${f.id}`;
               return (
                 <li

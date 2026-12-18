@@ -53,6 +53,21 @@ describe("laser-label kind", () => {
     expect(d.editable).toBe(true);
   });
 
+  it("says a design fitted without asking is adjusted, not cropped", () => {
+    const auto = { ...config, fit: "cover" as const, fitAuto: true as const };
+    expect(
+      parseNewItem({ kind: "laser-label", config: auto, quantity: 1 }),
+    ).not.toBeNull();
+    expect(
+      describeItem({ kind: "laser-label", config: auto }).details,
+    ).toContain("Blanco y negro · Ajustada a la etiqueta");
+    // Chosen by the customer: their choice, as before.
+    expect(
+      describeItem({ kind: "laser-label", config: { ...config, fit: "cover" } })
+        .details,
+    ).toContain("Blanco y negro · Llenar y recortar");
+  });
+
   it("keeps a retired format in the cart, unpriced and explained", () => {
     const stored = parseItem({
       id: "l1",
