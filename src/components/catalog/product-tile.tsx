@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductArtwork } from "@/components/catalog/product-artwork";
+import { PhotoPendingBadge } from "@/components/site/photo-frame";
 import { buttonVariants } from "@/components/ui/button";
 import {
   findVariant,
@@ -42,6 +43,7 @@ export function ProductTile({
     >
       {/* Same box for every product, whatever the drawing's proportions. */}
       <div className="bg-muted/60 relative aspect-[4/3] sm:aspect-square">
+        <PhotoPendingBadge shot={`${product.name}, en blanco`} />
         <div className="absolute inset-6 flex items-center justify-center sm:inset-8">
           <ProductArtwork
             product={product}

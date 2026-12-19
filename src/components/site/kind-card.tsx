@@ -1,10 +1,14 @@
-import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import type { LabelKindInfo } from "@/lib/label-kinds";
 import { SECONDARY_BUTTON } from "@/components/site/secondary-button";
-import type { StandInPhoto } from "@/lib/stand-in-photos";
+import type { PhotoSlot } from "@/lib/photos";
 import { cn } from "@/lib/utils";
+import { PhotoFrame } from "./photo-frame";
+
+/** The picture across the card's top, flush with its edges. */
+const photoBox =
+  "-mx-5 -mt-5 aspect-[16/9] rounded-t-2xl sm:-mx-6 sm:-mt-6 lg:aspect-[21/9]";
 
 /** One door on the home hero: what it's for, how it's made, and the way in. */
 export function KindCard({
@@ -15,24 +19,31 @@ export function KindCard({
 }: {
   info: LabelKindInfo;
   art: React.ReactNode;
-  /** The kind on a real product, across the card's top (art then hides). */
-  photo?: StandInPhoto;
+  /**
+   * A photo slot across the card's top (the side drawing then hides; with
+   * no photo yet the drawing fills that slot instead).
+   */
+  photo?: PhotoSlot;
   primary?: boolean;
 }) {
   return (
     <article className="bg-card flex flex-col gap-4 rounded-2xl border p-5 shadow-xs sm:p-6">
       {photo ? (
-        <div className="bg-muted -mx-5 -mt-5 aspect-[16/9] overflow-hidden rounded-t-2xl sm:-mx-6 sm:-mt-6 lg:aspect-[21/9]">
-          <Image
-            src={photo.src}
-            alt={photo.alt}
-            width={photo.width}
-            height={photo.height}
-            sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw"
-            priority
-            className="size-full object-cover"
-          />
-        </div>
+        <PhotoFrame
+          slot={photo}
+          sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw"
+          className={photoBox}
+        >
+          {/* No photo yet: the card's drawing, in the same box. */}
+          <div
+            className={cn(
+              photoBox,
+              "bg-muted/50 flex items-center justify-center p-6",
+            )}
+          >
+            <div className="w-40">{art}</div>
+          </div>
+        </PhotoFrame>
       ) : null}
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-2">

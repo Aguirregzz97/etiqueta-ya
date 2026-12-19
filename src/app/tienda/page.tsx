@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { SearchParams } from "@/components/catalog/product-route";
 import { ProductTile } from "@/components/catalog/product-tile";
 import { PageIntro } from "@/components/site/page-intro";
+import { PhotoFrame } from "@/components/site/photo-frame";
+import { PHOTOS } from "@/lib/photos";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { getSettings } from "@/lib/settings/server";
 import { SHOP_GROUPS, allShopSlugs } from "@/lib/catalog/groups";
@@ -63,6 +65,7 @@ export default async function TiendaPage({
         {SHOP_GROUPS.map((g) => {
           const Icon = g.id === "laser" ? PrinterIcon : ReceiptTextIcon;
           const current = active?.id === g.id;
+          const photo = PHOTOS.tienda[g.id];
           return (
             <li key={g.id}>
               <Link
@@ -70,10 +73,18 @@ export default async function TiendaPage({
                 scroll={false}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "bg-card hover:border-foreground/20 block h-full space-y-2 rounded-2xl border p-5 transition-colors",
+                  "bg-card hover:border-foreground/20 block h-full space-y-2 overflow-hidden rounded-2xl border p-5 transition-colors",
                   current && "border-brand ring-brand/30 ring-2",
                 )}
               >
+                {photo ? (
+                  <PhotoFrame
+                    slot={photo}
+                    decorative
+                    sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw"
+                    className="-mx-5 -mt-5 mb-4 aspect-[21/9] border-x-0 border-t-0"
+                  />
+                ) : null}
                 <Icon className="text-brand-ink size-6" aria-hidden />
                 <span className="block text-lg font-semibold">{g.title}</span>
                 <span className="text-muted-foreground block text-pretty">

@@ -6,13 +6,13 @@ import {
   MapPinIcon,
   MessageCircleIcon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { ShopCard } from "@/components/catalog/shop-card";
 import { CutSheet } from "@/components/site/cut-sheet";
 import { Faq } from "@/components/site/faq";
 import { KindCard } from "@/components/site/kind-card";
 import { KindStepArt } from "@/components/site/kind-step-art";
+import { PhotoFrame } from "@/components/site/photo-frame";
 import { SECONDARY_BUTTON } from "@/components/site/secondary-button";
 import { SheetDiagram } from "@/components/site/sheet-diagram";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import { LABEL_KINDS, faqItems, type LabelKindInfo } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { laserFormats } from "@/lib/laser/formats";
-import { STAND_IN } from "@/lib/stand-in-photos";
+import { PHOTOS, isPhoto, showPhotoPlaceholders } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -85,6 +85,10 @@ export default async function Home() {
   ]);
   const [productos, hoja] = LABEL_KINDS;
   const sheetFormat = laserFormats(settings.laser).find((f) => f.id === "30")!;
+  // Product shots we have, plus placeholders where they show (never stock).
+  const enProducto = PHOTOS.enProducto.filter(
+    (slot) => isPhoto(slot) || showPhotoPlaceholders(),
+  );
   const difference: [string, string, string][] = [
     [
       "¿Aguanta agua y refri?",
@@ -101,60 +105,103 @@ export default async function Home() {
   ];
   return (
     <main className="flex-1">
-      {/* Hero: what is the label for? One door per kind. */}
-      <section className={cn(section, "space-y-8 py-14 lg:py-20")}>
-        <div className="max-w-3xl space-y-4">
-          <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight text-balance [font-stretch:125%] sm:text-6xl">
-            ¿Para qué es tu <span className="text-brand-ink">etiqueta</span>?
-          </h1>
-          <p className="text-muted-foreground max-w-xl text-lg text-pretty">
-            Elige por lo que vas a etiquetar. Nosotros las imprimimos y te las
-            enviamos.
-          </p>
-          {/* The first screen's hard facts: the same promise as the FAQ and
-              the order emails. */}
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm font-medium">
-            <li className="flex items-center gap-2">
-              <ClockIcon className="text-brand-ink size-4" aria-hidden />
-              Listas en 3 días hábiles
-            </li>
-            <li className="flex items-center gap-2">
-              <MapPinIcon className="text-brand-ink size-4" aria-hidden />
-              Impresas en Monterrey: recoge aquí o te las enviamos a todo México
-            </li>
-          </ul>
+      {/* Hero: what is the label for? A real label off its planilla, then
+          one door per kind. */}
+      <section className={cn(section, "space-y-10 py-12 lg:py-16")}>
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12">
+          <div className="space-y-4">
+            <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight text-balance [font-stretch:125%] sm:text-6xl">
+              ¿Para qué es tu <span className="text-brand-ink">etiqueta</span>?
+            </h1>
+            <p className="text-muted-foreground max-w-xl text-lg text-pretty">
+              Elige por lo que vas a etiquetar. Nosotros las imprimimos y te las
+              enviamos.
+            </p>
+            {/* The first screen's hard facts: the same promise as the FAQ
+                and the order emails. */}
+            <ul className="flex flex-col gap-2 pt-1 text-sm font-medium">
+              <li className="flex items-center gap-2">
+                <ClockIcon className="text-brand-ink size-4" aria-hidden />
+                Listas en 3 días hábiles
+              </li>
+              <li className="flex items-center gap-2">
+                <MapPinIcon className="text-brand-ink size-4" aria-hidden />
+                Impresas en Monterrey: recoge aquí o te las enviamos a todo
+                México
+              </li>
+            </ul>
+          </div>
+          <figure className="relative">
+            <PhotoFrame
+              slot={PHOTOS.hero}
+              priority
+              sizes="(min-width: 1280px) 680px, (min-width: 1024px) 55vw, 100vw"
+              className="aspect-[4/3] rounded-3xl shadow-sm sm:aspect-[3/2]"
+            />
+            <figcaption className="bg-background/90 absolute bottom-3 left-3 rounded-full px-3 py-1.5 text-sm font-medium shadow-sm backdrop-blur">
+              Impresa y recortada en Monterrey
+            </figcaption>
+          </figure>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <KindCard
             info={productos}
             primary
-            photo={STAND_IN.productos}
+            photo={PHOTOS.productos}
             art={<CutSheet />}
           />
           <KindCard
             info={hoja}
-            photo={STAND_IN.hoja}
+            photo={PHOTOS.hoja}
             art={<SheetDiagram format={sheetFormat} className="max-h-36" />}
           />
         </div>
-        {/* The labels on real products (stand-ins until the shop's own). */}
-        <ul className="grid grid-cols-3 gap-3 sm:gap-5">
-          {STAND_IN.uses.map((p) => (
-            <li
-              key={p.src}
-              className="bg-muted aspect-[4/3] overflow-hidden rounded-2xl"
-            >
-              <Image
-                src={p.src}
-                alt={p.alt}
-                width={p.width}
-                height={p.height}
-                sizes="(min-width: 1280px) 400px, 33vw"
-                className="size-full object-cover"
-              />
+      </section>
+
+      {/* Our own work: real planillas fresh off the cutter, each photo with
+          what it shows. Then the labels on products, once we have them. */}
+      <section className={cn(section, "space-y-8 pb-16")}>
+        <div className="max-w-2xl space-y-3">
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Recién salidas de la cortadora
+          </h2>
+          <p className="text-muted-foreground text-lg text-pretty">
+            Así llegan tus etiquetas: impresas y recortadas a su forma, listas
+            para despegar.
+          </p>
+        </div>
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 lg:grid-cols-4">
+          {PHOTOS.planillas.map(({ photo, caption }) => (
+            <li key={photo.src}>
+              <figure className="space-y-3">
+                <PhotoFrame
+                  slot={photo}
+                  sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, 50vw"
+                  className="aspect-[4/5] rounded-2xl"
+                />
+                <figcaption className="text-muted-foreground text-sm text-pretty">
+                  {caption}
+                </figcaption>
+              </figure>
             </li>
           ))}
         </ul>
+        {enProducto.length > 0 ? (
+          <div className="space-y-3">
+            <h3 className="text-lg font-semibold">En el producto</h3>
+            <ul className="grid gap-3 sm:grid-cols-3 sm:gap-5">
+              {enProducto.map((slot, i) => (
+                <li key={i}>
+                  <PhotoFrame
+                    slot={slot}
+                    sizes="(min-width: 1280px) 400px, 33vw"
+                    className="aspect-[4/3] rounded-2xl"
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       {/* The difference, for someone who has never bought labels */}

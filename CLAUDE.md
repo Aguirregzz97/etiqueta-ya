@@ -1018,7 +1018,7 @@ ordinary project source, not a dependency.
 
 ```
 src/app/            # App Router routes, layout, globals.css (Tailwind + theme tokens + motion)
-  page.tsx                 # home: "¿Para qué es tu etiqueta?" with one KindCard per kind, "¿Cuál es la diferencia?" (steps + table), how it works, Tienda strip (ShopCard compact), FAQ, trust line
+  page.tsx                 # home: "¿Para qué es tu etiqueta?" beside a real photo, one KindCard per kind, "Recién salidas de la cortadora" (real planilla photos with captions, then "En el producto"), "¿Cuál es la diferencia?" (steps + table), how it works, Tienda strip (ShopCard compact), FAQ, trust line. Photos: every slot is in src/lib/photos.ts (the shop's own in public/photos/planilla/; a missing shot shows a "Foto pendiente" placeholder only in Vercel previews and local development, `showPhotoPlaceholders`, via PhotoFrame / PhotoPendingBadge, server-only; production shows the slot's own drawing or nothing, never stock photos)
   tienda/                  # /tienda: "Imprime tus etiquetas tú mismo", two printer cards (home/office laser vs label printer, with hints) that filter the ProductTile grid (?categoria=laser|termica) from src/lib/catalog/groups.ts
   etiquetas-para-productos/  # "Etiquetas para productos": the digital configurator (/configurador and /etiquetas-digitales redirect here)
   etiquetas-en-hoja/       # "Etiquetas en hoja carta": the laser designer (src/components/laser/; /etiquetas-laser redirects here)

@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { ProductArtwork } from "@/components/catalog/product-artwork";
+import { PhotoPendingBadge } from "@/components/site/photo-frame";
 import {
   findVariant,
   formatPrice,
@@ -37,10 +38,11 @@ export function ShopCard({
     >
       <div
         className={cn(
-          "bg-muted/50 flex items-center justify-center rounded-xl p-4",
+          "bg-muted/50 relative flex items-center justify-center rounded-xl p-4",
           compact ? "h-28" : "h-40",
         )}
       >
+        <PhotoPendingBadge shot={`${product.name}, en blanco`} />
         <ProductArtwork
           product={product}
           variant={variant}

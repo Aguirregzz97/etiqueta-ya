@@ -58,3 +58,6 @@ CLAUDE.local.md
 
 # Taste skill working files (browser profile, photo searches)
 .taste-skill/
+
+# Throwaway local scripts (screenshots, checks)
+.*.tmp.*

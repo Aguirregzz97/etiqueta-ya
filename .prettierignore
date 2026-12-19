@@ -10,3 +10,5 @@ skills-lock.json
 # Impeccable audit reports (generated)
 .impeccable
 .taste-skill
+# Throwaway local scripts (screenshots, checks)
+.*.tmp.*
