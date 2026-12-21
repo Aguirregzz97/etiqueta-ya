@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { CONTACT, NAV_LINKS } from "@/lib/site";
+import { BrandLogo } from "./brand-logo";
 import { PickupPlace } from "./pickup-place";
 
 // Phones: each link a 44 px row, so a thumb lands on the right one.
@@ -31,9 +32,7 @@ export function SiteFooter() {
     <footer data-site-footer className="border-t">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div className="space-y-2">
-          <p className="font-semibold">
-            Etiqueta<span className="text-brand-ink">Ya</span>
-          </p>
+          <BrandLogo className="mb-3 h-7" />
           <PickupPlace />
           <p className="text-muted-foreground text-xs">
             Aquí recoges tus pedidos.

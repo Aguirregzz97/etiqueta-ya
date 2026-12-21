@@ -343,6 +343,7 @@ export async function emailInvoice(
       uuid: row.uuid,
       totalCentavos: row.totalCentavos ?? found.totalCentavos,
       orderUrl: `${origin}/pedido/${found.id}${token ? `?t=${token}` : ""}`,
+      origin,
       contact: CONTACT,
     });
     const base = invoiceFileBase(label, folio);

@@ -176,7 +176,7 @@ export function renderCustomerEmail(
   const html = frame({
     title: copy.subject(label),
     preheader: copy.message,
-    headerTitle: "EtiquetaYa",
+    origin: opts.origin,
     headerSub: `Pedido ${label}`,
     contact: opts.contact,
     body: `<div style="font-family:${FONT};font-size:21px;line-height:28px;font-weight:700;color:${C.text}">${escapeHtml(copy.heading)}</div>

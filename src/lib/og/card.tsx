@@ -288,6 +288,14 @@ function Art({ art }: { art: OgArt }) {
   }
 }
 
+/** The logo for a dark background (white + light blue), as a data URI. */
+async function logoDataUri() {
+  const svg = await readFile(
+    join(process.cwd(), "public/brand/etiquetaya-logo-dark.svg"),
+  );
+  return `data:image/svg+xml;base64,${svg.toString("base64")}`;
+}
+
 /** Archivo, the site's typeface (SIL OFL, see fonts/OFL.txt), as WOFF. */
 async function archivo() {
   const file = (weight: 400 | 700 | 800) =>
@@ -334,7 +342,7 @@ export async function ogCard({
   subtitle: string;
   art: OgArt;
 }): Promise<ImageResponse> {
-  const fonts = await archivo();
+  const [fonts, logo] = await Promise.all([archivo(), logoDataUri()]);
   return new ImageResponse(
     <div
       style={{
@@ -356,10 +364,10 @@ export async function ogCard({
           padding: "64px 0 56px 72px",
         }}
       >
-        <div style={{ display: "flex", fontSize: 34, fontWeight: 700 }}>
-          <span>Etiqueta</span>
-          <span style={{ color: "#bfe9fb" }}>Ya</span>
-        </div>
+        {/* The logo, light version for the navy card (SVG, read at build). */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- next/og renders plain <img> */}
+        <img src={logo} alt="EtiquetaYa" height={44} width={286} />
+
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div
             style={{

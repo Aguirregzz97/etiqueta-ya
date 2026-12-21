@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PICKUP_PLACE } from "@/lib/pickup";
 import { renderCustomerEmail } from "./customer-email";
 import type { OrderRecord } from "./types";
@@ -58,6 +58,22 @@ describe("renderCustomerEmail", () => {
     expect(renderCustomerEmail(order, "delivered", opts).subject).toBe(
       "Tu pedido EY-1042 fue entregado",
     );
+  });
+
+  it("leads with the logo, from the public production site when known", () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    expect(renderCustomerEmail(order, "new", opts).html).toContain(
+      'src="https://etiquetaya.example/brand/etiquetaya-logo-email.png"',
+    );
+    // A preview's own address is behind Vercel's login: use production.
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "etiqueta-ya.vercel.app");
+    const { html } = renderCustomerEmail(order, "new", opts);
+    expect(html).toContain(
+      'src="https://etiqueta-ya.vercel.app/brand/etiquetaya-logo-email.png"',
+    );
+    // Mail that blocks images still shows the name.
+    expect(html).toContain('alt="EtiquetaYa"');
+    vi.unstubAllEnvs();
   });
 
   it("links back to the order page in HTML and text", () => {

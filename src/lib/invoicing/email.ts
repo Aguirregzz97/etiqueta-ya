@@ -22,6 +22,8 @@ export interface InvoiceEmailInput {
   totalCentavos: number;
   /** The order page, signed so it opens anywhere. */
   orderUrl: string;
+  /** The site's origin (the logo's address). */
+  origin: string;
   contact: EmailContact;
 }
 
@@ -52,6 +54,7 @@ ${button(i.orderUrl, "Ver mi pedido")}`;
   const html = frame({
     title: subject,
     preheader: `Factura del pedido ${i.orderLabel}: PDF y XML adjuntos.`,
+    origin: i.origin,
     headerTitle: "Tu factura",
     headerSub: `Pedido ${i.orderLabel}`,
     body,

@@ -175,6 +175,7 @@ export function renderShopEmail(
   const html = frame({
     title: `Pedido ${label}`,
     preheader: `Pedido ${label} · ${total} · ${deliveryText}`,
+    origin: opts.origin,
     headerTitle: `Nuevo pedido ${label}`,
     headerSub: `${total} · ${shipped ? `Envío a ${order.shippingPostalCode ?? "—"}` : "Recoger en tienda"}`,
     contact: { email: null, whatsapp: null },

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CartButton } from "@/components/cart/cart-button";
 import { ModeToggle } from "@/components/mode-toggle";
+import { BrandLogo } from "@/components/site/brand-logo";
 import { LabelKindIcon } from "@/components/site/label-kind-icon";
 import { UserMenu } from "@/components/site/user-menu";
 import { Button } from "@/components/ui/button";
@@ -71,9 +72,9 @@ export function SiteHeader() {
       <div className="mx-auto flex h-full max-w-7xl items-center gap-6 px-4 lg:px-8">
         <Link
           href="/"
-          className="focus-visible:ring-ring rounded-md text-lg font-semibold tracking-tight outline-none focus-visible:ring-3 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
+          className="focus-visible:ring-ring inline-flex shrink-0 items-center rounded-md outline-none focus-visible:ring-3 max-lg:min-h-11"
         >
-          Etiqueta<span className="text-brand-ink">Ya</span>
+          <BrandLogo className="h-6 lg:h-7" />
         </Link>
 
         <nav aria-label="Principal" className="hidden lg:block">

@@ -1,6 +1,7 @@
 import { StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { ModeToggle } from "@/components/mode-toggle";
+import { BrandLogo } from "@/components/site/brand-logo";
 import { UserMenu } from "@/components/site/user-menu";
 
 /**
@@ -19,11 +20,9 @@ export function AdminHeader() {
       <div className="mx-auto flex h-full max-w-7xl items-center gap-3 px-4 lg:px-8">
         <Link
           href="/admin/pedidos"
-          className="focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-md text-lg font-semibold tracking-tight outline-none focus-visible:ring-3"
+          className="focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-3"
         >
-          <span>
-            Etiqueta<span className="text-brand-ink">Ya</span>
-          </span>
+          <BrandLogo className="h-6" />
           <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-xs font-medium tracking-normal">
             Panel
           </span>

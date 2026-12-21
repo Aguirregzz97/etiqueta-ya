@@ -83,26 +83,64 @@ export function footerText(contact: EmailContact): string[] {
 }
 
 /**
+ * The email logo (the dark-theme version, white + light blue, for the navy
+ * header), as shown.
+ */
+const LOGO = {
+  path: "/brand/etiquetaya-logo-email.png",
+  width: 182,
+  height: 28,
+};
+
+/**
+ * Where mail clients fetch the logo: the public production site when
+ * Vercel tells us its address (previews sit behind Vercel's login and
+ * localhost is unreachable, so their own origin would show a broken
+ * image), else the email's own origin.
+ */
+function logoOrigin(origin: string): string {
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return production ? `https://${production}` : origin;
+}
+
+/**
+ * The logo as an email image: a PNG (Gmail and Outlook don't show SVG) at
+ * an absolute URL, with its size fixed so Outlook doesn't stretch it, and
+ * its alt text styled as the old white wordmark for mail that blocks
+ * images.
+ */
+function logoHtml(origin: string): string {
+  return `<img src="${escapeHtml(`${logoOrigin(origin)}${LOGO.path}`)}" width="${LOGO.width}" height="${LOGO.height}" alt="EtiquetaYa" style="display:block;border:0;outline:none;height:${LOGO.height}px;width:${LOGO.width}px;font-family:${FONT};font-size:22px;font-weight:700;color:#ffffff">`;
+}
+
+/**
  * The whole email document: page background, a 600 px column, the blue
- * header, the white card with `body`, and the footer.
+ * header (the logo, then the title when there is one, then `headerSub`),
+ * the white card with `body`, and the footer.
  */
 export function frame(o: {
   title: string;
   preheader: string;
-  headerTitle: string;
+  /** The site's origin, for the logo's absolute URL. */
+  origin: string;
+  /** A heading under the logo ("Nuevo pedido EY-1042"); none: the logo alone. */
+  headerTitle?: string;
   headerSub: string;
   body: string;
   contact: EmailContact;
   footerNote?: string;
 }): string {
   const small = `font-family:${FONT};font-size:12px;line-height:18px;color:${C.muted}`;
+  const heading = o.headerTitle
+    ? `<div style="font-family:${FONT};font-size:22px;font-weight:700;color:#ffffff;margin-top:12px">${escapeHtml(o.headerTitle)}</div>`
+    : "";
   return `<!doctype html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(o.title)}</title></head>
 <body style="margin:0;padding:0;background:${C.page}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page}">${escapeHtml(o.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
-<tr><td style="background:${C.primary};border-radius:12px 12px 0 0;padding:20px 24px;border-bottom:3px solid ${C.accent}"><div style="font-family:${FONT};font-size:22px;font-weight:700;color:#ffffff">${escapeHtml(o.headerTitle)}</div><div style="font-family:${FONT};font-size:14px;color:#ffffff">${escapeHtml(o.headerSub)}</div></td></tr>
+<tr><td style="background:${C.primary};border-radius:12px 12px 0 0;padding:20px 24px;border-bottom:3px solid ${C.accent}">${logoHtml(o.origin)}${heading}<div style="font-family:${FONT};font-size:14px;color:#ffffff;margin-top:${o.headerTitle ? 0 : 8}px">${escapeHtml(o.headerSub)}</div></td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.border};border-top:0;border-radius:0 0 12px 12px;padding:24px">
 ${o.body}
 </td></tr>
