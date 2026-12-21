@@ -3,7 +3,7 @@
 Open items that block or affect going live. Check items off (or delete them)
 as they land. Code that waits on the owner is marked `TODO(owner)`.
 
-Last checked against Vercel's Production variables: 2026-12-12.
+Last checked against Vercel's Production variables: 2026-12-21.
 
 ## Production variables (Vercel → Settings → Environment Variables → Production)
 
@@ -19,14 +19,13 @@ Last checked against Vercel's Production variables: 2026-12-12.
 | `ORDER_NOTIFY_EMAIL` | Optional fallback while Ajustes → Avisos is empty (comma-separated) | — if Avisos is filled |
 | `ENVIA_API_TOKEN` | Envia **production** token (api.envia.com) | Shipping can't be quoted: pickup only |
 | `FACTURAPI_KEY` | Facturapi **live** key (`sk_live_…`), after uploading the CSD; needs a redeploy (it sets the build-time `NEXT_PUBLIC_INVOICING`) | Every invoicing screen hides |
-| `BANXICO_TOKEN` | Free token from Banxico (check: may already be set) | Prices use the 19.75 fallback rate |
 
 ### Already set in Production
 
 `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`,
 `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `ETIQUETA_YA_DESIGNS_READ_WRITE_TOKEN`, `CRON_SECRET`,
-`NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`.
+`NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `BANXICO_TOKEN`.
 
 When the real domain is connected: update `BETTER_AUTH_URL` to it and add
 its redirect URI (`https://<domain>/api/auth/callback/google`) in Google
@@ -42,6 +41,17 @@ Cloud Console.
 - [ ] **Facturapi:** live organization with the company's data, upload the
       CSD (.cer, .key, password), live key.
 
+## Branding (set by hand in each dashboard)
+
+The logo files are in the owner's `EtiquetaYa/logos/stripe/` folder (made
+from `public/brand/`).
+
+- [ ] **Stripe** (receipts and Stripe's payment emails): Dashboard →
+      Settings → Branding. Icon `etiquetaya-stripe-icon.png`, logo
+      `etiquetaya-stripe-logo.png`, brand color `#1D438C`.
+- [ ] **Facturapi** (the invoice PDF): upload the logo
+      (`etiquetaya-stripe-logo.png`) in the live organization's settings.
+
 ## Ajustes in production (`/admin/ajustes`)
 
 - [ ] **Envío → Dirección de origen:** the shop's real address (needed for
@@ -55,9 +65,9 @@ Cloud Console.
 
 ## Waiting on the owner (code)
 
-- [ ] **Tienda prices and specs** for thermal rolls, ribbons, printers and
-      DinLabel (`src/lib/catalog/products.ts`). They show "Precio por
-      confirmar" and can't be added to the cart until priced.
+- [ ] **Tienda prices and specs** for thermal rolls, ribbons and printers
+      (`src/lib/catalog/products.ts`). They show "Precio por confirmar" and
+      can't be paid for until priced. (DinLabel is bought on dinlabel.com.)
 - [ ] **Contact email and WhatsApp** (`CONTACT` in `src/lib/site.ts`):
       provisional (personal) values today; replace with the shop's own.
 
