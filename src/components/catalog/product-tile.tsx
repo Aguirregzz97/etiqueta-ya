@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProductArtwork } from "@/components/catalog/product-artwork";
-import { PhotoPendingBadge } from "@/components/site/photo-frame";
+import { PhotoFrame, PhotoPendingBadge } from "@/components/site/photo-frame";
+import { PHOTOS, isPhoto } from "@/lib/photos";
 import { buttonVariants } from "@/components/ui/button";
 import {
   findVariant,
@@ -36,6 +37,7 @@ export function ProductTile({
     product,
     product.art === "sheet" ? "30" : undefined,
   );
+  const slot = PHOTOS.producto[product.slug];
   return (
     <Link
       href={`/${product.slug}`}
@@ -43,15 +45,26 @@ export function ProductTile({
     >
       {/* Same box for every product, whatever the drawing's proportions. */}
       <div className="bg-muted/60 relative aspect-[4/3] sm:aspect-square">
-        <PhotoPendingBadge shot={`${product.name}, en blanco`} />
-        <div className="absolute inset-6 flex items-center justify-center sm:inset-8">
-          <ProductArtwork
-            product={product}
-            variant={variant}
-            laserLayouts={laserLayouts}
-            className="max-h-full max-w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
+        {/* The product's photo once it exists; the drawing until then. */}
+        {isPhoto(slot) ? (
+          <PhotoFrame
+            slot={slot}
+            sizes="(min-width: 1024px) 240px, (min-width: 768px) 33vw, 50vw"
+            className="absolute inset-0"
           />
-        </div>
+        ) : (
+          <>
+            <PhotoPendingBadge slot={slot} />
+            <div className="absolute inset-6 flex items-center justify-center sm:inset-8">
+              <ProductArtwork
+                product={product}
+                variant={variant}
+                laserLayouts={laserLayouts}
+                className="max-h-full max-w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
+              />
+            </div>
+          </>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="space-y-1">

@@ -7,6 +7,8 @@
 // other people's labels next to our real ones. To fill a slot: add the
 // file, give it an entry here, and point the slot at it.
 
+import type { ProductSlug } from "./catalog/products";
+
 export interface Photo {
   src: string;
   alt: string;
@@ -94,6 +96,23 @@ export const PHOTOS = {
     { shot: "Etiqueta para productos en un cosmético o una vela" },
     { shot: "Etiquetas en hoja carta en uso: códigos, precios o regalos" },
   ] as PhotoSlot[],
+  /**
+   * Each Tienda product (by slug): its own page shows the slot under the
+   * drawing, and its tiles mark the drawing "Foto pendiente" until then.
+   */
+  producto: {
+    "hojas-laser": {
+      shot: "Hojas de etiquetas en blanco: el paquete y una hoja junto a la impresora",
+    },
+    "rollos-termicos": {
+      shot: "Un rollo de etiquetas en blanco, de frente y de lado",
+    },
+    ribbons: { shot: "El ribbon en su caja y puesto en la impresora" },
+    impresoras: {
+      shot: "La impresora de etiquetas imprimiendo una etiqueta de envío",
+    },
+    software: { shot: "La pantalla de DinLabel con una etiqueta en diseño" },
+  } satisfies Record<ProductSlug, PhotoSlot> as Record<ProductSlug, PhotoSlot>,
   /** Tienda: each printer group (by `SHOP_GROUPS` id), its products in use. */
   tienda: {
     laser: {

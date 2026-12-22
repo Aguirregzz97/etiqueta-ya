@@ -61,14 +61,39 @@ test("an empty cart offers the catalog", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Ver productos" })).toBeVisible();
 });
 
+/**
+ * Today's blank-sheet pack (an Ajustes setting) and its price, as the
+ * product page shows them, so tests don't assume a size.
+ */
+async function sheetPack(page: Page) {
+  await open(page, "/hojas-laser");
+  const box = page.getByTestId("product-price").locator("..");
+  await expect(box).toContainText(/Paquete de [\d,]+ hojas/);
+  const text = await box.innerText();
+  const num = (s: string) => Number(s.replace(/,/g, ""));
+  return {
+    sheets: num(text.match(/Paquete de ([\d,]+) hojas/)![1]),
+    priceMxn: num(text.match(/\$([\d,]+\.\d{2})/)![1]),
+  };
+}
+
+const MAX_CHECKOUT_MXN = 999_999.99;
+
 test("an order above Stripe's maximum asks the customer to contact us", async ({
   page,
 }) => {
-  // Every blank-sheet format at the maximum quantity: well over $1,000,000.
+  // Every blank-sheet format at the maximum quantity, in today's pack (an
+  // older pack size would make the lines unavailable, with no total).
+  const pack = await sheetPack(page);
+  // Fail loudly rather than skip: a silent skip would stop testing the notice.
+  expect(
+    pack.priceMxn * 999 * LASER_FORMAT_IDS.length,
+    "Today's pack price can't reach Stripe's maximum with 999 of each format: raise the cart in this test",
+  ).toBeGreaterThan(MAX_CHECKOUT_MXN);
   const items = LASER_FORMAT_IDS.map((variantId) => ({
     id: `big-${variantId}`,
     kind: "catalog",
-    config: { slug: "hojas-laser", variantId, packSheets: 100 },
+    config: { slug: "hojas-laser", variantId, packSheets: pack.sheets },
     quantity: 999,
     addedAt: "2026-12-01T00:00:00.000Z",
   }));

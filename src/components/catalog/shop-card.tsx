@@ -1,7 +1,8 @@
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { ProductArtwork } from "@/components/catalog/product-artwork";
-import { PhotoPendingBadge } from "@/components/site/photo-frame";
+import { PhotoFrame, PhotoPendingBadge } from "@/components/site/photo-frame";
+import { PHOTOS, isPhoto } from "@/lib/photos";
 import {
   findVariant,
   formatPrice,
@@ -31,6 +32,7 @@ export function ShopCard({
     product,
     product.art === "sheet" ? "30" : undefined,
   );
+  const slot = PHOTOS.producto[product.slug];
   return (
     <Link
       href={`/${product.slug}`}
@@ -42,13 +44,24 @@ export function ShopCard({
           compact ? "h-28" : "h-40",
         )}
       >
-        <PhotoPendingBadge shot={`${product.name}, en blanco`} />
-        <ProductArtwork
-          product={product}
-          variant={variant}
-          laserLayouts={laserLayouts}
-          className={compact ? "max-h-20 max-w-32" : "max-h-32 max-w-44"}
-        />
+        {/* The product's photo once it exists; the drawing until then. */}
+        {isPhoto(slot) ? (
+          <PhotoFrame
+            slot={slot}
+            sizes="(min-width: 1024px) 240px, 50vw"
+            className="absolute inset-0 rounded-xl"
+          />
+        ) : (
+          <>
+            <PhotoPendingBadge slot={slot} />
+            <ProductArtwork
+              product={product}
+              variant={variant}
+              laserLayouts={laserLayouts}
+              className={compact ? "max-h-20 max-w-32" : "max-h-32 max-w-44"}
+            />
+          </>
+        )}
       </div>
       <div className="flex-1 space-y-1">
         <h3 className="font-semibold">{product.name}</h3>

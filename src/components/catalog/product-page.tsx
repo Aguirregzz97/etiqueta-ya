@@ -36,6 +36,7 @@ export function ProductPage({
   tienda,
   laserLayouts,
   costsFx = null,
+  photo = null,
 }: {
   slug: ProductSlug;
   variantId?: string;
@@ -44,6 +45,11 @@ export function ProductPage({
   laserLayouts: LaserSettings["formats"];
   /** Set only when the internal cost breakdown shows (ENV=local). */
   costsFx?: ExchangeRate | null;
+  /**
+   * The product's photo slot, after the details (rendered on the server:
+   * its placeholder depends on the environment). Null or empty: nothing.
+   */
+  photo?: React.ReactNode;
 }) {
   const product = getProduct(slug);
   const router = useRouter();
@@ -242,6 +248,9 @@ export function ProductPage({
             ))}
           </ul>
         </section>
+        {/* After the details, so it never pushes the price down on phones
+            or makes the sticky drawing taller than the screen. */}
+        {photo}
       </div>
     </main>
   );

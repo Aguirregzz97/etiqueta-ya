@@ -157,14 +157,15 @@ test("DinLabel is bought on dinlabel.com, not in the cart", async ({
   ).toHaveCount(0);
 });
 
-test("laser sheets: packs of 100 at a real price", async ({ page }) => {
+test("laser sheets: sold in packs at a real price", async ({ page }) => {
   await page.goto("/hojas-laser");
   await expect(page.getByTestId("product-price")).toHaveText(
     /^\$[\d,]+\.\d{2}/,
   );
-  // The price box (the local-only cost breakdown also names the pack).
+  // The price box (the local-only cost breakdown also names the pack). The
+  // pack size is an Ajustes setting, so any size is right here.
   await expect(page.getByTestId("product-price").locator("..")).toContainText(
-    "Paquete de 100 hojas · IVA incluido",
+    /Paquete de [\d,]+ hojas · IVA incluido/,
   );
   await expect(
     page.getByText("Precio según el tipo de cambio del día"),

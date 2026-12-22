@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PRODUCT_SLUGS } from "./catalog/products";
 import {
   PHOTOS,
   isPhoto,
@@ -15,6 +16,7 @@ const slots: PhotoSlot[] = [
   ...PHOTOS.planillas.map((p) => p.photo),
   ...PHOTOS.enProducto,
   ...Object.values(PHOTOS.tienda).filter((s): s is PhotoSlot => !!s),
+  ...Object.values(PHOTOS.producto).filter((s): s is PhotoSlot => !!s),
 ];
 
 describe("photos", () => {
@@ -26,6 +28,11 @@ describe("photos", () => {
       expect(existsSync(join("public", slot.src)), slot.src).toBe(true);
       expect(slot.alt.length).toBeGreaterThan(10);
     }
+  });
+
+  it("has a slot for every Tienda product", () => {
+    for (const slug of PRODUCT_SLUGS)
+      expect(PHOTOS.producto[slug], slug).toBeDefined();
   });
 
   it("says what to photograph for every missing shot", () => {

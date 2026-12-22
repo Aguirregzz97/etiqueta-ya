@@ -8,15 +8,15 @@ import { cn } from "@/lib/utils";
 
 /**
  * A small "Foto pendiente" mark for a spot that shows a drawing until its
- * photo exists (the Tienda's products); nothing in production. Place it in
- * a `relative` box.
+ * photo exists (the Tienda's products); nothing in production or once the
+ * slot has its photo. Place it in a `relative` box.
  */
-export function PhotoPendingBadge({ shot }: { shot: string }) {
-  if (!showPhotoPlaceholders()) return null;
+export function PhotoPendingBadge({ slot }: { slot: PhotoSlot | undefined }) {
+  if (!slot || isPhoto(slot) || !showPhotoPlaceholders()) return null;
   return (
     <span
       data-testid="photo-pending"
-      title={`Foto pendiente: ${shot}`}
+      title={`Foto pendiente: ${slot.shot}`}
       className="bg-background/90 text-muted-foreground absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[11px] font-semibold"
     >
       <CameraIcon className="size-3" aria-hidden />

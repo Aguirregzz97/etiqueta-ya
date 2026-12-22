@@ -3,6 +3,8 @@ import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { showInternalCosts } from "@/lib/internal-costs";
 import { getSettings } from "@/lib/settings/server";
 import { getProduct, type ProductSlug } from "@/lib/catalog/products";
+import { PhotoFrame } from "@/components/site/photo-frame";
+import { PHOTOS } from "@/lib/photos";
 import { ProductPage } from "./product-page";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -28,9 +30,19 @@ export async function ProductRoute({
     getSettings(),
   ]);
   const raw = params[getProduct(slug).variantParam];
+  const slot = PHOTOS.producto[slug];
   return (
     <ProductPage
       slug={slug}
+      photo={
+        slot ? (
+          <PhotoFrame
+            slot={slot}
+            sizes="(min-width: 1024px) 560px, 100vw"
+            className="aspect-[3/2] rounded-2xl"
+          />
+        ) : null
+      }
       mxnPerUsd={fx.mxnPerUsd}
       tienda={settings.tienda}
       laserLayouts={settings.laser.formats}
