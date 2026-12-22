@@ -4,6 +4,12 @@ import { useId, useState } from "react";
 import type { LabelConfig } from "@/lib/configurator/types";
 import { shapePath } from "@/lib/configurator/shape-path";
 import { formatLength } from "@/lib/configurator/units";
+import {
+  neededImagePx,
+  useDevicePixelRatio,
+  useSharpSrc,
+  useSize,
+} from "@/lib/design-file/sharp-src";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { BASE_FILLS, MATERIAL_LOOKS } from "./material-looks";
 import { PLACEHOLDER_SHORT } from "./messages";
@@ -42,9 +48,29 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
     y - cut,
   );
   const id = (name: string) => `${uid}-${name}`;
+  // A copy of the design shrunk to the size it's drawn at: the browser's
+  // own shrink of a big image skips pixels, so fine text turns jagged.
+  // Sized for where the animation ends (the size picked), not each frame:
+  // otherwise one resize would make a copy at every level it passes.
+  const [ref, svgSize] = useSize<SVGSVGElement>();
+  const endMargin = Math.max(
+    0.6,
+    Math.max(config.widthIn, config.heightIn) * 0.12,
+  );
+  const pxPerIn =
+    Math.min(
+      svgSize.width / (config.widthIn + endMargin * 2),
+      svgSize.height / (config.heightIn + endMargin * 2),
+    ) * useDevicePixelRatio();
+  const image = asset?.kind === "image" ? asset : null;
+  const sharpSrc = useSharpSrc(
+    image?.src ?? null,
+    neededImagePx(image, config.widthIn, config.heightIn, pxPerIn, "cover"),
+  );
 
   return (
     <svg
+      ref={ref}
       viewBox={`0 0 ${viewW} ${viewH}`}
       className="h-full w-full touch-pan-y select-none"
       role="img"
@@ -105,6 +131,7 @@ export function PreviewStage({ config, asset, showGuides }: PreviewStageProps) {
             w={w}
             h={h}
             sampleFill={`url(#${id("sample")})`}
+            imageSrc={sharpSrc}
           />
         </g>
         {look.grain ? (

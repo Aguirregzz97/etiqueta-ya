@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
+import { confirmDesignReview } from "./fixtures/review";
 
 // Uploads write to the staging Blob store, which CI has no token for.
 test.skip(
@@ -24,6 +25,7 @@ test("a guest edits a custom label from the cart", async ({
     page.getByTestId("file-card").getByText("editar.pdf"),
   ).toBeVisible();
   await page.getByRole("button", { name: "Agregar al carrito" }).click();
+  await confirmDesignReview(page);
   await expect(
     page.getByText("Agregado al carrito.").filter({ visible: true }),
   ).toBeVisible({ timeout: 30_000 });
@@ -48,6 +50,7 @@ test("a guest edits a custom label from the cart", async ({
     .getByRole("button", { name: "Actualizar carrito" })
     .filter({ visible: true })
     .click();
+  await confirmDesignReview(page);
 
   await expect(page).toHaveURL(/\/carrito$/, { timeout: 30_000 });
   await expect(page.getByTestId("cart-line")).toHaveCount(1);

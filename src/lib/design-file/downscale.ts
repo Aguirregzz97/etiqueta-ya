@@ -8,7 +8,7 @@ import { releaseBlankBorder } from "./blank-border";
 import type { DesignAsset } from "./types";
 
 /** The sizes we make, by the image's longest side in pixels. */
-export const PREVIEW_LEVELS = [64, 128, 256, 512, 1024] as const;
+export const PREVIEW_LEVELS = [64, 128, 256, 512, 1024, 2048] as const;
 
 /**
  * The smallest level that covers `neededPx` (the longest side the image is

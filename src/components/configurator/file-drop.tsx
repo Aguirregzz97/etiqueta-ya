@@ -56,17 +56,7 @@ export function FileDrop({
 }: FileDropProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  // An SVG without a size is drawn as a stand-in square, so its frame
-  // can't be measured in mm: no warning rather than a wrong one.
-  const border = useBlankBorder(
-    warnWhiteFrame && asset?.kind === "image" && !asset.sizeUnknown
-      ? asset.src
-      : null,
-  );
-  const frame =
-    border && asset?.kind === "image"
-      ? whiteFrameMm(printedBorderMm(border, asset, widthIn, heightIn))
-      : null;
+  const frame = useWhiteFrame(warnWhiteFrame ? asset : null, widthIn, heightIn);
 
   const openPicker = () => inputRef.current?.click();
   const dropHandlers = {
@@ -251,6 +241,25 @@ function LowResolutionNote({
       o un PDF.
     </p>
   );
+}
+
+/**
+ * The white border the design will print with at this size ("1.5 mm"
+ * text via `frameWidthText`), or null: none, not measured yet, or a design
+ * that can't be measured (an SVG without a size is drawn as a stand-in
+ * square, so its frame isn't in mm: no warning rather than a wrong one).
+ */
+export function useWhiteFrame(
+  asset: DesignAsset | null,
+  widthIn: number,
+  heightIn: number,
+) {
+  const border = useBlankBorder(
+    asset?.kind === "image" && !asset.sizeUnknown ? asset.src : null,
+  );
+  return border && asset?.kind === "image"
+    ? whiteFrameMm(printedBorderMm(border, asset, widthIn, heightIn))
+    : null;
 }
 
 /** The design's blank frame, measured once its pixels load (null until then). */

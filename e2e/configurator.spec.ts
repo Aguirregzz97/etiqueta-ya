@@ -76,6 +76,47 @@ test("a slightly smaller size that fits more per planilla is offered and applied
   await expect.poll(perSheet).toBe(promised);
 });
 
+test("adding asks to review the design first", async ({ page }) => {
+  await openConfigurator(page);
+  await upload(page, {
+    name: "revisar.pdf",
+    mimeType: "application/pdf",
+    buffer: makePdf(216, 144),
+  });
+  await expect(page.getByTestId("file-card")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Agregar al carrito" })
+    .filter({ visible: true })
+    .click();
+
+  const dialog = page.getByTestId("design-review");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Revisa tu diseño")).toBeVisible();
+  await expect(dialog).toContainText("3 in × 2 in");
+  await expect(dialog).toContainText("Total con IVA");
+  await expect(dialog.getByTestId("design-review-confirm")).toBeEnabled();
+
+  // The label first; the planilla on demand, with every label on it.
+  const preview = dialog.getByTestId("design-review-preview");
+  await expect(preview).toHaveAttribute("data-view", "label");
+  await expect(preview.getByTestId("preview-stage")).toBeVisible();
+  await dialog.getByRole("button", { name: "Planilla" }).click();
+  await expect(preview.getByTestId("sheet-preview")).toBeVisible();
+
+  // "Seguir editando" leaves without adding; the next review starts on the
+  // label again.
+  await dialog.getByRole("button", { name: "Seguir editando" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("cart-count")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Agregar al carrito" })
+    .filter({ visible: true })
+    .click();
+  await expect(
+    page.getByTestId("design-review").getByTestId("design-review-preview"),
+  ).toHaveAttribute("data-view", "label");
+});
+
 test("configure a label from upload to add-to-cart button", async ({
   page,
 }) => {

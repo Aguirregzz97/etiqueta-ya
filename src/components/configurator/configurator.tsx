@@ -33,7 +33,24 @@ import {
   PrintSampleDialog,
   useIsStaff,
 } from "@/components/print-sample/print-sample-dialog";
-import { LAMINATES, MATERIALS, SHAPES } from "@/lib/configurator/options";
+import {
+  LAMINATES,
+  MATERIALS,
+  SHAPES,
+  findChoice,
+} from "@/lib/configurator/options";
+import type { Quote } from "@/lib/configurator/pricing";
+import { isLowResolution } from "@/lib/design-file/check-file";
+import { frameWidthText } from "@/lib/design-file/blank-border";
+import type { DesignAsset } from "@/lib/design-file/types";
+import {
+  DesignReviewDialog,
+  type ReviewFact,
+} from "@/components/design-review/design-review-dialog";
+import { useWhiteFrame } from "./file-drop";
+import { PreviewStage } from "./preview-stage";
+import { SheetPreview } from "./sheet-preview";
+import { DESIGN_REVIEW } from "@/lib/label-kinds";
 import { formatLength } from "@/lib/configurator/units";
 import { digitalSampleFacts } from "@/lib/print/sample-facts";
 import { useConfigurator } from "./use-configurator";
@@ -186,6 +203,25 @@ export function Configurator({
       setBusyLabel(null);
     }
   };
+  // "Revisa tu diseño" comes before the upload and the add.
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const frame = useWhiteFrame(
+    state.asset,
+    state.config.widthIn,
+    state.config.heightIn,
+  );
+  // Without a design the dialog unmounts: never let it reopen by itself.
+  if (!(state.asset && file) && reviewOpen) setReviewOpen(false);
+  const requestAdd = () => {
+    // A replacement design still loading: adding now would add the old one.
+    if (state.loadingFile) return;
+    const cartReady =
+      status === "ready" && (editing || items.length < MAX_LINES);
+    if (state.asset && file && cartReady) setReviewOpen(true);
+    // No design, or a full or loading cart: say so before any review.
+    else void addToCart();
+  };
+
   const cardRef = useRef<HTMLDivElement>(null);
   // Start "in view" so the pill doesn't flash before the observer reports.
   const [cardInView, setCardInView] = useState(true);
@@ -220,10 +256,10 @@ export function Configurator({
             className="hidden border-t lg:flex"
             quote={quote}
             hasDesign={hasDesign}
-            onAdd={() => void addToCart()}
+            onAdd={requestAdd}
             busyLabel={busyLabel}
             actionLabel={editing ? "Actualizar carrito" : undefined}
-            disabled={status === "loading"}
+            disabled={status === "loading" || state.loadingFile}
             footer={<AddFeedback state={feedback} />}
             extra={sampleButton}
           />
@@ -308,10 +344,10 @@ export function Configurator({
           className={cn("lg:hidden", loadingEdit && "hidden")}
           quote={quote}
           hasDesign={hasDesign}
-          onAdd={() => void addToCart()}
+          onAdd={requestAdd}
           busyLabel={busyLabel}
           actionLabel={editing ? "Actualizar carrito" : undefined}
-          disabled={status === "loading"}
+          disabled={status === "loading" || state.loadingFile}
           footer={<AddFeedback state={feedback} />}
           extra={sampleButton}
         />
@@ -336,6 +372,32 @@ export function Configurator({
           })
         }
       />
+      {state.asset && file ? (
+        <DesignReviewDialog
+          open={reviewOpen}
+          onOpenChange={setReviewOpen}
+          label={
+            <PreviewStage
+              config={state.config}
+              asset={state.asset}
+              showGuides={false}
+            />
+          }
+          sheet={
+            <SheetPreview
+              config={state.config}
+              asset={state.asset}
+              layout={quote.layout}
+              showGuides={false}
+            />
+          }
+          sheetName="Planilla"
+          facts={reviewFacts(state.config, quote)}
+          warnings={reviewWarnings(state.asset, state.config, frame)}
+          confirmLabel={editing ? "Actualizar carrito" : "Agregar al carrito"}
+          onConfirm={() => void addToCart()}
+        />
+      ) : null}
       {sample && sampleAsset && file ? (
         <PrintSampleDialog
           open={sampleOpen}
@@ -376,6 +438,54 @@ export function Configurator({
 }
 
 const count = (n: number) => n.toLocaleString("es-MX");
+const mxn = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+});
+
+/** "Revisa tu diseño": what the customer chose, in their own unit. */
+function reviewFacts(config: LabelConfig, quote: Quote): ReviewFact[] {
+  const size =
+    config.shape === "circle"
+      ? `Ø ${formatLength(config.widthIn, config.unit)}`
+      : `${formatLength(config.widthIn, config.unit)} × ${formatLength(config.heightIn, config.unit)}`;
+  return [
+    {
+      label: "Material y acabado",
+      value: `${findChoice(MATERIALS, config.material).label} · ${findChoice(LAMINATES, config.laminate).label}`,
+    },
+    {
+      label: "Forma y tamaño",
+      value: `${findChoice(SHAPES, config.shape).label} · ${size}`,
+    },
+    {
+      label: "Cantidad",
+      value: DESIGN_REVIEW.quantity(
+        quote.labelsDelivered,
+        quote.sheets,
+        "planilla",
+      ),
+    },
+    { label: "Total con IVA", value: mxn.format(quote.total) },
+  ];
+}
+
+/** "Revisa tu diseño": the problems the upload step already pointed out. */
+function reviewWarnings(
+  asset: DesignAsset,
+  config: LabelConfig,
+  frame: { min: number; max: number } | null,
+): string[] {
+  const text = DESIGN_REVIEW.warnings;
+  if (asset.kind === "placeholder") return [text.noPreview];
+  const warnings: string[] = [];
+  if (frame) warnings.push(text.whiteFrame(frameWidthText(frame)));
+  if (isLowResolution(asset, config.widthIn, config.heightIn, "cover")) {
+    warnings.push(text.lowResolution);
+  }
+  if ((asset.pageCount ?? 1) > 1) warnings.push(text.pdfPages);
+  return warnings;
+}
 
 /** The confirm step's rows: what the planilla and cut file will hold. */
 function sampleFacts(

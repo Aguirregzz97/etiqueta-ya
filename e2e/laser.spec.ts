@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
+import { confirmDesignReview } from "./fixtures/review";
 
 test.skip(
   noStaging,
@@ -52,6 +53,7 @@ test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({
     .getByRole("button", { name: "Agregar al carrito" })
     .filter({ visible: true })
     .click();
+  await confirmDesignReview(page);
   await expect(
     page.getByText("Agregado al carrito.").filter({ visible: true }),
   ).toBeVisible({ timeout: 30_000 });

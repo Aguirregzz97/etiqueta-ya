@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { KIND_EDIT_PATH } from "./cart/kinds";
-import { LABEL_KINDS, faqItems, labelKind } from "./label-kinds";
+import { MIN_PRINT_DPI } from "./configurator/options";
+import { DESIGN_REVIEW, LABEL_KINDS, faqItems, labelKind } from "./label-kinds";
 
 describe("LABEL_KINDS", () => {
   it("describes productos then hoja carta, at their new addresses", () => {
@@ -30,10 +31,28 @@ describe("LABEL_KINDS", () => {
   });
 });
 
+describe("DESIGN_REVIEW.quantity", () => {
+  it("says one in the singular", () => {
+    expect(DESIGN_REVIEW.quantity(1, 1, "hoja")).toBe("1 etiqueta (1 hoja)");
+    expect(DESIGN_REVIEW.quantity(1008, 56, "planilla")).toBe(
+      "1,008 etiquetas (56 planillas)",
+    );
+    expect(DESIGN_REVIEW.quantity(84, 1, "hoja")).toBe("84 etiquetas (1 hoja)");
+  });
+});
+
 describe("faqItems", () => {
-  it("answers the seven questions, with shipping, times and card safety", () => {
+  it("the image size answer uses the low-resolution warning's threshold", () => {
+    const answer = faqItems().find((i) =>
+      i.question.includes("grande"),
+    )!.answer;
+    expect(answer).toContain(`${MIN_PRINT_DPI} píxeles por pulgada`);
+    expect(answer).toContain(`${3 * MIN_PRINT_DPI} × ${2 * MIN_PRINT_DPI} px`);
+  });
+
+  it("answers the eleven questions, with shipping, times and card safety", () => {
     const items = faqItems();
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(11);
     const text = items.map((i) => i.answer).join(" ");
     expect(text).toContain("con tu dirección");
     expect(text).toContain("nunca los ve ni los guarda");

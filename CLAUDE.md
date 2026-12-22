@@ -246,6 +246,22 @@ queue.
   lugar de 47", `labelsLostToMarks`). "Ajustar planilla" draws that
   keep-out around each mark (`markKeepOutIn` in `sheet-layout.ts`, the same
   radius the layout enforces).
+- **"Revisa tu diseño".** In both designers, "Agregar al carrito" /
+  "Actualizar carrito" first opens a dialog
+  (`src/components/design-review/design-review-dialog.tsx`): "Etiqueta"
+  (one label as it prints, `PreviewStage` / `FittedLabel`) or "Planilla" /
+  "Hoja" (the whole sheet, `SheetPreview` / `FittedSheet`), what was
+  chosen (the labels delivered, not typed) and the total, the warnings
+  already found (white border via `useWhiteFrame` in `file-drop.tsx`, low
+  resolution, no preview, extra PDF pages; laser: a "llenar" fit the
+  customer chose that crops the design, and "blanco y negro" turning
+  colors gray) and a short checklist. No checkbox: confirming is one
+  click. A full or loading cart says so before the dialog opens. Nothing
+  uploads until it's confirmed. E2e specs confirm it with
+  `confirmDesignReview` (`e2e/fixtures/review.ts`). Every preview (also
+  the configurator's label view, `PreviewStage`) draws a copy shrunk to
+  its on-screen size (`useSharpSrc`, levels up to 2048 px), so fine text
+  stays sharp.
 - **White frame warning.** Designs print as uploaded, so a blank (white or
   transparent) frame around the artwork, often an export's empty bleed area,
   prints as a white border. The digital upload step measures it in the

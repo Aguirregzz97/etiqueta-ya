@@ -3,6 +3,7 @@ import { signOrderToken } from "../src/lib/orders/order-token";
 import { cleanup, hasDb, seedPaidOrder, signInAs } from "./fixtures/db";
 import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
+import { confirmDesignReview } from "./fixtures/review";
 
 test.describe("Mis pedidos", () => {
   test.skip(
@@ -128,6 +129,7 @@ test.describe("Pedir de nuevo", () => {
       page.getByTestId("file-card").getByText("otra-vez.pdf"),
     ).toBeVisible();
     await page.getByRole("button", { name: "Agregar al carrito" }).click();
+    await confirmDesignReview(page);
     await expect(
       page.getByText("Agregado al carrito.").filter({ visible: true }),
     ).toBeVisible({ timeout: 30_000 });
@@ -164,6 +166,7 @@ test.describe("Pedir de nuevo", () => {
       .getByRole("button", { name: "Agregar al carrito" })
       .filter({ visible: true })
       .click();
+    await confirmDesignReview(page);
     // It stays in the designer; the cart now has the changed copy too.
     await expect(
       page.getByText("Agregado al carrito.").filter({ visible: true }),

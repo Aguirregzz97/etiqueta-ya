@@ -160,6 +160,40 @@ export function labelKindOfItem(itemKind: string): LabelKind | null {
       : null;
 }
 
+/**
+ * "Revisa tu diseño", the last step before a custom label goes to the cart
+ * (both designers, `src/components/design-review/`).
+ */
+export const DESIGN_REVIEW = {
+  title: "Revisa tu diseño",
+  description:
+    "Imprimimos tu archivo tal como lo subiste. Revisa que todo esté bien antes de continuar.",
+  checksTitle: "Revisa antes de continuar:",
+  /** "1,008 etiquetas (56 planillas)", "1 etiqueta (1 hoja)". */
+  quantity: (labels: number, sheets: number, sheet: "planilla" | "hoja") => {
+    const n = (v: number) => v.toLocaleString("es-MX");
+    return `${n(labels)} ${labels === 1 ? "etiqueta" : "etiquetas"} (${n(sheets)} ${sheets === 1 ? sheet : `${sheet}s`})`;
+  },
+  checks: [
+    "Textos sin errores: nombres, teléfonos, precios y fechas.",
+    "Nada importante pegado a la orilla: el corte puede variar un poco.",
+    "Los colores y el fondo son los que quieres.",
+  ],
+  warnings: {
+    noPreview:
+      "No podemos mostrar la vista previa de tu archivo: lo revisamos antes de imprimir y te escribimos si algo no se ve bien.",
+    /** `width`: "de 2 mm", "de 1 a 3 mm" (`frameWidthText`). */
+    whiteFrame: (width: string) =>
+      `Tu diseño tiene un borde blanco ${width}: tus etiquetas saldrán con ese borde.`,
+    lowResolution: "Tu imagen puede verse pixelada a este tamaño.",
+    pdfPages: "Tu PDF tiene varias páginas: imprimimos solo la primera.",
+    cropped:
+      "Elegiste que llene la etiqueta: una parte de tu diseño queda fuera, como se ve en la vista previa.",
+    blackAndWhite:
+      "Impresión en blanco y negro: si tu diseño tiene color, sale en tonos de gris.",
+  },
+} as const;
+
 export interface FaqItem {
   question: string;
   answer: string;
@@ -186,6 +220,27 @@ export function faqItems(): FaqItem[] {
       question: "¿Qué archivo subo?",
       answer:
         "PDF, PNG, JPG, SVG o AI. Si lo hiciste en Canva, Illustrator o CorelDRAW, expórtalo en PDF.",
+    },
+    {
+      question: "¿Revisan mi diseño antes de imprimirlo?",
+      answer:
+        "Revisamos que tu archivo se pueda imprimir, pero imprimimos tu diseño tal como lo subiste: textos, datos y colores son los de tu archivo. Por eso, antes de agregarlo al carrito, te mostramos cómo queda y te pedimos revisarlo.",
+    },
+    {
+      question: "¿Por qué mi etiqueta sale con borde blanco?",
+      answer:
+        "Porque tu archivo tiene un margen blanco o transparente alrededor del diseño (pasa mucho al exportar con «sangrado»), y se imprime tal cual. Quita ese margen en tu archivo para que el fondo llegue hasta la orilla. En las etiquetas para productos te avisamos al subirlo.",
+    },
+    {
+      question: "¿Qué tan grande debe ser mi imagen?",
+      // MIN_PRINT_DPI (configurator/options.ts; label-kinds.test.ts checks).
+      answer:
+        "Para que salga nítida, de al menos 150 píxeles por pulgada de etiqueta (mejor 300): para una de 3 × 2 in, 450 × 300 px o más. Si tu imagen PNG o JPG es chica, te avisamos al subirla. Los textos y trazos de un PDF o SVG salen nítidos a cualquier tamaño, pero una foto dentro de un PDF necesita esa misma resolución.",
+    },
+    {
+      question: "¿Puedo volver a pedir las mismas etiquetas?",
+      answer:
+        "Sí. En tu pedido (o en «Mis pedidos», si iniciaste sesión) usa «Pedir de nuevo»: abre el mismo diseño con las mismas opciones, y puedes cambiar la cantidad o lo que quieras antes de agregarlo al carrito.",
     },
     {
       question: "¿Cuánto tardan?",

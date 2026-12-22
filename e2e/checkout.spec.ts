@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { cleanup } from "./fixtures/db";
 import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
+import { confirmDesignReview } from "./fixtures/review";
 
 // Needs the staging Blob token and Stripe test keys.
 test.skip(
@@ -28,6 +29,7 @@ test("a guest pays in Stripe's form, embedded in the cart, with live shipping", 
     page.getByTestId("file-card").getByText("pagar.pdf"),
   ).toBeVisible();
   await page.getByRole("button", { name: "Agregar al carrito" }).click();
+  await confirmDesignReview(page);
   await expect(
     page.getByText("Agregado al carrito.").filter({ visible: true }),
   ).toBeVisible({ timeout: 30_000 });

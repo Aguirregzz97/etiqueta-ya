@@ -32,7 +32,16 @@ import type { DesignFileRef } from "@/lib/cart/kinds/digital-label";
 import { LASER_PRINT_TEXT } from "@/lib/cart/kinds/laser-label";
 import { MAX_LINES } from "@/lib/cart/types";
 import { formatPrice } from "@/lib/catalog/products";
-import { checkFile, type FileError } from "@/lib/design-file/check-file";
+import {
+  checkFile,
+  isLowResolution,
+  type FileError,
+} from "@/lib/design-file/check-file";
+import {
+  DesignReviewDialog,
+  type ReviewFact,
+} from "@/components/design-review/design-review-dialog";
+import { DESIGN_REVIEW } from "@/lib/label-kinds";
 import { revokeDesignAsset } from "@/lib/design-file/downscale";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -91,6 +100,69 @@ const sizeText = (f: LaserFormat) =>
   formatSize(f.labelWidthIn, f.labelHeightIn);
 
 const revoke = revokeDesignAsset;
+
+/** "Revisa tu diseño": what the customer chose. */
+function reviewFacts(
+  format: LaserFormat,
+  print: LaserPrint,
+  fit: FitMode,
+  fitAuto: boolean,
+  quote: LaserQuote,
+): ReviewFact[] {
+  return [
+    {
+      label: "Formato",
+      value: `${sizeText(format)} · ${format.perSheet} por hoja`,
+    },
+    { label: "Impresión", value: LASER_PRINT_TEXT[print] },
+    {
+      label: "Ajuste",
+      value: fitAuto ? FIT_AUTO_TEXT : FIT_MODES_TEXT[fit],
+    },
+    {
+      label: "Cantidad",
+      // What they get (whole sheets, at least the minimum), not what they typed.
+      value: DESIGN_REVIEW.quantity(
+        quote.labelsDelivered,
+        quote.sheets,
+        "hoja",
+      ),
+    },
+    { label: "Total con IVA", value: mxn.format(quote.total) },
+  ];
+}
+
+/** "Revisa tu diseño": the problems the designer already pointed out. */
+function reviewWarnings(
+  asset: DesignAsset,
+  format: LaserFormat,
+  fit: FitMode,
+  fitAuto: boolean,
+  ratio: number | null,
+  print: LaserPrint,
+): string[] {
+  const text = DESIGN_REVIEW.warnings;
+  // The preview shows the design's own colors either way.
+  const bw = print === "bw" ? [text.blackAndWhite] : [];
+  if (asset.kind === "placeholder") return [text.noPreview, ...bw];
+  const warnings: string[] = [...bw];
+  if (isLowResolution(asset, format.labelWidthIn, format.labelHeightIn, fit)) {
+    warnings.push(text.lowResolution);
+  }
+  // A different shape the customer chose to fill the label with: its edges
+  // are cut off. Not for one fitted without asking ("Ajustada a la
+  // etiqueta"), which they never chose.
+  if (
+    fit === "cover" &&
+    !fitAuto &&
+    ratio !== null &&
+    !fitsFormat(ratio, format)
+  ) {
+    warnings.push(text.cropped);
+  }
+  if ((asset.pageCount ?? 1) > 1) warnings.push(text.pdfPages);
+  return warnings;
+}
 
 function formatById(
   formats: readonly LaserFormat[],
@@ -393,10 +465,20 @@ export function LaserDesigner({
     }
   };
 
+  // "Revisa tu diseño" comes before the upload and the add.
+  const [reviewOpen, setReviewOpen] = useState(false);
+  // Without a design the dialog unmounts: never let it reopen by itself.
+  if (!(asset && file) && reviewOpen) setReviewOpen(false);
   const priceProps = {
     quote,
     hasDesign: Boolean(file),
-    onAdd: () => void addToCart(),
+    onAdd: () => {
+      const cartReady =
+        status === "ready" && (editing || items.length < MAX_LINES);
+      if (asset && file && cartReady) setReviewOpen(true);
+      // No design, or a full or loading cart: say so before any review.
+      else void addToCart();
+    },
     busyLabel,
     actionLabel: editing ? "Actualizar carrito" : "Agregar al carrito",
     // A replacement file still loading: adding now would add the old one.
@@ -723,6 +805,34 @@ export function LaserDesigner({
           <LaserCostBreakdown quote={quote} fx={costsFx} laser={laser} />
         ) : null}
       </div>
+      {asset && file ? (
+        <DesignReviewDialog
+          open={reviewOpen}
+          onOpenChange={setReviewOpen}
+          label={
+            <FittedLabel
+              asset={asset}
+              format={format}
+              fit={fit}
+              className="size-full"
+              labelClassName="shadow-md"
+            />
+          }
+          sheet={
+            <FittedSheet
+              asset={asset}
+              format={format}
+              fit={fit}
+              className="size-full"
+            />
+          }
+          sheetName="Hoja"
+          facts={reviewFacts(format, print, fit, fitAuto, quote)}
+          warnings={reviewWarnings(asset, format, fit, fitAuto, ratio, print)}
+          confirmLabel={editing ? "Actualizar carrito" : "Agregar al carrito"}
+          onConfirm={() => void addToCart()}
+        />
+      ) : null}
       {sample && file && asset ? (
         <PrintSampleDialog
           open={sampleOpen}
