@@ -7,6 +7,7 @@ import {
   SHAPES,
   findChoice,
 } from "@/lib/configurator/options";
+import type { CheaperSize } from "@/lib/configurator/planilla-tips";
 import type { Quote } from "@/lib/configurator/pricing";
 import type {
   ConfiguratorAction,
@@ -25,6 +26,10 @@ interface OptionsPanelProps {
   dispatch: React.Dispatch<ConfiguratorAction>;
   onFile: (file: File) => void;
   quote: Quote;
+  /** A slightly smaller size that costs less (planilla-tips.ts); null: none. */
+  cheaper: CheaperSize | null;
+  /** Labels per planilla the registration-mark keep-out costs. */
+  lostToMarks: number;
 }
 
 const STEPS = [1, 2, 3, 4] as const;
@@ -56,6 +61,8 @@ export function OptionsPanel({
   dispatch,
   onFile,
   quote,
+  cheaper,
+  lostToMarks,
 }: OptionsPanelProps) {
   const { config } = state;
   // Steps 2-4 always hold valid defaults, so "done" means the customer used
@@ -157,6 +164,8 @@ export function OptionsPanel({
           config={config}
           designSize={designSizeTarget(state)}
           dispatch={dispatch}
+          cheaper={cheaper}
+          perSheet={quote.perSheet}
         />
       </StepCard>
       <StepCard
@@ -174,6 +183,7 @@ export function OptionsPanel({
           key={`${config.labels}-${quote.perSheet}`}
           requested={config.labels}
           quote={quote}
+          lostToMarks={lostToMarks}
           onChange={(labels) => dispatch({ type: "setLabels", labels })}
         />
       </StepCard>

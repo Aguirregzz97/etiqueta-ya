@@ -61,6 +61,7 @@ export function PlanillaPreview({
   config,
   layout,
   bleedIn,
+  keepOutIn = 0,
   view,
 }: {
   /** The design as an image; null draws placeholders. */
@@ -68,6 +69,8 @@ export function PlanillaPreview({
   config: Pick<LabelConfig, "shape" | "widthIn" | "heightIn">;
   layout: PrintLayout;
   bleedIn: number;
+  /** Radius around each mark's center no cut may enter (0 = none drawn). */
+  keepOutIn?: number;
   view: "sheet" | "label";
 }) {
   const id = `pla${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -199,6 +202,20 @@ export function PlanillaPreview({
           />
         </g>
       ))}
+      {keepOutIn > 0
+        ? markCentersIn(layout.orientation).map(([x, y]) => (
+            <circle
+              key={`keep-${x}-${y}`}
+              cx={x}
+              cy={y}
+              r={keepOutIn}
+              className="fill-warning/15 stroke-warning"
+              strokeWidth={line}
+              strokeDasharray={`${line * 2} ${line * 2}`}
+              data-testid="mark-keep-out"
+            />
+          ))
+        : null}
       {markCentersIn(layout.orientation).map(([x, y]) => (
         <circle
           key={`${x}-${y}`}

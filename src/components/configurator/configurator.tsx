@@ -64,10 +64,16 @@ export function Configurator({
   intro,
   editSource,
 }: ConfiguratorProps) {
-  const { state, dispatch, uploadFile, quote, file, restore } = useConfigurator(
-    fx.mxnPerUsd,
-    digital,
-  );
+  const {
+    state,
+    dispatch,
+    uploadFile,
+    quote,
+    cheaper,
+    lostToMarks,
+    file,
+    restore,
+  } = useConfigurator(fx.mxnPerUsd, digital);
   // Stable across renders, so the loader runs once per source.
   const sourceKey = editSource
     ? editSource.from === "cart"
@@ -291,6 +297,9 @@ export function Configurator({
               if (!busy) uploadFile(file);
             }}
             quote={quote}
+            // Both are empty until there's a design (use-configurator.ts).
+            cheaper={cheaper}
+            lostToMarks={lostToMarks}
           />
         </fieldset>
         <PriceSummary

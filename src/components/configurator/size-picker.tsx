@@ -1,10 +1,11 @@
 "use client";
 
-import { RotateCcwIcon } from "lucide-react";
+import { PiggyBankIcon, RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SIZE_LIMITS_IN, sizePresetsFor } from "@/lib/configurator/options";
+import type { CheaperSize } from "@/lib/configurator/planilla-tips";
 import type { ConfiguratorAction } from "@/lib/configurator/state";
 import type { LabelConfig, Unit } from "@/lib/configurator/types";
 import {
@@ -14,6 +15,11 @@ import {
   fromUnit,
 } from "@/lib/configurator/units";
 import { ChoiceGroup } from "./choice-group";
+
+const mxn = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+});
 
 /** Accepts "3.5" and "3,5"; NaN when the text is not a number. */
 const parseSize = (text: string) => Number.parseFloat(text.replace(",", "."));
@@ -65,9 +71,19 @@ interface SizePickerProps {
   /** The size that fits the uploaded design; null without one. */
   designSize: { widthIn: number; heightIn: number } | null;
   dispatch: React.Dispatch<ConfiguratorAction>;
+  /** A slightly smaller size that costs less; null: none (or no design). */
+  cheaper: CheaperSize | null;
+  /** Labels per planilla at the current size. */
+  perSheet: number;
 }
 
-export function SizePicker({ config, designSize, dispatch }: SizePickerProps) {
+export function SizePicker({
+  config,
+  designSize,
+  dispatch,
+  cheaper,
+  perSheet,
+}: SizePickerProps) {
   const [hint, setHint] = useState<string | null>(null);
   const isCircle = config.shape === "circle";
   const presets = sizePresetsFor(config.shape);
@@ -150,6 +166,46 @@ export function SizePicker({ config, designSize, dispatch }: SizePickerProps) {
       ) : null}
       {hint ? (
         <p className="text-xs text-amber-600 dark:text-amber-400">{hint}</p>
+      ) : null}
+      {cheaper ? (
+        <div
+          className="bg-success-soft space-y-2 rounded-lg p-3 text-sm"
+          data-testid="cheaper-size"
+        >
+          <p className="text-pretty">
+            <PiggyBankIcon
+              className="text-success mr-1.5 inline size-4 align-[-3px]"
+              aria-hidden
+            />
+            Con{" "}
+            <strong>
+              {isCircle
+                ? `Ø ${formatLength(cheaper.widthIn, config.unit)}`
+                : `${formatLength(cheaper.widthIn, config.unit)} × ${formatLength(cheaper.heightIn, config.unit)}`}
+            </strong>{" "}
+            caben {cheaper.perSheet} por planilla en lugar de {perSheet}: pagas{" "}
+            <strong>{mxn.format(cheaper.saving)} menos</strong>.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={() => {
+              setHint(null);
+              dispatch({
+                type: "setSize",
+                widthIn: cheaper.widthIn,
+                heightIn: cheaper.heightIn,
+              });
+            }}
+          >
+            Usar{" "}
+            {isCircle
+              ? `Ø ${formatLength(cheaper.widthIn, config.unit)}`
+              : `${formatLength(cheaper.widthIn, config.unit)} × ${formatLength(cheaper.heightIn, config.unit)}`}
+          </Button>
+        </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
         {presets.map((p) => {

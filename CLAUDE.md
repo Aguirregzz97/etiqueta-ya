@@ -235,6 +235,17 @@ queue.
   the uploaded artwork (`designSizeIn`, `designSizeFor` in
   `src/lib/configurator/state.ts`, also set when a cart line is restored);
   once the size differs, "Usar el tamaño de mi diseño (…)" puts it back.
+- **Planilla tips** (`src/lib/configurator/planilla-tips.ts`, pure). Once
+  a design is uploaded, "Forma y tamaño" offers a barely smaller size of
+  the same proportion (at most 3 % a side, `MAX_SHRINK`, measured from the
+  design's own size while the label is near it, so taking the tip again
+  can't keep shrinking) that fits more per
+  planilla and saves at least 10 % of the total (`MIN_SAVING`; about one
+  common size in five), with "Usar …" (`cheaperSize`); and "Cantidad" says
+  when the registration-mark keep-out leaves labels out ("caben 44 en
+  lugar de 47", `labelsLostToMarks`). "Ajustar planilla" draws that
+  keep-out around each mark (`markKeepOutIn` in `sheet-layout.ts`, the same
+  radius the layout enforces).
 - **White frame warning.** Designs print as uploaded, so a blank (white or
   transparent) frame around the artwork, often an export's empty bleed area,
   prints as a white border. The digital upload step measures it in the

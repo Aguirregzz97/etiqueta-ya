@@ -11,8 +11,16 @@ import {
 } from "react";
 import type { LabelConfig } from "@/lib/configurator/types";
 import type { DigitalSettings } from "@/lib/settings/schema";
+import {
+  cheaperSize,
+  labelsLostToMarks,
+} from "@/lib/configurator/planilla-tips";
 import { quoteOrder } from "@/lib/configurator/pricing";
-import { configuratorReducer, initialState } from "@/lib/configurator/state";
+import {
+  configuratorReducer,
+  designSizeTarget,
+  initialState,
+} from "@/lib/configurator/state";
 import { checkFile } from "@/lib/design-file/check-file";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -73,5 +81,43 @@ export function useConfigurator(mxnPerUsd: number, digital: DigitalSettings) {
     [state.config, mxnPerUsd, digital],
   );
 
-  return { state, dispatch, uploadFile, quote, file, restore };
+  // Tips about the size on the planilla (planilla-tips.ts), only once
+  // there's a design (prices show then). `quote` already follows every
+  // field that changes them, so it stands for the config here.
+  const hasDesign = Boolean(state.asset && file);
+  const design = designSizeTarget(state);
+  const designW = design?.widthIn;
+  const designH = design?.heightIn;
+  const cheaper = useMemo(
+    () =>
+      hasDesign
+        ? cheaperSize(
+            state.config,
+            quote,
+            mxnPerUsd,
+            digital,
+            designW !== undefined && designH !== undefined
+              ? { widthIn: designW, heightIn: designH }
+              : null,
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- quote covers the config
+    [hasDesign, quote, mxnPerUsd, digital, designW, designH],
+  );
+  const lostToMarks = useMemo(
+    () => (hasDesign ? labelsLostToMarks(state.config, quote, digital) : 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- quote covers the config
+    [hasDesign, quote, digital],
+  );
+
+  return {
+    state,
+    dispatch,
+    uploadFile,
+    quote,
+    cheaper,
+    lostToMarks,
+    file,
+    restore,
+  };
 }

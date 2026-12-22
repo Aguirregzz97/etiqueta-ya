@@ -3,6 +3,12 @@
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Control } from "@/components/admin/sheet-adjust/sheet-adjust-panel";
+import {
+  digitalSheetSpec,
+  layoutSheet,
+  markKeepOutIn,
+} from "@/lib/configurator/sheet-layout";
+import { MARK } from "@/lib/print/frame";
 import type { LabelConfig } from "@/lib/configurator/types";
 import { bleedNearMarks, printLayout } from "@/lib/print/line-layout";
 import {
@@ -52,7 +58,17 @@ export function PlanillaAdjustPanel({
 }) {
   const [view, setView] = useState<"sheet" | "label">("label");
   const original = printLayout(config, digital);
-  const layout = printLayout(config, withPlanilla(digital, adjust));
+  const adjusted = withPlanilla(digital, adjust);
+  const layout = printLayout(config, adjusted);
+  const spec = digitalSheetSpec(adjusted, config.shape);
+  const keepOutIn = markKeepOutIn(spec);
+  // A label that fills the planilla keeps its spot even inside the zone
+  // (`clearOfMarks`), so the caption mustn't say none enters.
+  const intrudes =
+    keepOutIn > 0 &&
+    layoutSheet(config.widthIn, config.heightIn, spec).markGapIn +
+      MARK.diameterMm / 2 / 25.4 <
+      keepOutIn - 1e-9;
   const roomGap = maxGapKeeping(config, digital);
   // The one-click use of that room: the widest space and half of it to bleed.
   const room = clampPlanilla({ gapMm: roomGap, bleedMm: roomGap / 2 });
@@ -95,6 +111,7 @@ export function PlanillaAdjustPanel({
             config={config}
             layout={layout}
             bleedIn={bleedIn}
+            keepOutIn={keepOutIn}
             view={view}
           />
         ) : (
@@ -104,6 +121,15 @@ export function PlanillaAdjustPanel({
         )}
         <p className="text-muted-foreground text-xs">
           <span className="text-cut font-semibold">- - -</span> línea de corte.{" "}
+          {keepOutIn > 0 ? (
+            <>
+              <span className="text-warning font-semibold">◌</span> zona libre
+              junto a las marcas
+              {intrudes
+                ? ": la etiqueta llena la planilla y entra en ella, revisa que la cortadora lea las marcas."
+                : " (ninguna etiqueta entra)."}{" "}
+            </>
+          ) : null}
           {status}
         </p>
       </div>

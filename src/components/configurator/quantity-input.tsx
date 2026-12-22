@@ -18,6 +18,8 @@ interface QuantityInputProps {
   /** The customer's own number; the order uses at least the sheet minimum. */
   requested: number;
   quote: Quote;
+  /** Labels per planilla the registration-mark keep-out costs. */
+  lostToMarks: number;
   onChange: (labels: number) => void;
 }
 
@@ -28,6 +30,7 @@ interface QuantityInputProps {
 export function QuantityInput({
   requested,
   quote,
+  lostToMarks,
   onChange,
 }: QuantityInputProps) {
   const minimum = minLabels(quote.perSheet, quote.minimumSheets);
@@ -134,6 +137,16 @@ export function QuantityInput({
           "Tu etiqueta no cabe en la planilla; reduce el tamaño."
         )}
       </p>
+      {quote.fits && lostToMarks > 0 ? (
+        <p
+          className="text-muted-foreground text-xs text-pretty"
+          data-testid="lost-to-marks"
+        >
+          Dejamos libres las esquinas donde la cortadora lee sus marcas, para
+          que corte exacto: por eso caben {quote.perSheet} en lugar de{" "}
+          {quote.perSheet + lostToMarks}.
+        </p>
+      ) : null}
     </fieldset>
   );
 }

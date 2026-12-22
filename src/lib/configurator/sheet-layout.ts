@@ -267,6 +267,20 @@ function evaluate(
 }
 
 /**
+ * How far from a registration mark's center no label's cut may come
+ * (inches; 0 = no keep-out): the mark's radius, the clearance, and the
+ * bleed at its widest (half the gap), so ink never comes closer.
+ */
+export function markKeepOutIn(
+  spec: Pick<SheetSpec, "markClearanceIn" | "gapIn">,
+): number {
+  const clearance = spec.markClearanceIn ?? 0;
+  return clearance > 0
+    ? MARK.diameterMm / 2 / 25.4 + clearance + spec.gapIn / 2
+    : 0;
+}
+
+/**
  * Leaves out the labels that come too close to a registration mark (an
  * opt-in `SheetSpec.markClearanceIn`), and measures how close the kept ones
  * come (`markGapIn`, which breaks ties between the macro's options).
@@ -278,10 +292,7 @@ function clearOfMarks(layout: SheetLayout, spec: SheetSpec): SheetLayout {
     layout.orientation === "landscape",
   );
   const markRadius = MARK.diameterMm / 2 / 25.4;
-  // Between a mark's edge and a label's cut there must be the clearance
-  // plus the bleed at its widest (half the gap), so ink never comes closer.
-  const clearance = spec.markClearanceIn ?? 0;
-  const keepOut = clearance > 0 ? markRadius + clearance + spec.gapIn / 2 : 0;
+  const keepOut = markKeepOutIn(spec);
   // Measured once per label.
   const near = layout.placements.map((p) => ({
     p,

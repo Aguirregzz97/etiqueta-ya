@@ -25,6 +25,57 @@ const upload = (
   file: Parameters<ReturnType<Page["getByTestId"]>["setInputFiles"]>[0],
 ) => page.getByTestId("file-input").setInputFiles(file);
 
+test("a slightly smaller size that fits more per planilla is offered and applied", async ({
+  page,
+}) => {
+  await openConfigurator(page);
+  // No price without a design, so no suggestion either.
+  await expect(page.getByTestId("cheaper-size")).toHaveCount(0);
+  await upload(page, png());
+  await expect(page.getByTestId("file-card")).toBeVisible();
+
+  // Search the sizes near 3.8 × 2.2 in for one the tip fires on (it depends
+  // on today's Ajustes), so the test doesn't pin a price.
+  const width = page.getByLabel("Ancho (in)");
+  const height = page.getByLabel("Alto (in)");
+  const tip = page.getByTestId("cheaper-size");
+  let found = false;
+  for (const [w, h] of [
+    ["3.79", "2.17"],
+    ["3.3", "2.17"],
+    ["2.6", "1.7"],
+    ["1", "3"],
+    ["1", "1.5"],
+  ]) {
+    await width.fill(w);
+    await width.press("Enter");
+    await height.fill(h);
+    await height.press("Enter");
+    // The size is committed (the summary renders with it) before checking.
+    await expect(width).toHaveValue(w);
+    await expect(height).toHaveValue(h);
+    await expect(page.getByTestId("quantity-summary")).toContainText(
+      "por planilla",
+    );
+    if (await tip.isVisible()) {
+      found = true;
+      break;
+    }
+  }
+  expect(found, "no tested size gets a cheaper-size tip").toBe(true);
+
+  const summary = page.getByTestId("quantity-summary");
+  const perSheet = async () =>
+    Number((await summary.innerText()).match(/\((\d+) por planilla/)![1]);
+  const before = await perSheet();
+  const promised = Number(
+    (await tip.innerText()).match(/caben (\d+) por planilla/)![1],
+  );
+  expect(promised).toBeGreaterThan(before);
+  await tip.getByRole("button", { name: /^Usar/ }).click();
+  await expect.poll(perSheet).toBe(promised);
+});
+
 test("configure a label from upload to add-to-cart button", async ({
   page,
 }) => {
