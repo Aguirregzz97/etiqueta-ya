@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
 
 test.skip(
-  !!process.env.CI,
-  "Uploads need the staging Blob token (local only).",
+  noStaging,
+  "Uploads need the staging Blob token (local, or the Staging tests workflow).",
 );
 
 test("a 3:2 design matches 1½ × 1 and goes to the cart in color", async ({

@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
 
 // Uploads write to the staging Blob store, which CI has no token for.
 test.skip(
-  !!process.env.CI,
-  "Uploads need the staging Blob token (local only).",
+  noStaging,
+  "Uploads need the staging Blob token (local, or the Staging tests workflow).",
 );
 
 test("a guest edits a custom label from the cart", async ({

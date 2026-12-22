@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
 import {
   cleanup,
@@ -14,8 +15,8 @@ test("the settings page is not found for guests", async ({ page }) => {
 
 test.describe("with the staging database", () => {
   test.skip(
-    !!process.env.CI || !hasDb,
-    "Needs DATABASE_URL and BETTER_AUTH_SECRET (local only).",
+    noStaging || !hasDb,
+    "Needs DATABASE_URL and BETTER_AUTH_SECRET (local, or the Staging tests workflow).",
   );
   const created = { userIds: [] as string[], orderIds: [] as string[] };
   let versionSnapshot: number | null = null;
@@ -115,7 +116,17 @@ test.describe("with the staging database", () => {
     await rows.nth(1).getByRole("button", { name: "Restaurar" }).click();
     await page.getByRole("button", { name: "Sí, restaurar" }).click();
     await expect(page.getByTestId("settings-status")).toHaveText(/restaurada/);
-    expect(await priceOf()).toBeCloseTo(at5, 2);
+    // The restored version is in use, exactly.
+    await page.goto("/admin/ajustes");
+    await page.getByTestId("settings-tab-laser").click();
+    await expect(page.getByRole("tabpanel").getByLabel("Utilidad")).toHaveValue(
+      "5",
+    );
+    // And the price follows it. Compared as a ratio, not to `at5` in pesos:
+    // Banxico's rate (laser sheets cost USD) can move between the quotes,
+    // which scales both prices alike.
+    const restored = await priceOf();
+    expect((restored - job) / (at10 - job)).toBeCloseTo(0.82 / 0.87, 2);
   });
 
   test("the owner sets who gets the new-order email", async ({

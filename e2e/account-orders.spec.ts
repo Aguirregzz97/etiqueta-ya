@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { signOrderToken } from "../src/lib/orders/order-token";
 import { cleanup, hasDb, seedPaidOrder, signInAs } from "./fixtures/db";
+import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
 
 test.describe("Mis pedidos", () => {
   test.skip(
-    !!process.env.CI || !hasDb,
-    "Needs DATABASE_URL and BETTER_AUTH_SECRET (local only).",
+    noStaging || !hasDb,
+    "Needs DATABASE_URL and BETTER_AUTH_SECRET (local, or the Staging tests workflow).",
   );
 
   const created = { userIds: [] as string[], orderIds: [] as string[] };
@@ -82,8 +83,8 @@ test.describe("Mis pedidos", () => {
 
 test.describe("Pedir de nuevo", () => {
   test.skip(
-    !!process.env.CI || !hasDb,
-    "Needs DATABASE_URL, BETTER_AUTH_SECRET and the staging Blob token (local only).",
+    noStaging || !hasDb,
+    "Needs DATABASE_URL, BETTER_AUTH_SECRET and the staging Blob token (local, or the Staging tests workflow).",
   );
 
   const created = { userIds: [] as string[], orderIds: [] as string[] };

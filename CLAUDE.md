@@ -97,7 +97,7 @@ pnpm format        # prettier --write .
 pnpm format:check  # prettier --check .
 npx tsc --noEmit   # type-check only (no dedicated package script)
 pnpm test          # vitest unit tests (src/**/*.test.ts)
-pnpm test:db       # DB-level vitest (*.db.test.ts) against staging via .env.local; local only
+pnpm test:db       # DB-level vitest (*.db.test.ts) against staging via .env.local; local + weekly Staging tests
 pnpm test:e2e      # playwright end-to-end tests (e2e/)
 pnpm db:check      # verify the database connection
 pnpm db:generate   # generate a migration from src/lib/db/schema.ts into drizzle/
@@ -547,7 +547,8 @@ queue.
   Cart descriptions (`describe(config, settings)`) read pack sizes and
   minimums from the settings.
 - The end-to-end specs `e2e/design-editing.spec.ts` and `e2e/laser.spec.ts` really upload to the staging
-  Blob store, so it runs locally only (skipped when `CI` is set).
+  Blob store, so they run locally and in the weekly Staging tests, not in
+  the push CI (`noStaging`).
 - **Checkout and orders** (`src/lib/orders/`, `src/lib/stripe/`, `/pedido/[id]`,
   `/api/stripe/webhook`). "Ir a pagar" on `/carrito` calls `startCheckout`, which
   re-validates and re-prices the priced lines (unpriced ones stay in the cart),
@@ -756,7 +757,7 @@ queue.
   check lives in `tracking-signature.ts` (node:crypto; `tracking.ts` is
   also used in the browser).
   `shipment-actions.db.test.ts` runs the whole flow against Envia's sandbox
-  (local only).
+  (local and the weekly Staging tests).
 
   Env: `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (test keys in
   Preview/Development; Production stays empty until the company's live keys),
@@ -848,7 +849,8 @@ queue.
   Files: `/api/facturas/[id]/factura.pdf|xml` (staff any; customers their
   order's own, by browser or `?t=`; 404 otherwise). Refunds don't cancel
   invoices automatically (the card warns). Tests: `issue.db.test.ts` and
-  `e2e/invoicing.spec.ts` run against Facturapi's test mode (local only).
+  `e2e/invoicing.spec.ts` run against Facturapi's test mode (local and the
+  weekly Staging tests).
 - **Admin panel** (`/admin/pedidos`: one header with search and tabs — "En curso" is a board
   of open orders (Nuevo, En producción, Listo / Enviado; oldest first,
   age badges from `src/lib/orders/board.ts`, a next-step button with undo;
@@ -944,7 +946,22 @@ queue.
   `.env.local`; `*.db.test.ts`, excluded from `pnpm test` and CI). Deleting a
   user keeps their design files (owner set to null) so paid orders keep their
   artwork. The e2e spec `e2e/admin.spec.ts` seeds and deletes its own rows in
-  staging (`e2e/fixtures/db.ts`), so it runs locally only.
+  staging (`e2e/fixtures/db.ts`), so it runs locally and in the weekly
+  Staging tests.
+
+**Staging tests** (`.github/workflows/staging-tests.yml`): the tests the
+push CI skips (`pnpm test:db` and the e2e specs gated by `noStaging` in
+`e2e/fixtures/env.ts`) run in GitHub Actions on Mondays 12:00 UTC and by
+hand (Actions → Staging tests → Run workflow), with `E2E_STAGING=1` and
+staging/test secrets, all named `STAGING_*` (Settings → Secrets and
+variables → Actions; never production: Stripe and Facturapi keys must have
+their test prefixes). It migrates staging first (`pnpm db:migrate`), then
+runs the DB tests and the e2e suite one spec at a time (the settings spec
+changes staging's prices while it runs). A missing secret fails the run
+instead of skipping everything; GitHub emails on failure and keeps the
+Playwright report as an artifact. A local run against staging at the same
+moment can still collide with it. New staging-only specs skip with
+`noStaging`, not `process.env.CI`.
 
 Before considering a change done, run `pnpm test`, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, and `pnpm build` (plus `pnpm test:e2e` when UI flows change) — this mirrors what CI (`.github/workflows/ci.yml`) checks on every push/PR to `main`.
 

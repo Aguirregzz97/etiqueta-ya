@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signOrderToken } from "../src/lib/orders/order-token";
+import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
 import {
   attachDesignFile,
@@ -20,8 +21,8 @@ test("the admin panel is not found for guests", async ({ page }) => {
 
 test.describe("with the staging database", () => {
   test.skip(
-    !!process.env.CI || !hasDb,
-    "Needs DATABASE_URL and BETTER_AUTH_SECRET (local only).",
+    noStaging || !hasDb,
+    "Needs DATABASE_URL and BETTER_AUTH_SECRET (local, or the Staging tests workflow).",
   );
 
   const created = {

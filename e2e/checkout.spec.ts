@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { cleanup } from "./fixtures/db";
+import { noStaging } from "./fixtures/env";
 import { makePdf } from "./fixtures/make-pdf";
 
-// Needs the staging Blob token and Stripe test keys (local only).
-test.skip(!!process.env.CI, "Needs Blob and Stripe test keys (local only).");
+// Needs the staging Blob token and Stripe test keys.
+test.skip(
+  noStaging,
+  "Needs Blob and Stripe test keys (local, or the Staging tests workflow).",
+);
 
 test("a guest pays in Stripe's form, embedded in the cart, with live shipping", async ({
   page,

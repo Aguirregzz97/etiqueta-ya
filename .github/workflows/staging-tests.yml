@@ -1,0 +1,107 @@
+name: Staging tests
+
+# The tests that need staging (database, Blob store, Stripe/Facturapi/Envia
+# test modes), which the CI on every push skips: once a week and by hand
+# (Actions → Staging tests → Run workflow). GitHub emails on a failed run.
+# Secrets are staging/test values only (Settings → Secrets → Actions),
+# never production.
+on:
+  schedule:
+    - cron: "0 12 * * 1" # Mondays 06:00 in Monterrey
+  workflow_dispatch:
+
+# Two runs of this workflow never overlap. A local `pnpm test:e2e` or
+# `pnpm test:db` against staging at the same moment still can (the
+# settings spec restores and deletes settings versions): avoid Monday
+# mornings, or rerun the workflow.
+concurrency:
+  group: staging-tests
+  cancel-in-progress: false
+
+env:
+  E2E_STAGING: "1"
+  BETTER_AUTH_URL: http://localhost:3000
+  DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+  DATABASE_URL_UNPOOLED: ${{ secrets.STAGING_DATABASE_URL_UNPOOLED }}
+  BETTER_AUTH_SECRET: ${{ secrets.STAGING_BETTER_AUTH_SECRET }}
+  GOOGLE_CLIENT_ID: ${{ secrets.STAGING_GOOGLE_CLIENT_ID }}
+  GOOGLE_CLIENT_SECRET: ${{ secrets.STAGING_GOOGLE_CLIENT_SECRET }}
+  ETIQUETA_YA_DESIGNS_STAGING_READ_WRITE_TOKEN: ${{ secrets.STAGING_BLOB_READ_WRITE_TOKEN }}
+  STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STAGING_STRIPE_PUBLISHABLE_KEY }}
+  FACTURAPI_KEY: ${{ secrets.STAGING_FACTURAPI_KEY }}
+  ENVIA_API_TOKEN: ${{ secrets.STAGING_ENVIA_API_TOKEN }}
+  ENVIA_WEBHOOK_SECRET: ${{ secrets.STAGING_ENVIA_WEBHOOK_SECRET }}
+  CRON_SECRET: ${{ secrets.STAGING_CRON_SECRET }}
+  # Optional: without it prices use FALLBACK_MXN_PER_USD.
+  BANXICO_TOKEN: ${{ secrets.STAGING_BANXICO_TOKEN }}
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Without them every staging test skips itself and the run looks
+      # green; with a live key it would touch real money or the SAT.
+      - name: Check the staging secrets
+        run: |
+          missing=""
+          for name in DATABASE_URL DATABASE_URL_UNPOOLED BETTER_AUTH_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ETIQUETA_YA_DESIGNS_STAGING_READ_WRITE_TOKEN STRIPE_SECRET_KEY NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY FACTURAPI_KEY ENVIA_API_TOKEN ENVIA_WEBHOOK_SECRET CRON_SECRET; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing staging secrets:$missing (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          case "$STRIPE_SECRET_KEY" in sk_test_* | rk_test_*) ;; *)
+            echo "::error::STAGING_STRIPE_SECRET_KEY must be a test key (sk_test_ or rk_test_)."; exit 1 ;;
+          esac
+          case "$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY" in pk_test_*) ;; *)
+            echo "::error::STAGING_STRIPE_PUBLISHABLE_KEY must be a test key (pk_test_)."; exit 1 ;;
+          esac
+          case "$FACTURAPI_KEY" in sk_test_*) ;; *)
+            echo "::error::STAGING_FACTURAPI_KEY must be a test key (sk_test_)."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Staging is otherwise migrated by hand; a migration that landed on
+      # main without it would fail as "column missing" all over the run.
+      - name: Migrate staging
+        run: pnpm db:migrate
+
+      - name: Database tests
+        run: pnpm test:db
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      # One spec at a time: the settings spec changes staging's prices
+      # while it runs, which other specs would read.
+      - name: End-to-end tests
+        run: pnpm test:e2e --workers=1
+
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

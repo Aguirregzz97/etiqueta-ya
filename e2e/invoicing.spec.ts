@@ -1,7 +1,9 @@
-// Invoicing against Facturapi's test mode and the staging DB (local only):
+// Invoicing against Facturapi's test mode and the staging DB (local, or the
+// Staging tests workflow):
 // datos de facturación in /cuenta/facturacion from a constancia, a customer asking for
 // an order's invoice, the invoice stamped on delivery, and cancelling it.
 import { expect, test } from "@playwright/test";
+import { noStaging } from "./fixtures/env";
 import {
   cleanup,
   hasDb,
@@ -13,10 +15,10 @@ import { makeConstancia } from "./fixtures/make-constancia";
 
 test.describe("invoicing (Facturapi test mode)", () => {
   test.skip(
-    !!process.env.CI ||
+    noStaging ||
       !hasDb ||
       !(process.env.FACTURAPI_KEY ?? "").startsWith("sk_test_"),
-    "Needs the staging DB and a Facturapi test key (local only).",
+    "Needs the staging DB and a Facturapi test key (local, or the Staging tests workflow).",
   );
 
   const created = {
