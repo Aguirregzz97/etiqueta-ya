@@ -37,6 +37,11 @@ Cloud Console.
       Settings → Business → Customer emails → "Successful payments" on.
 - [ ] **Resend:** verify the sending domain (DNS records), then set
       `ORDER_FROM_EMAIL`.
+- [ ] **soporte@etiquetaya.com mailbox:** create it and check it receives
+      mail. It's the site's contact (`CONTACT` in `src/lib/site.ts`) and the
+      reply-to of every order and invoice email, so customer replies are
+      lost until it exists. Also check WhatsApp is set up on
+      +52 81 1778 0065.
 - [ ] **Envia:** production account with balance, production token.
 - [ ] **Facturapi:** live organization with the company's data, upload the
       CSD (.cer, .key, password), live key.
@@ -68,8 +73,6 @@ from `public/brand/`).
 - [ ] **Tienda prices and specs** for thermal rolls, ribbons and printers
       (`src/lib/catalog/products.ts`). They show "Precio por confirmar" and
       can't be paid for until priced. (DinLabel is bought on dinlabel.com.)
-- [ ] **Contact email and WhatsApp** (`CONTACT` in `src/lib/site.ts`):
-      provisional (personal) values today; replace with the shop's own.
 
 ## Launch day
 

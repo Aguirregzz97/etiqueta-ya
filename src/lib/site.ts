@@ -35,12 +35,15 @@ export const CREATE_LABEL_OPTIONS: readonly CreateOption[] = NAV_LINKS.filter(
 );
 
 /**
- * Shown in the footer and the cart's large-order notice; null values are not
- * rendered. TODO(owner): provisional, replace with the shop's own contact.
+ * The shop's contact: the footer, the contact links (the cart's large-order
+ * notice, the order page) and the customer emails' footer; the email is
+ * also their replyTo (order and invoice emails). Null values are not
+ * rendered.
  */
 export const CONTACT: { email: string | null; whatsapp: string | null } = {
-  email: "aguirregzz97@gmail.com",
-  whatsapp: "+52 81 1022 3215",
+  email: "soporte@etiquetaya.com",
+  // No "1" after 52: Mexico dropped it in 2020, and wa.me wants 52 + 10 digits.
+  whatsapp: "+52 81 1778 0065",
 };
 
 /** The site's one-line description (search results and shares). */
