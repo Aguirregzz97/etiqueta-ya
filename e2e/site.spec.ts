@@ -97,6 +97,66 @@ test("the laser designer offers the selected format's template", async ({
   await expect(page.getByTestId("blank-sheets-link")).toHaveCount(0);
 });
 
+test("a ready-made design fills the label and follows the format", async ({
+  page,
+}) => {
+  await page.goto("/etiquetas-en-hoja?formato=50");
+  await page.waitForLoadState("networkidle");
+  const ready = page.getByTestId("ready-designs");
+  // Folded away until asked for.
+  const toggle = page.getByTestId("ready-designs-toggle");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    ready.getByRole("button", { name: /Feliz Navidad/ }),
+  ).toHaveCount(0);
+  await toggle.click();
+  await ready.getByRole("button", { name: /Feliz Navidad/ }).click();
+  await expect(page.getByTestId("file-card")).toContainText(
+    "Feliz Navidad (EtiquetaYa).pdf",
+  );
+  // Drawn for the label: it has its shape, so no fit question.
+  const format = (id: string) => page.getByTestId(`laser-format-${id}`);
+  await expect(format("50")).toHaveAttribute("aria-checked", "true");
+  await expect(format("50")).toContainText("✓ Cabe perfecto");
+  await expect(page.getByTestId("fit-note")).toHaveCount(0);
+
+  // "Blanco y negro" (the default) shows the design in grays; "A color"
+  // brings its colors back.
+  const sheetImage = page.getByTestId("laser-sheet").locator("image");
+  await expect(sheetImage).toHaveAttribute("data-grayscale", "true");
+  await page.getByRole("radio", { name: /A color/ }).click();
+  await expect(sheetImage).not.toHaveAttribute("data-grayscale");
+  await page.getByRole("radio", { name: /Blanco y negro/ }).click();
+  await expect(sheetImage).toHaveAttribute("data-grayscale", "true");
+
+  // Another format it suits: redrawn for that one.
+  await format("84").click();
+  await expect(format("84")).toContainText("✓ Cabe perfecto");
+  await expect(page.getByTestId("fit-note")).toHaveCount(0);
+
+  // Folded again, it says which one is in use.
+  await toggle.click();
+  await expect(toggle).toContainText("Usando «Feliz Navidad»");
+  await toggle.click();
+
+  // A design made for other sizes switches to one of them.
+  await ready.getByRole("button", { name: /Frágil/ }).click();
+  await expect(page.getByTestId("file-card")).toContainText(
+    "Frágil (EtiquetaYa).pdf",
+  );
+  await expect(format("30")).toHaveAttribute("aria-checked", "true");
+  await expect(page).toHaveURL(/formato=30/);
+
+  // The review shows it fitted to the label (nothing is added here).
+  await page
+    .getByRole("button", { name: "Agregar al carrito" })
+    .filter({ visible: true })
+    .click();
+  await expect(page.getByTestId("design-review")).toContainText(
+    "Ajustada a la etiqueta",
+  );
+});
+
 test("laser sheets: choosing a format updates the drawing and URL", async ({
   page,
 }) => {

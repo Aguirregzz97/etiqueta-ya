@@ -42,6 +42,14 @@ import {
   type ReviewFact,
 } from "@/components/design-review/design-review-dialog";
 import { DESIGN_REVIEW } from "@/lib/label-kinds";
+import {
+  drawReady,
+  readyDesign,
+  readyFileName,
+  readyFormatFor,
+  type ReadyDesign,
+} from "@/lib/laser/ready-designs";
+import { ReadyDesignPicker } from "./ready-design-picker";
 import { revokeDesignAsset } from "@/lib/design-file/downscale";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
@@ -142,7 +150,7 @@ function reviewWarnings(
   print: LaserPrint,
 ): string[] {
   const text = DESIGN_REVIEW.warnings;
-  // The preview shows the design's own colors either way.
+  // The preview is already in grays; this says why.
   const bw = print === "bw" ? [text.blackAndWhite] : [];
   if (asset.kind === "placeholder") return [text.noPreview, ...bw];
   const warnings: string[] = [...bw];
@@ -237,6 +245,8 @@ export function LaserDesigner({
   } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [print, setPrint] = useState<LaserPrint>("bw");
+  // Every preview shows the design as it prints: in grays for "Blanco y negro".
+  const gray = print === "bw";
   // null: the customer hasn't chosen a count, so it follows the minimum,
   // laser.minSheets × the format's labels per sheet (switching formats keeps
   // the same number of sheets, not the same number of labels).
@@ -254,6 +264,14 @@ export function LaserDesigner({
   const [touched, setTouched] = useState<ReadonlySet<Step>>(() => new Set());
   const [loaded, setLoaded] = useState<LaserSource | null>(null);
   const [sampleOpen, setSampleOpen] = useState(false);
+  // A ready-made design on screen ("Usa uno listo"): it's redrawn for each
+  // format it suits, so it always has the label's shape.
+  const [readyId, setReadyId] = useState<string | null>(null);
+  // One building now (cards off), or the last one failed.
+  const [preparingReady, setPreparingReady] = useState(false);
+  const [readyError, setReadyError] = useState<string | null>(null);
+  // Counts picks, so only the latest one loads (pickReady).
+  const readyPick = useRef(0);
   const isStaff = useIsStaff();
 
   // Release replaced previews, and the last one on unmount.
@@ -274,6 +292,7 @@ export function LaserDesigner({
 
   const restore = useCallback((s: LaserSource) => {
     latestUpload.current++; // cancel any in-flight load
+    setReadyId(null); // the line's own file, even if it began as a ready one
     // The reopened line's format is its design's; a new design re-picks.
     formatPickedFor.current = null;
     setFile(s.file);
@@ -349,7 +368,12 @@ export function LaserDesigner({
   const stepStatus = (step: Step): StepStatus =>
     isDone(step) ? "done" : step === active ? "active" : "idle";
 
-  const onFile = async (next: File) => {
+  /**
+   * Loads a design. `readyDesignId`: the ready-made design it was built
+   * from (null for the customer's own file); it only counts once loaded, so
+   * a refused or replaced file never changes which one is picked.
+   */
+  const onFile = async (next: File, readyDesignId: string | null = null) => {
     if (busy) return;
     const check = checkFile(next.name, next.size);
     if (!check.ok) {
@@ -368,6 +392,7 @@ export function LaserDesigner({
     setLoadingFile(false);
     setAsset(nextAsset);
     setFile(next);
+    setReadyId(readyDesignId);
     setFeedback({ kind: "idle" });
     const nextRatio = designRatioOf(nextAsset);
     if (nextRatio !== null) {
@@ -390,13 +415,59 @@ export function LaserDesigner({
     window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
   };
 
+  const pickReady = async (
+    design: ReadyDesign,
+    target: LaserFormatId = readyFormatFor(design, formatId),
+  ) => {
+    if (busy) return;
+    // Only the latest pick counts: a newer pick, a format change or an
+    // upload while this one builds makes it step aside.
+    const seq = ++readyPick.current;
+    const uploadAt = latestUpload.current;
+    setPreparingReady(true);
+    setReadyError(null);
+    let next: File;
+    try {
+      const { readyDesignPdf } = await import("@/lib/laser/ready-design-pdf");
+      const bytes = await readyDesignPdf(
+        drawReady(design, target),
+        design.name,
+      );
+      next = new File([bytes as BlobPart], readyFileName(design), {
+        type: "application/pdf",
+      });
+    } catch (error) {
+      console.error("Ready-made design failed", error);
+      if (seq === readyPick.current) {
+        setPreparingReady(false);
+        setReadyError("No pudimos cargar este diseño. Intenta de nuevo.");
+      }
+      return;
+    }
+    if (seq !== readyPick.current || uploadAt !== latestUpload.current) return;
+    setPreparingReady(false);
+    if (target !== formatId) {
+      setFormatId(target);
+      writeFormatParam(target);
+    }
+    // The design was drawn for this format: loading it mustn't re-pick.
+    formatPickedFor.current = "next";
+    await onFile(next, design.id);
+  };
+
   const selectFormat = (id: LaserFormatId) => {
+    // A ready-made design still building for the old format steps aside.
+    readyPick.current++;
+    setPreparingReady(false);
     setFormatId(id);
     // With a design on screen (and none loading) the pick is that design's;
     // otherwise it waits for the next design to load.
     formatPickedFor.current = asset && !loadingFile ? null : "next";
     setFeedback({ kind: "idle" });
     writeFormatParam(id);
+    // A ready-made design that suits the new format is redrawn for it.
+    const ready = readyId ? readyDesign(readyId) : undefined;
+    if (ready && ready.formats.includes(id)) void pickReady(ready, id);
   };
 
   const addToCart = async () => {
@@ -528,6 +599,7 @@ export function LaserDesigner({
                       fit={fit}
                       measures={measures}
                       zoom={zoom}
+                      grayscale={gray}
                       className="size-full"
                     />
                   </div>
@@ -540,6 +612,7 @@ export function LaserDesigner({
                     asset={asset}
                     format={format}
                     fit={fit}
+                    grayscale={gray}
                     className="size-full"
                   />
                 ) : (
@@ -547,6 +620,7 @@ export function LaserDesigner({
                     asset={asset}
                     format={format}
                     fit={fit}
+                    grayscale={gray}
                     className="size-full"
                     labelClassName="shadow-md"
                   />
@@ -677,7 +751,16 @@ export function LaserDesigner({
               widthIn={format.labelWidthIn}
               heightIn={format.labelHeightIn}
               fit={fit}
+              // Their own design: the ready-made pick ends once it loads.
               onFile={(f) => void onFile(f)}
+            />
+            <ReadyDesignPicker
+              formatId={formatId}
+              selectedId={readyId}
+              grayscale={gray}
+              disabled={busy || loadingFile || preparingReady}
+              error={readyError}
+              onPick={(design) => void pickReady(design)}
             />
           </StepCard>
 
@@ -692,6 +775,7 @@ export function LaserDesigner({
               asset={asset}
               ratio={ratio}
               fit={fitChoice}
+              grayscale={gray}
               value={formatId}
               onChange={(id) => {
                 touch(2);
@@ -703,6 +787,7 @@ export function LaserDesigner({
               ratio={ratio}
               format={format}
               fit={fit}
+              grayscale={gray}
               onFit={(next) => {
                 touch(2);
                 setFit(next);
@@ -814,6 +899,7 @@ export function LaserDesigner({
               asset={asset}
               format={format}
               fit={fit}
+              grayscale={gray}
               className="size-full"
               labelClassName="shadow-md"
             />
@@ -823,6 +909,7 @@ export function LaserDesigner({
               asset={asset}
               format={format}
               fit={fit}
+              grayscale={gray}
               className="size-full"
             />
           }
@@ -890,6 +977,7 @@ function FitChoice({
   ratio,
   format,
   fit,
+  grayscale,
   onFit,
   onHelp,
 }: {
@@ -897,6 +985,7 @@ function FitChoice({
   ratio: number | null;
   format: LaserFormat;
   fit: FitMode;
+  grayscale: boolean;
   onFit: (fit: FitMode) => void;
   /** Opens the size guide. */
   onHelp: () => void;
@@ -956,6 +1045,7 @@ function FitChoice({
               asset={asset}
               format={format}
               fit={mode}
+              grayscale={grayscale}
               className="h-10 w-16 shrink-0"
             />
             <span className="min-w-0">

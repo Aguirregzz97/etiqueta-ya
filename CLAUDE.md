@@ -329,6 +329,22 @@ queue.
   por trabajo when there is one, and IVA. Kinds' `price()` returns
   `PriceParts` (`src/lib/pricing/parts.ts`), which always add up to the total
   in centavos; the cart sums them (`cartTotals().breakdown`).
+  **Ready-made designs** ("¿No tienes diseño? Usa uno listo", under the
+  laser designer's upload, `ready-design-picker.tsx`): eight designs in
+  `src/lib/laser/ready-designs.ts` (De / Para, Feliz cumpleaños, Feliz
+  Navidad, Gracias por tu compra, Hecho a mano, Frágil, Nombre, Con
+  cariño), each a list of text, writing lines and small icon paths laid
+  out for any label size (`compose`) and offered only in the formats it
+  suits (`formats`; `ready-designs.test.ts` checks every text fits, with
+  the real font metrics, and stays 0.08 in from the edge). The picker
+  draws SVG thumbnails (`ready-design-svg.ts`); picking one builds a vector
+  PDF at the label's exact size in the browser (`ready-design-pdf.ts`,
+  standard Helvetica/Times fonts) and loads it like any upload, so the
+  cart, review, emails and print files treat it as a customer PDF (file
+  "Feliz Navidad (EtiquetaYa).pdf"). A design for other sizes switches the
+  format; changing the format redraws it while it suits the new one;
+  uploading a file or reopening a line drops the pick. Priced like any
+  design.
   Blank-sheet lines store `packSheets` (required on new lines); a line from another
   pack size (or older 250-sheet lines) shows as unavailable.
   The designer never shows ratios. Its "¿Cuántas por hoja?" cards are the

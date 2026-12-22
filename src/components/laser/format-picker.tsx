@@ -25,6 +25,7 @@ export function FormatPicker({
   asset,
   ratio,
   fit,
+  grayscale = false,
   value,
   onChange,
 }: {
@@ -34,6 +35,8 @@ export function FormatPicker({
   ratio: number | null;
   /** The customer's fit choice; each card applies it as `effectiveFit` says. */
   fit: FitMode;
+  /** "Blanco y negro": the design in grays, as it prints. */
+  grayscale?: boolean;
   value: LaserFormatId;
   onChange: (id: LaserFormatId) => void;
 }) {
@@ -67,6 +70,7 @@ export function FormatPicker({
               asset={asset}
               format={f}
               fit={effectiveFit(ratio, f, fit)}
+              grayscale={grayscale}
               testId={null}
               className="mx-auto h-24 w-auto max-w-none shadow-xs"
             />

@@ -26,6 +26,7 @@ export function LabelArt({
   className,
   style,
   showPlaceholderText = true,
+  grayscale = false,
 }: {
   asset: DesignAsset | null;
   format: LaserFormat;
@@ -34,6 +35,8 @@ export function LabelArt({
   style?: CSSProperties;
   /** Off for the tiny labels of the sheet view. */
   showPlaceholderText?: boolean;
+  /** "Blanco y negro": the design as it prints, in grays. */
+  grayscale?: boolean;
 }) {
   return (
     <div
@@ -54,9 +57,10 @@ export function LabelArt({
         <img
           src={asset.src}
           alt=""
-          className="size-full"
+          className={cn("size-full", grayscale && "grayscale")}
           style={{ objectFit: fit }}
           draggable={false}
+          data-grayscale={grayscale || undefined}
         />
       ) : showPlaceholderText ? (
         <LabelPlaceholder
@@ -79,12 +83,15 @@ export function FittedLabel({
   fit,
   className,
   labelClassName,
+  grayscale = false,
 }: {
   asset: DesignAsset | null;
   format: LaserFormat;
   fit: FitMode;
   className?: string;
   labelClassName?: string;
+  /** "Blanco y negro": the design as it prints, in grays. */
+  grayscale?: boolean;
 }) {
   const ratio = format.labelWidthIn / format.labelHeightIn;
   return (
@@ -97,9 +104,23 @@ export function FittedLabel({
         format={format}
         fit={fit}
         className={labelClassName}
+        grayscale={grayscale}
         style={{ width: `min(100cqw, ${ratio} * 100cqh)` }}
       />
     </div>
+  );
+}
+
+/**
+ * An SVG filter that turns an image to grays by luminance, like a black and
+ * white laser printer (an SVG filter rather than CSS `filter`, which some
+ * browsers don't apply to elements inside an SVG).
+ */
+function GrayFilter({ id }: { id: string }) {
+  return (
+    <filter id={id} colorInterpolationFilters="sRGB">
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
   );
 }
 
@@ -221,6 +242,7 @@ export function SheetArt({
   testId = "laser-sheet",
   measures = false,
   zoom = 1,
+  grayscale = false,
 }: {
   asset: DesignAsset | null;
   format: LaserFormat;
@@ -233,6 +255,8 @@ export function SheetArt({
   measures?: boolean;
   /** A Zoomable's zoom: the design copy is drawn this much larger. */
   zoom?: number;
+  /** "Blanco y negro": the design as it prints, in grays. */
+  grayscale?: boolean;
 }) {
   const pad = measures ? SHEET_PAD : { top: 0, right: 0, bottom: 0, left: 0 };
   const viewW = LETTER_IN.width + pad.left + pad.right;
@@ -275,10 +299,13 @@ export function SheetArt({
         <clipPath id={`${id}-clip`}>
           <rect width={w} height={h} rx={r} />
         </clipPath>
+        {grayscale ? <GrayFilter id={`${id}-bw`} /> : null}
         {art ? (
           <symbol id={`${id}-art`} viewBox={`0 0 ${w} ${h}`}>
             <g clipPath={`url(#${id}-clip)`}>
               <image
+                filter={grayscale ? `url(#${id}-bw)` : undefined}
+                data-grayscale={grayscale || undefined}
                 href={art}
                 width={w}
                 height={h}
@@ -418,6 +445,7 @@ export function FittedSheet(props: {
   className?: string;
   measures?: boolean;
   zoom?: number;
+  grayscale?: boolean;
 }) {
   const { className, ...rest } = props;
   const pad = props.measures
@@ -450,11 +478,14 @@ export function MeasuredLabel({
   format,
   fit,
   className,
+  grayscale = false,
 }: {
   asset: DesignAsset | null;
   format: LaserFormat;
   fit: FitMode;
   className?: string;
+  /** "Blanco y negro": the design as it prints, in grays. */
+  grayscale?: boolean;
 }) {
   const id = `label${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const w = format.labelWidthIn;
@@ -499,6 +530,7 @@ export function MeasuredLabel({
           <clipPath id={`${id}-clip`}>
             <rect width={w} height={h} rx={r} />
           </clipPath>
+          {grayscale ? <GrayFilter id={`${id}-bw`} /> : null}
         </defs>
         <rect
           width={w}
@@ -512,6 +544,8 @@ export function MeasuredLabel({
         {art ? (
           <g clipPath={`url(#${id}-clip)`}>
             <image
+              filter={grayscale ? `url(#${id}-bw)` : undefined}
+              data-grayscale={grayscale || undefined}
               href={art}
               width={w}
               height={h}
