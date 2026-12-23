@@ -70,7 +70,9 @@ export function DesignReviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-4xl"
+        // Scroll padding the pinned footer's height (two stacked buttons on
+        // phones, one row wider up), so focus never lands behind it.
+        className="max-h-[calc(100svh-2rem)] scroll-pb-36 overflow-y-auto sm:max-w-4xl sm:scroll-pb-24"
         data-testid="design-review"
       >
         <DialogHeader>
@@ -158,7 +160,11 @@ export function DesignReviewDialog({
           </ul>
         ) : null}
 
-        <DialogFooter>
+        {/* Pinned to the bottom while the dialog scrolls (phones), so
+            "Agregar al carrito" is always in reach. */}
+        {/* Opaque, but the same color as the shared translucent footer
+            (muted at 50 % over the dialog). */}
+        <DialogFooter className="sticky -bottom-4 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))]">
           <Button
             type="button"
             variant="outline"

@@ -1191,10 +1191,15 @@ function LaserPrice({
           Sube tu diseño para ver el precio.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      {/* The card (phones) gives the button the full width: the main action,
+          easy to tap. */}
+      <div
+        className={cn("flex flex-wrap gap-2", variant === "card" && "w-full")}
+      >
         {extra}
         <Button
           size="lg"
+          className={variant === "card" ? "flex-1" : undefined}
           disabled={Boolean(busyLabel) || disabled}
           onClick={onAdd}
         >

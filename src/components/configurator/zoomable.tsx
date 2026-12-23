@@ -191,10 +191,12 @@ export function Zoomable({
           size="sm"
           variant="ghost"
           className="min-w-14 rounded-full px-2 tabular-nums"
-          aria-label="Restablecer zoom"
+          // The visible level is part of the name (voice control says what
+          // it sees): "150 %, restablecer zoom".
+          aria-label={`${Math.round(view.zoom * 100)} %, restablecer zoom`}
           onClick={() => setView(START_VIEW)}
         >
-          {view.zoom * 100} %
+          {Math.round(view.zoom * 100)} %
         </Button>
         <Button
           type="button"

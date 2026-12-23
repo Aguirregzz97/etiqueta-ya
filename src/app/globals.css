@@ -284,8 +284,10 @@ summary:focus-visible {
   .reveal {
     animation: rise-in linear both;
     animation-timeline: view();
-    /* Finish once fully in view, so sections at the page bottom never stay faded. */
-    animation-range: entry 0% entry 100%;
+    /* Finish once 40% has entered: a card taller than the screen (a phone,
+       the ready-made designs open) is never read half faded, and sections
+       at the page bottom never stay faded. */
+    animation-range: entry 0% entry 40%;
   }
 }
 

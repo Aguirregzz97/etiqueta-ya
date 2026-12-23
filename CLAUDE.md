@@ -981,6 +981,17 @@ queue.
   staging (`e2e/fixtures/db.ts`), so it runs locally and in the weekly
   Staging tests.
 
+**Accessibility** (`e2e/a11y.spec.ts`, runs in CI): axe
+(`@axe-core/playwright`, WCAG 2.1 AA + best practices) on home, Tienda, a
+product, the cart (empty and with a line) and both designers with a design
+loaded plus their "Revisa tu diseño" (also at phone width, review
+scrolled so its pinned footer is over the content), in light and dark, with reduced
+motion (the `.reveal` scroll fades would otherwise be read mid-fade) and
+once the dialog is opaque. Any violation fails. `.reveal` finishes at
+`entry 40%` so a card taller than a phone screen is never read faded. The
+designers' upload input is labeled ("Sube tu diseño"); the zoom level's
+name includes its visible percentage.
+
 **Staging tests** (`.github/workflows/staging-tests.yml`): the tests the
 push CI skips (`pnpm test:db` and the e2e specs gated by `noStaging` in
 `e2e/fixtures/env.ts`) run in GitHub Actions on Mondays 12:00 UTC and by

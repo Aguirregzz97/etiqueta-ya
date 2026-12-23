@@ -173,6 +173,7 @@ export function FileDrop({
         accept={ACCEPT_ATTR}
         tabIndex={-1}
         className="sr-only"
+        aria-label="Sube tu diseño"
         data-testid="file-input"
         onChange={(e) => {
           const file = e.target.files?.[0];
