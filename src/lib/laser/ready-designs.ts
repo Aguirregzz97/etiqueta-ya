@@ -76,20 +76,64 @@ const LINE = "#5c6471";
  * fitted text never overflows; ready-designs.test.ts checks with the real
  * metrics).
  */
-const EM: Record<ReadyFont, number> = {
+const EM: Record<Exclude<ReadyFont, "serifItalic">, number> = {
   sans: 0.56,
   sansBold: 0.62,
-  serifItalic: 0.5,
 };
+
+/**
+ * Times Italic varies too much for one average ("m" is 0.72 em, "l" 0.28):
+ * each letter at or above its real width, so wide words ("mamá") fit and
+ * narrow ones ("Con cariño") aren't shrunk for nothing.
+ */
+function serifItalicEms(text: string): number {
+  let ems = 0;
+  for (const ch of text) {
+    if (ch === "m") ems += 0.73;
+    else if (ch === "w") ems += 0.68;
+    else if ("fijlt ,.:;'".includes(ch)) ems += 0.3;
+    else if ("rs".includes(ch)) ems += 0.4;
+    else if (ch !== ch.toLowerCase())
+      ems += 0.84; // capitals (M, W: 0.83)
+    else ems += 0.51; // other letters, accents, ¡!
+  }
+  return ems;
+}
+
+/** The text's width in ems, never less than the real font's. */
+const ems = (text: string, font: ReadyFont) =>
+  font === "serifItalic" ? serifItalicEms(text) : text.length * EM[font];
+
 export const estimateWidth = (text: string, size: number, font: ReadyFont) =>
-  text.length * EM[font] * size;
+  ems(text, font) * size;
 
 /** The largest size up to `max` at which `text` fits `width`. */
 const fit = (text: string, max: number, width: number, font: ReadyFont) =>
-  Math.min(max, width / (text.length * EM[font]));
+  Math.min(max, width / ems(text, font));
 
 // Icons in a 1 × 1 box, y down.
+/** A circle as a path (center x, y and radius, in the 1 × 1 box). */
+const circle = (x: number, y: number, r: number) =>
+  `M${x - r} ${y} A${r} ${r} 0 1 0 ${x + r} ${y} A${r} ${r} 0 1 0 ${x - r} ${y} Z`;
+
 export const ICONS = {
+  // Five petals around a center (the center drawn on top as icon2).
+  flower: [0, 72, 144, 216, 288]
+    .map((deg) => {
+      const a = ((deg - 90) * Math.PI) / 180;
+      return circle(0.5 + 0.27 * Math.cos(a), 0.5 + 0.27 * Math.sin(a), 0.21);
+    })
+    .join(" "),
+  flowerCenter: circle(0.5, 0.5, 0.14),
+  rings: `${circle(0.36, 0.55, 0.26)} ${circle(0.64, 0.55, 0.26)}`,
+  ringStone: "M0.64 0.14 L0.72 0.22 L0.64 0.3 L0.56 0.22 Z",
+  cross:
+    "M0.42 0.04 H0.58 V0.3 H0.84 V0.46 H0.58 V0.96 H0.42 V0.46 H0.16 V0.3 H0.42 Z",
+  priceTag: "M0.04 0.5 L0.5 0.04 H0.96 V0.5 L0.5 0.96 Z",
+  priceTagHole: circle(0.76, 0.24, 0.08),
+  calendar: "M0.08 0.16 H0.92 V0.94 H0.08 Z",
+  calendarTop:
+    "M0.08 0.16 H0.92 V0.36 H0.08 Z M0.26 0.06 H0.36 V0.24 H0.26 Z M0.64 0.06 H0.74 V0.24 H0.64 Z",
   heart:
     "M0.5 0.92 C0.2 0.72 0 0.52 0 0.3 C0 0.12 0.14 0 0.3 0 C0.4 0 0.47 0.06 0.5 0.14 C0.53 0.06 0.6 0 0.7 0 C0.86 0 1 0.12 1 0.3 C1 0.52 0.8 0.72 0.5 0.92 Z",
   gift: "M0.1 0.42 H0.9 V0.96 H0.1 Z M0.04 0.26 H0.96 V0.42 H0.04 Z",
@@ -253,10 +297,23 @@ function compose(
   const titleSize = title.length
     ? Math.min(...title.map((t) => fit(t, unit * 1.05, width, titleFont)))
     : 0;
+  // Writing lines share one text size (the longest label decides); with no
+  // title they're the whole design, so they get more room. Each row is as
+  // tall as its text needs, so a single line doesn't sink to the bottom.
+  const lineSize = lines.length
+    ? Math.min(
+        ...lines.map((l) =>
+          title.length
+            ? fit(l, unit * 0.5, width * 0.35, "sans")
+            : fit(l, unit * 0.62, width * 0.5, "sans"),
+        ),
+      )
+    : 0;
+  const lineRow = Math.min(unit * 1.15, lineSize * 2.4);
   const blockH =
     title.length * titleSize * 1.25 +
     (subtitle ? unit * 0.75 : 0) +
-    lines.length * unit * 1.15;
+    lines.length * lineRow;
   // The icon and the text as one group, centered: no gap opens between
   // them when the title is narrower than the room for it.
   const groupH = (stacked ? iconSize + gap : 0) + blockH;
@@ -296,9 +353,8 @@ function compose(
     });
   }
   for (const label of lines) {
-    const size = fit(label, unit * 0.5, width * 0.35, "sans");
-    y += unit * 1.15;
-    els.push(...writeLine(label, left, right, y - unit * 0.2, size));
+    y += lineRow;
+    els.push(...writeLine(label, left, right, y - lineRow * 0.2, lineSize));
   }
   return { widthIn: w, heightIn: h, elements: els };
 }
@@ -422,6 +478,89 @@ export const READY_DESIGNS: readonly ReadyDesign[] = [
         titleFont: "serifItalic",
         ink: { color: PINK, icon: ICONS.heart, iconFill: PINK },
         lines: ["De:"],
+      }),
+  },
+  {
+    id: "dia-de-las-madres",
+    name: "Día de las madres",
+    formats: ["30", "50", "84", "2"],
+    draw: (w, h) =>
+      compose(w, h, {
+        title: ["Feliz día", "mamá"],
+        titleOneLine: "Feliz día, mamá",
+        titleFont: "serifItalic",
+        ink: {
+          color: PINK,
+          icon: ICONS.flower,
+          iconFill: PINK,
+          icon2: { d: ICONS.flowerCenter, fill: GOLD },
+        },
+        lines: ["De:"],
+      }),
+  },
+  {
+    id: "boda",
+    name: "Boda",
+    formats: ["30", "50", "84", "2"],
+    draw: (w, h) =>
+      compose(w, h, {
+        title: ["¡Gracias por", "acompañarnos!"],
+        titleFont: "serifItalic",
+        ink: {
+          color: INK,
+          icon: ICONS.rings,
+          iconFill: "none",
+          icon2: { d: ICONS.rings, stroke: GOLD, strokeWidth: 0.07 },
+        },
+      }),
+  },
+  {
+    id: "bautizo",
+    name: "Bautizo",
+    formats: ["30", "50", "2"],
+    draw: (w, h) =>
+      compose(w, h, {
+        title: ["Mi bautizo"],
+        titleFont: "serifItalic",
+        ink: { color: NAVY, icon: ICONS.cross, iconFill: GOLD },
+        lines: ["Nombre:", "Fecha:"],
+      }),
+  },
+  {
+    id: "precio",
+    name: "Precio",
+    formats: ["30", "50", "80", "84"],
+    draw: (w, h) =>
+      compose(w, h, {
+        // Just the price to write; the tag says what it is.
+        title: [],
+        ink: {
+          color: NAVY,
+          icon: ICONS.priceTag,
+          iconFill: NAVY,
+          icon2: { d: ICONS.priceTagHole, fill: "#ffffff" },
+        },
+        lines: ["Precio: $"],
+        shortLines: ["Precio: $"],
+      }),
+  },
+  {
+    id: "lote-caducidad",
+    name: "Lote y caducidad",
+    formats: ["30", "50", "80"],
+    draw: (w, h) =>
+      compose(w, h, {
+        title: [],
+        ink: {
+          color: INK,
+          // The filled header and rings, then the page outlined.
+          icon: ICONS.calendarTop,
+          iconFill: NAVY,
+          icon2: { d: ICONS.calendar, stroke: NAVY, strokeWidth: 0.07 },
+        },
+        lines: ["Lote:", "Caducidad:"],
+        // Pencil-size labels: one line for both.
+        shortLines: ["Lote / Cad.:"],
       }),
   },
 ];

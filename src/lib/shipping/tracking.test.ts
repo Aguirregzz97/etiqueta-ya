@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   canSimulateScans,
   enviaTime,
+  isCustomerScan,
   trackingEffect,
   trackingQuiet,
   trackingStatusText,
@@ -10,6 +11,15 @@ import {
   trackingTarget,
 } from "./tracking";
 import { verifyEnviaSignature } from "./tracking-signature";
+
+describe("isCustomerScan", () => {
+  it("shows the package moving, not problems or noise", () => {
+    for (const s of ["Picked Up", "Shipped", "Out for Delivery", "Delivered"])
+      expect(isCustomerScan(s), s).toBe(true);
+    for (const s of ["Lost", "Damaged", "Returned", "Created", "Whatever"])
+      expect(isCustomerScan(s), s).toBe(false);
+  });
+});
 
 describe("trackingEffect", () => {
   it("knows Envia's statuses, whatever the case", () => {

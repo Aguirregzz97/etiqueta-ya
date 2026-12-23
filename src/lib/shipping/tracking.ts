@@ -53,6 +53,17 @@ export function trackingEffect(status: string): TrackingEffect {
   return STATUS[key(status)]?.effect ?? "none";
 }
 
+/**
+ * A scan the customer sees on their order page: the package moving
+ * (picked up, in transit, out for delivery, delivered…). Problems (lost,
+ * damaged, returned…) stay with staff, who contact the customer first;
+ * labels being created and unknown statuses are noise.
+ */
+export function isCustomerScan(status: string): boolean {
+  const effect = trackingEffect(status);
+  return effect === "carrier" || effect === "delivered";
+}
+
 /** The status in Spanish for staff ("Recolectado"); unknown ones as sent. */
 export function trackingStatusText(status: string): string {
   return STATUS[key(status)]?.text ?? status.trim();

@@ -187,6 +187,17 @@ export async function seedShipment(
   return id;
 }
 
+/** A carrier scan of a seeded label, as Envia's webhook stores it. */
+export async function seedScan(
+  shipmentId: string,
+  scan: { status: string; location?: string; at: Date },
+): Promise<void> {
+  const db = sql();
+  await db`
+    insert into shipment_event (id, shipment_id, status, location, at, processed_at)
+    values (${randomUUID()}, ${shipmentId}, ${scan.status}, ${scan.location ?? null}, ${scan.at}, now())`;
+}
+
 /** Moves a seeded order to a stage directly (no event, no email). */
 export async function setStage(orderId: string, stage: string): Promise<void> {
   const db = sql();

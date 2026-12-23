@@ -9,6 +9,9 @@ import {
 } from "lucide-react";
 import { addressLines } from "@/lib/shipping/delivery";
 import { customerTrackingUrl } from "@/lib/shipping/shipments";
+import { orderScans } from "@/lib/shipping/tracking-server";
+import { CarrierScans } from "@/components/orders/carrier-scans";
+import { estimateDayText, estimateOrder } from "@/lib/orders/estimate";
 import { CartLineImage } from "@/components/cart/cart-line-image";
 import { buttonVariants } from "@/components/ui/button";
 import { RefreshWhilePending } from "@/components/orders/refresh-while-pending";
@@ -136,7 +139,7 @@ export default async function OrderPage({
   // Loaded together. The lines' frozen configs: pictures, "Pedir de nuevo"
   // and the cart sync; the history: the timeline's dates; the tracking
   // link while on its way and after (not once refunded). All best effort.
-  const [paidLines, events, trackUrl] = await Promise.all([
+  const [paidLines, events, trackUrl, scans] = await Promise.all([
     placed
       ? getPaidLines(order.id).catch((error) => {
           console.error("orders: could not load the paid lines:", error);
@@ -150,10 +153,27 @@ export default async function OrderPage({
         })
       : [],
     paid && !refunded ? customerTrackingUrl(order) : null,
+    // The carrier's scans, shown under "Enviado".
+    paid && !refunded && order.fulfillment === "shipping"
+      ? orderScans(order.id).catch((error) => {
+          console.error("orders: could not load the carrier's scans:", error);
+          return [];
+        })
+      : [],
   ]);
   const steps = paid
     ? buildTimeline(order.stage, events, order.fulfillment)
     : [];
+  // "Listo aprox. …" until it's ready (or shipped).
+  const estimate =
+    paid && order.paidAt
+      ? estimateOrder({
+          paidAt: order.paidAt,
+          stage: order.stage,
+          fulfillment: order.fulfillment,
+          shippingDays: order.shippingQuote?.days ?? null,
+        })
+      : null;
   // "Pedir de nuevo" is for whoever placed the order (their designs).
   const canReorder = owner && paid;
   const configByCartLine = new Map(
@@ -253,6 +273,53 @@ export default async function OrderPage({
                     ? "Tu pedido va en camino."
                     : STAGE_TEXT[order.stage]}
                 </p>
+                {estimate?.late ? (
+                  // Past the date and not ready: no date in the past.
+                  <p
+                    className="bg-muted/50 mt-2 rounded-xl p-3 text-sm text-pretty"
+                    data-testid="order-estimate"
+                    data-late
+                  >
+                    Está tardando un poco más de lo previsto. Te escribimos en
+                    cuanto{" "}
+                    {order.fulfillment === "pickup"
+                      ? "esté listo para recoger"
+                      : "salga de Monterrey"}
+                    .
+                  </p>
+                ) : estimate ? (
+                  <div
+                    className="bg-muted/50 mt-2 space-y-1 rounded-xl p-3 text-sm"
+                    data-testid="order-estimate"
+                  >
+                    <dl className="space-y-1">
+                      <div className="flex flex-wrap justify-between gap-x-3">
+                        <dt className="text-muted-foreground">
+                          {order.fulfillment === "pickup"
+                            ? "Listo para recoger"
+                            : "Sale de Monterrey"}
+                        </dt>
+                        <dd className="font-medium">
+                          aprox. el {estimateDayText(estimate.ready)}
+                        </dd>
+                      </div>
+                      {estimate.arrives ? (
+                        <div className="flex flex-wrap justify-between gap-x-3">
+                          <dt className="text-muted-foreground">
+                            Llega a tu domicilio
+                          </dt>
+                          <dd className="font-medium">
+                            aprox. el {estimateDayText(estimate.arrives)}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                    <p className="text-muted-foreground pt-1 text-xs">
+                      Fechas estimadas, en días hábiles. Te escribimos en cada
+                      paso.
+                    </p>
+                  </div>
+                ) : null}
                 {order.stage === "ready" && order.fulfillment === "pickup" ? (
                   <PickupPlace className="pt-1" />
                 ) : null}
@@ -290,7 +357,18 @@ export default async function OrderPage({
                 ) : null}
               </div>
               <div className="border-t pt-5">
-                <OrderTimeline steps={steps} />
+                <OrderTimeline
+                  steps={steps}
+                  // Where the package is: the carrier's scans under "Enviado".
+                  details={(step) =>
+                    // Only once it's shipped (a staff undo can take it back).
+                    step.stage === "ready" &&
+                    step.state !== "todo" &&
+                    scans.length > 0 ? (
+                      <CarrierScans scans={scans} />
+                    ) : null
+                  }
+                />
               </div>
             </section>
           </aside>

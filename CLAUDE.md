@@ -330,10 +330,10 @@ queue.
   `PriceParts` (`src/lib/pricing/parts.ts`), which always add up to the total
   in centavos; the cart sums them (`cartTotals().breakdown`).
   **Ready-made designs** ("¿No tienes diseño? Usa uno listo", under the
-  laser designer's upload, `ready-design-picker.tsx`): eight designs in
+  laser designer's upload, `ready-design-picker.tsx`): thirteen designs in
   `src/lib/laser/ready-designs.ts` (De / Para, Feliz cumpleaños, Feliz
   Navidad, Gracias por tu compra, Hecho a mano, Frágil, Nombre, Con
-  cariño), each a list of text, writing lines and small icon paths laid
+  cariño, Día de las madres, Boda, Bautizo, Precio, Lote y caducidad), each a list of text, writing lines and small icon paths laid
   out for any label size (`compose`) and offered only in the formats it
   suits (`formats`; `ready-designs.test.ts` checks every text fits, with
   the real font metrics, and stays 0.08 in from the edge). The picker
@@ -978,7 +978,23 @@ queue.
   (`/cuenta/facturacion`, only when invoicing is configured); the account
   menu links both. "Mis pedidos" lists the
   account's paid and in-progress orders (`listOrdersForUser`); pending and
-  canceled checkouts stay hidden. "Pedir de nuevo" (on each product of `/pedido/[id]`, and on each "Mis
+  canceled checkouts stay hidden. "Mis diseños" (`/cuenta/disenos`, in the
+  account nav, the account menu and the footer) lists the designs of the
+  account's paid custom-label orders, one per design file, newest first,
+  with its options, last order and "Pedido N veces", and "Pedir de nuevo"
+  on the newest line (`listDesignsForUser` in `server.ts` groups in SQL:
+  each design's newest line and its distinct orders, shaped by the pure
+  `myDesignsFrom` in `my-designs.ts`; older inline designs are left out). On `/pedido/[id]`, until the order is ready, "Listo para recoger"
+  / "Sale de Monterrey" and "Llega a tu domicilio" give expected dates
+  (`estimate.ts`: 3 business days after payment in Monterrey, weekends and
+  `isMxHoliday` skipped; shipping adds the quote's calendar days, or 2
+  business days without them, landing on a business day; once the ready
+  date has passed and it isn't ready, "Está tardando un poco más de lo
+  previsto…" instead of a past date), and once shipped the "Enviado" step
+  lists the live label's carrier scans, newest first: only the package
+  moving (`isCustomerScan` in `tracking.ts`: picked up, in transit, out
+  for delivery, delivered); problems stay with staff (`orderScans` in
+  `tracking-server.ts`, `CarrierScans`). "Pedir de nuevo" (on each product of `/pedido/[id]`, and on each "Mis
   pedidos" row; only for whoever placed the order) reopens a custom label in
   the configurator with the same options and design
   (`/etiquetas-para-productos?pedido=<id>&linea=<n>`, or `/etiquetas-en-hoja?pedido=<id>&linea=<n>`

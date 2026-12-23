@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ImagesIcon,
   LogInIcon,
   LogOutIcon,
   PackageIcon,
@@ -127,6 +128,10 @@ export function UserMenu() {
           <DropdownMenuItem render={<Link href="/cuenta" />}>
             <PackageIcon />
             Mis pedidos
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/cuenta/disenos" />}>
+            <ImagesIcon />
+            Mis diseños
           </DropdownMenuItem>
           {process.env.NEXT_PUBLIC_INVOICING === "1" ? (
             <DropdownMenuItem render={<Link href="/cuenta/facturacion" />}>

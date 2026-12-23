@@ -23,6 +23,7 @@ import { paidCartLineIds, type PaidLine } from "./match";
 import { verifyOrderToken } from "./order-token";
 import type { LineImage } from "@/lib/cart/types";
 import { lineImage } from "./line-image";
+import { myDesignsFrom, type MyDesign } from "./my-designs";
 import { MY_ORDERS_LIMIT, reorderHref } from "./reorder";
 import { isStage, type Stage } from "./stages";
 import { isFulfillment, type Fulfillment } from "@/lib/shipping/delivery";
@@ -278,7 +279,54 @@ export interface CustomerOrderRow {
   againHref: string | null;
 }
 
+/**
+ * "Mis diseños": one entry per design file in the account's paid
+ * custom-label orders, with its newest line (for "Pedir de nuevo") and how
+ * many orders used it, newest first. Grouped in SQL, so every design and
+ * every order counts however long the history (`myDesignsFrom`).
+ */
+export async function listDesignsForUser(userId: string): Promise<MyDesign[]> {
+  const db = getDb();
+  const placedAt = sql<Date>`coalesce("order"."paid_at", "order"."created_at")`;
+  const designId = sql<string>`${orderLine.config}->'design'->>'designFileId'`;
+  const mine = and(
+    eq(order.ownerUserId, userId),
+    eq(order.status, "paid"),
+    inArray(orderLine.kind, ["digital-label", "laser-label"]),
+    sql`${designId} is not null`,
+  );
+  const [newest, counts] = await Promise.all([
+    db
+      .selectDistinctOn([designId], {
+        orderId: orderLine.orderId,
+        orderNumber: order.number,
+        placedAt,
+        kind: orderLine.kind,
+        config: orderLine.config,
+        position: orderLine.position,
+      })
+      .from(orderLine)
+      .innerJoin(order, eq(order.id, orderLine.orderId))
+      .where(mine)
+      .orderBy(designId, desc(placedAt), desc(orderLine.position)),
+    db
+      .select({
+        designId,
+        orders: sql<number>`count(distinct ${orderLine.orderId})::int`,
+      })
+      .from(orderLine)
+      .innerJoin(order, eq(order.id, orderLine.orderId))
+      .where(mine)
+      .groupBy(designId),
+  ]);
+  return myDesignsFrom(
+    newest.map((r) => ({ ...r, placedAt: new Date(r.placedAt) })),
+    new Map(counts.map((c) => [c.designId, c.orders])),
+  );
+}
+
 /** How many orders "Mis pedidos" lists (paid and in progress). */
+
 export async function countOrdersForUser(userId: string): Promise<number> {
   const [row] = await getDb()
     .select({ n: sql<number>`count(*)::int` })

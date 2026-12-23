@@ -20,8 +20,13 @@ import { moveStage } from "@/lib/orders/events";
 import { getOrder } from "@/lib/orders/server";
 import type { Stage } from "@/lib/orders/stages";
 import { EnviaError, trackShipment } from "./envia";
-import type { ShipmentRow } from "./shipments";
-import { enviaTime, trackingEffect, trackingTarget } from "./tracking";
+import { listShipments, type ShipmentRow } from "./shipments";
+import {
+  enviaTime,
+  isCustomerScan,
+  trackingEffect,
+  trackingTarget,
+} from "./tracking";
 
 export interface Scan {
   id: string;
@@ -195,6 +200,26 @@ async function moveFor(
 
 const carrierName = (s: ShipmentRow) =>
   s.carrier.charAt(0).toUpperCase() + s.carrier.slice(1);
+
+/**
+ * The carrier's scans of an order's live label a customer sees, newest
+ * first (the order page): only the package moving (`isCustomerScan`), at
+ * most `limit`; empty without a label.
+ */
+export async function orderScans(orderId: string, limit = 6): Promise<Scan[]> {
+  const live = (await listShipments(orderId)).find(
+    (s) => s.status === "created",
+  );
+  if (!live) return [];
+  const rows = await getDb()
+    .select()
+    .from(shipmentEvent)
+    .where(eq(shipmentEvent.shipmentId, live.id))
+    .orderBy(desc(shipmentEvent.at), desc(shipmentEvent.receivedAt))
+    // A label gets a few dozen scans at most: filter after reading.
+    .limit(100);
+  return rows.filter((r) => isCustomerScan(r.status)).slice(0, limit);
+}
 
 /** Each label's newest scan, for the order page and the board. */
 export async function latestScans(

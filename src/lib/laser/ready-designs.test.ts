@@ -12,9 +12,9 @@ import {
 const PT = 72;
 
 describe("READY_DESIGNS", () => {
-  it("has the eight designs, each with formats", () => {
-    expect(READY_DESIGNS).toHaveLength(8);
-    expect(new Set(READY_DESIGNS.map((d) => d.id)).size).toBe(8);
+  it("has the thirteen designs, each with formats", () => {
+    expect(READY_DESIGNS).toHaveLength(13);
+    expect(new Set(READY_DESIGNS.map((d) => d.id)).size).toBe(13);
     for (const d of READY_DESIGNS) expect(d.formats.length).toBeGreaterThan(0);
   });
 

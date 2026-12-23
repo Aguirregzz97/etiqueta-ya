@@ -1,12 +1,18 @@
 "use client";
 
-import { PackageIcon, ReceiptTextIcon, type LucideIcon } from "lucide-react";
+import {
+  ImagesIcon,
+  PackageIcon,
+  ReceiptTextIcon,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/cuenta", label: "Mis pedidos", icon: PackageIcon },
+  { href: "/cuenta/disenos", label: "Mis diseños", icon: ImagesIcon },
   {
     href: "/cuenta/facturacion",
     label: "Datos de facturación",
