@@ -8,6 +8,7 @@ import { MATERIALS } from "@/lib/configurator/options";
 import { IVA_RATE } from "@/lib/configurator/pricing-config";
 import { staffLabel } from "@/lib/label-kinds";
 import { findLaserFormat, formatInches } from "@/lib/laser/formats";
+import type { Customer } from "./insights";
 import { MONTHS, localDate, type Range } from "./periods";
 
 export interface SaleLine {
@@ -19,6 +20,8 @@ export interface SaleLine {
   unitCentavos: number;
   /** The job charge paid (0 = waived); null = catalog or not recorded. */
   fixedCentavos: number | null;
+  /** The line's frozen print settings (laser: its minimum sheets). */
+  printSpec?: unknown;
 }
 
 export interface SaleOrder {
@@ -29,6 +32,8 @@ export interface SaleOrder {
   fulfillment: "pickup" | "shipping";
   stage: string;
   lines: SaleLine[];
+  /** Who placed it (insights.ts); absent: counted as its own customer. */
+  customer?: Customer;
 }
 
 export interface RefundRow {

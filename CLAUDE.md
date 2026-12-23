@@ -563,7 +563,19 @@ queue.
   aggregation in `src/lib/sales/aggregate.ts` (totals, before IVA = /1.16,
   day/month series with empty days, by kind with the staff labels, top
   products, delivery split, job charge collected/waived/unknown), queries in
-  `report.ts`. UI in `src/components/admin/sales/`: stat tiles with numbers
+  `report.ts`. "Clientes" and "Lo que piden" come from `insights.ts`
+  (pure): orders that share an account or an email (any case) are one
+  person, and so are orders that share a guest id when their emails don't
+  disagree (`sameGuest`: the id is a shared browser's cookie), so a guest
+  who later signed in, or an account that typed two emails, is one person;
+  "Regresaron" = a paid order before the period matching by the same rule
+  (`returningMatcher` in `report.ts`, distinct keys only, 1,000 ids per
+  query), plus the share of sales they brought and the top 5 spenders
+  (named by any of their orders' names before an email); custom-label
+  choices (digital material, finish, shape, top 5 sizes; laser format, B/N
+  vs color) are weighted by labels (laser: printed, whole sheets and the
+  frozen minimum, `laserLabelsPrinted`), `pedidos` counting distinct
+  orders. UI in `src/components/admin/sales/`: stat tiles with numbers
   that count up (`CountUp`, 400 ms), the shadcn `chart` (Recharts 3) with
   this period as blue columns and the previous as a dashed gray line on one
   axis (`--chart-1` / `--chart-2`, validated for contrast and color vision;

@@ -8,7 +8,15 @@ const mxn = new Intl.NumberFormat("es-MX", {
 });
 
 /** A thin bar split in two, the parts 2 px apart, widths animated. */
-function Split({ a, b, testId }: { a: number; b: number; testId: string }) {
+export function Split({
+  a,
+  b,
+  testId,
+}: {
+  a: number;
+  b: number;
+  testId: string;
+}) {
   const total = a + b;
   return (
     <div
@@ -34,7 +42,7 @@ function Split({ a, b, testId }: { a: number; b: number; testId: string }) {
   );
 }
 
-function Legend({ items }: { items: [string, string][] }) {
+export function Legend({ items }: { items: [string, string][] }) {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
       {items.map(([color, text]) => (

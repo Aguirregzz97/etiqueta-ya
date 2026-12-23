@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import { ChoicesCard } from "@/components/admin/sales/choices-card";
+import { CustomersCard } from "@/components/admin/sales/customers-card";
 import { KindBars } from "@/components/admin/sales/kind-bars";
 import { Operations } from "@/components/admin/sales/operations";
 import { PeriodChips } from "@/components/admin/sales/period-chips";
@@ -107,6 +109,15 @@ export default async function VentasPage({
         </section>
         <section className={card} style={{ "--i": 6 } as CSSProperties}>
           <Operations ops={r.operations} open={r.open} />
+        </section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <section className={card} style={{ "--i": 7 } as CSSProperties}>
+          <CustomersCard c={r.customers} />
+        </section>
+        <section className={card} style={{ "--i": 8 } as CSSProperties}>
+          <ChoicesCard c={r.choices} />
         </section>
       </div>
     </div>

@@ -252,7 +252,22 @@ test.describe("with the staging database", () => {
   }) => {
     const { userId } = await signInAs(context, "owner");
     created.userIds.push(userId);
-    const seeded = await seedPaidOrder();
+    const seeded = await seedPaidOrder({
+      line: {
+        kind: "digital-label",
+        title: "Etiquetas personalizadas",
+        config: {
+          material: "bopp-white",
+          laminate: "matte",
+          shape: "rounded",
+          widthIn: 3,
+          heightIn: 2,
+          // Far above any real order, so this size is always in the top 5
+          // whatever else staging holds this month.
+          labels: 10_000_000,
+        },
+      },
+    });
     created.orderIds.push(seeded.orderId);
     await page.goto("/admin/pedidos");
     await page.getByRole("link", { name: "Ventas" }).click();
@@ -265,6 +280,14 @@ test.describe("with the staging database", () => {
       /^Pedidos pagados0/,
     );
     await expect(page.locator(".recharts-wrapper")).toBeVisible();
+    // Who bought (the seeded customer among them) and what they chose.
+    const customersCard = page.getByTestId("sales-customers");
+    await expect(customersCard).toContainText("Clientes");
+    await expect(customersCard).toContainText("Cliente E2E");
+    await expect(page.getByTestId("choices-material")).toContainText(
+      "BOPP blanco",
+    );
+    await expect(page.getByTestId("choices-sizes")).toContainText("3 × 2 in");
     const range = page.getByTestId("sales-range");
     const thisMonth = await range.textContent();
     await page.getByRole("link", { name: "Mes pasado" }).click();
