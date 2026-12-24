@@ -35,6 +35,23 @@ us on letter sheets, in six formats, black and white or color.
 Customers pick by use, not technology: every customer-facing word about the
 two custom labels (names, uses with icons, the three "how it's made" steps,
 the link to the other kind, the home FAQ) lives in `src/lib/label-kinds.ts`.
+Each use chip has its own page ("Etiquetas para salsas",
+`/etiquetas-para-salsas`; twelve, one per chip, in `src/lib/label-uses.ts`,
+rendered by `src/app/[uso]/page.tsx`, built ahead of time; any other
+single-segment address is a 404 and every real route's folder wins): which
+options suit that use and why, tips, its own questions plus three from the
+home FAQ, the kind's steps, and "Crear mi etiqueta", which opens the
+designer with those options (`/etiquetas-para-productos?material=bopp&acabado=mate&forma=ovalo`,
+parsed by `src/lib/configurator/preset.ts`, applied by `stateWithPreset`;
+`/etiquetas-en-hoja?formato=30&impresion=color`). The designers keep their
+work across navigation (key "new"): a later link with options applies them
+over the design in progress (`applyPreset`; the laser designer's link
+effect), and one without (the header's) changes nothing. The chips link
+only on the home page's cards; above the designers they stay plain, so
+leaving never loses a design. They're in the sitemap,
+each with a share image and a BreadcrumbList; photo slots in
+`PHOTOS.usos`. Claims stay within what the materials and FAQ already say;
+laser pages say that every label of a sheet carries the same design.
 The old paths `/etiquetas-digitales` and `/etiquetas-laser` redirect there
 (`next.config.ts`, query kept, so old `?editar=` / `?pedido=` links work).
 Paid orders keep their frozen line titles; admin and Ajustes add a staff hint
@@ -209,7 +226,18 @@ queue.
   moves the designs of the merged guest items (`claimGuestDesignFiles`), and
   `claimGuestOrders` moves the designs of the guest's orders with them; afterwards the `ey_guest` cookie is deleted (`clearGuestId`, also on
   any signed-in `getCart`), so later anonymous uploads in that browser get a
-  fresh id. **Cleanup:** a daily Vercel Cron (`vercel.ts`, 09:00 UTC,
+  fresh id. **Upload limit:** `prepareDesignUpload` refuses ("Subiste
+  muchos diseños en poco tiempo…") past 20 files an hour per account or
+  guest browser, or 300 files / 5 GB an hour per IP address (high: mobile
+  carriers share addresses) (`src/lib/design-files/rate-limit.ts`).
+  `prepareDesignRow` (`server.ts`) does it in one batch: an advisory lock
+  for the address (else the owner), the insert, then the counts, deleting
+  the row when over, so simultaneous requests can't all pass. The address
+  is stored only as a keyed hash (`design_file.ip_hash`, HMAC with
+  `BETTER_AUTH_SECRET`; none without the secret); loopback and private
+  addresses don't count (`clientIp`: local development and test runs,
+  where Next fills in the socket's address), so only the owner limit
+  applies there. **Cleanup:** a daily Vercel Cron (`vercel.ts`, 09:00 UTC,
   production only) calls `/api/cron/design-cleanup`, which needs
   `Authorization: Bearer <CRON_SECRET>` (env `CRON_SECRET`: its own value in
   Production, the staging one in Preview, Development and `.env.local`;
@@ -1122,6 +1150,7 @@ src/app/            # App Router routes, layout, globals.css (Tailwind + theme t
   tienda/                  # /tienda: "Imprime tus etiquetas tú mismo", two printer cards (home/office laser vs label printer, with hints) that filter the ProductTile grid (?categoria=laser|termica) from src/lib/catalog/groups.ts
   etiquetas-para-productos/  # "Etiquetas para productos": the digital configurator (/configurador and /etiquetas-digitales redirect here)
   etiquetas-en-hoja/       # "Etiquetas en hoja carta": the laser designer (src/components/laser/; /etiquetas-laser redirects here)
+  [uso]/                   # the twelve "Etiquetas para …" use pages (src/lib/label-uses.ts)
   hojas-laser/ rollos-termicos/ impresoras/ software/ ribbons/   # catalog product pages (ribbons: placeholder, price null, "Medidas y tipo por confirmar")
 src/components/ui/  # shadcn-generated primitives (vendored)
 src/components/site/       # header, footer, illustrations (sheet, roll), cut-sheet.tsx (planilla on the home productos card), page-intro.tsx (Tienda's title block), label-kind-intro.tsx (top of both label pages: promise, uses, link to the other kind), kind-card.tsx (home cards), kind-step-art.tsx (step drawings on the home page), faq.tsx

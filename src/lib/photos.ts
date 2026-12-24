@@ -8,6 +8,7 @@
 // file, give it an entry here, and point the slot at it.
 
 import type { ProductSlug } from "./catalog/products";
+import type { UseSlug } from "./label-uses";
 
 export interface Photo {
   src: string;
@@ -113,6 +114,50 @@ export const PHOTOS = {
     },
     software: { shot: "La pantalla de DinLabel con una etiqueta en diseño" },
   } satisfies Record<ProductSlug, PhotoSlot> as Record<ProductSlug, PhotoSlot>,
+  /**
+   * Each "Etiquetas para …" page (src/lib/label-uses.ts): the label on that
+   * kind of product. Until a shot exists the page shows its drawing.
+   */
+  usos: {
+    "etiquetas-para-salsas": planilla(
+      "piquense-tira",
+      "Mano despegando una etiqueta de salsa de una planilla recién cortada",
+      "30% 55%",
+    ),
+    "etiquetas-para-alimentos": {
+      shot: "Etiquetas en bolsas de café, pan o galletas",
+    },
+    "etiquetas-para-congelador": {
+      shot: "Envases con etiqueta en el refri o con escarcha del congelador",
+    },
+    "etiquetas-para-cosmeticos": {
+      shot: "Tarros y frascos de crema con etiqueta ovalada mate",
+    },
+    "etiquetas-para-velas": {
+      shot: "Una vela en vaso con su etiqueta, y otra en la tapa",
+    },
+    "etiquetas-para-botellas-y-frascos": {
+      shot: "Botellas y frascos con etiqueta al frente y alrededor",
+    },
+    "etiquetas-para-codigos-de-barras": {
+      shot: "Una hoja de etiquetas con códigos de barras, y un producto con la suya",
+    },
+    "etiquetas-con-codigo-qr": {
+      shot: "Una etiqueta con QR pegada en un menú o un empaque, y un celular leyéndola",
+    },
+    "etiquetas-para-regalos": {
+      shot: "Bolsas de regalo con etiquetas «De: / Para:» escritas a mano",
+    },
+    "etiquetas-para-oficina": {
+      shot: "Carpetas y cajas de archivo con sus etiquetas",
+    },
+    "etiquetas-de-precios": {
+      shot: "Productos en un anaquel con su etiqueta de precio",
+    },
+    "etiquetas-para-sobres": {
+      shot: "Sobres y paquetes con la etiqueta del remitente",
+    },
+  } satisfies Record<UseSlug, PhotoSlot> as Record<UseSlug, PhotoSlot>,
   /** Tienda: each printer group (by `SHOP_GROUPS` id), its products in use. */
   tienda: {
     laser: {

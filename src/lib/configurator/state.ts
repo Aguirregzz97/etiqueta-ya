@@ -1,6 +1,7 @@
 import type { FileError } from "@/lib/design-file/check-file";
 import type { DesignAsset } from "@/lib/design-file/types";
 import { DEFAULT_CONFIG } from "./options";
+import type { DigitalPreset } from "./preset";
 import type {
   LabelConfig,
   LaminateId,
@@ -34,7 +35,9 @@ export type ConfiguratorAction =
   | { type: "fileRejected"; error: FileError }
   | { type: "assetLoaded"; asset: DesignAsset }
   | { type: "restore"; config: LabelConfig; asset: DesignAsset }
-  | { type: "resetToDesignSize" };
+  | { type: "resetToDesignSize" }
+  /** A use page's link opened on top of a design in progress. */
+  | { type: "applyPreset"; preset: DigitalPreset };
 
 export const initialState: ConfiguratorState = {
   config: DEFAULT_CONFIG,
@@ -44,6 +47,41 @@ export const initialState: ConfiguratorState = {
   showGuides: true,
   designSizeIn: null,
 };
+
+/**
+ * The configurator's first state with a use page's options
+ * (`digitalPresetFrom`), applied as if picked, so a shape's size rules hold.
+ */
+export function stateWithPreset(
+  preset: DigitalPreset | undefined,
+): ConfiguratorState {
+  if (!preset) return initialState;
+  return withPreset(initialState, preset);
+}
+
+/** A preset's options on top of `start` (its design and the rest kept). */
+function withPreset(
+  start: ConfiguratorState,
+  preset: DigitalPreset,
+): ConfiguratorState {
+  let state = start;
+  if (preset.material)
+    state = configuratorReducer(state, {
+      type: "setMaterial",
+      material: preset.material,
+    });
+  if (preset.laminate)
+    state = configuratorReducer(state, {
+      type: "setLaminate",
+      laminate: preset.laminate,
+    });
+  if (preset.shape)
+    state = configuratorReducer(state, {
+      type: "setShape",
+      shape: preset.shape,
+    });
+  return state;
+}
 
 function withSize(
   config: LabelConfig,
@@ -153,6 +191,8 @@ export function configuratorReducer(
         fileError: null,
         loadingFile: false,
       };
+    case "applyPreset":
+      return withPreset(state, action.preset);
     case "resetToDesignSize": {
       const d = state.designSizeIn;
       if (!d) return state;

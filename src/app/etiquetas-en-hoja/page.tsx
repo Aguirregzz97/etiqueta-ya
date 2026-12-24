@@ -3,6 +3,7 @@ import type { EditSource } from "@/components/configurator/use-edit-line";
 import { LaserDesigner } from "@/components/laser/laser-designer";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { findLaserFormat } from "@/lib/laser/formats";
+import type { LaserPrint } from "@/lib/laser/pricing";
 import { showInternalCosts } from "@/lib/internal-costs";
 import { labelKind } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
@@ -35,14 +36,21 @@ export default async function EtiquetasEnHojaPage({
     getSettings(),
   ]);
   const format = findLaserFormat(one("formato") ?? "");
+  // ?impresion= (from a use page): "color" or "bn".
+  const impresion = one("impresion");
+  const print: LaserPrint | undefined =
+    impresion === "color" ? "color" : impresion === "bn" ? "bw" : undefined;
   return (
     <main className="flex flex-1 flex-col">
       <LaserDesigner
+        // A use page's link applies its format and print in place
+        // (LaserDesigner), keeping the customer's design.
         key={source ? JSON.stringify(source) : "new"}
         mxnPerUsd={fx.mxnPerUsd}
         laser={settings.laser}
         costsFx={showInternalCosts() ? fx : null}
         initialFormatId={format?.id}
+        initialPrint={print}
         source={source}
       />
     </main>

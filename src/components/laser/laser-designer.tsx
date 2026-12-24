@@ -53,7 +53,10 @@ import { ReadyDesignPicker } from "./ready-design-picker";
 import { revokeDesignAsset } from "@/lib/design-file/downscale";
 import { loadDesign } from "@/lib/design-file/load-design";
 import type { DesignAsset } from "@/lib/design-file/types";
-import { uploadDesignFile } from "@/lib/design-files/upload";
+import {
+  uploadDesignFile,
+  uploadErrorMessage,
+} from "@/lib/design-files/upload";
 import {
   bestFormatId,
   designRatioOf,
@@ -192,6 +195,8 @@ interface LaserDesignerProps {
   costsFx?: ExchangeRate | null;
   /** From ?formato=; counts as the customer's choice. */
   initialFormatId?: LaserFormatId;
+  /** From ?impresion=color|bn (a use page's link). */
+  initialPrint?: LaserPrint;
   /** Cart line to edit (?editar=), or a past order's line (?pedido=&linea=). */
   source?: EditSource;
 }
@@ -201,6 +206,7 @@ export function LaserDesigner({
   laser,
   costsFx = null,
   initialFormatId,
+  initialPrint,
   source: sourceProp,
 }: LaserDesignerProps) {
   const router = useRouter();
@@ -244,7 +250,7 @@ export function LaserDesigner({
     asset: DesignAsset;
   } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
-  const [print, setPrint] = useState<LaserPrint>("bw");
+  const [print, setPrint] = useState<LaserPrint>(initialPrint ?? "bw");
   // Every preview shows the design as it prints: in grays for "Blanco y negro".
   const gray = print === "bw";
   // null: the customer hasn't chosen a count, so it follows the minimum,
@@ -470,6 +476,20 @@ export function LaserDesigner({
     if (ready && ready.formats.includes(id)) void pickReady(ready, id);
   };
 
+  // Another use page's link while the designer is open (?formato=&impresion=):
+  // its format and print apply over the design in progress. A link without
+  // them (the header's) changes nothing, so navigating never loses the work.
+  const linkKey = `${initialFormatId ?? ""}:${initialPrint ?? ""}`;
+  const appliedLink = useRef(linkKey);
+  useEffect(() => {
+    if (linkKey === appliedLink.current) return;
+    appliedLink.current = linkKey;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows a link, once
+    if (initialPrint) setPrint(initialPrint);
+    if (initialFormatId) selectFormat(initialFormatId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the link
+  }, [linkKey]);
+
   const addToCart = async () => {
     if (!asset || !file) {
       setFeedback({
@@ -526,11 +546,8 @@ export function LaserDesigner({
           ? { kind: "added" }
           : { kind: "error", message: result.message },
       );
-    } catch {
-      setFeedback({
-        kind: "error",
-        message: "No pudimos subir tu diseño. Intenta de nuevo.",
-      });
+    } catch (error) {
+      setFeedback({ kind: "error", message: uploadErrorMessage(error) });
     } finally {
       setUploadLabel(null);
     }

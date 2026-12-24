@@ -40,11 +40,21 @@ export const designFile = pgTable(
      * line), at most once a day. The cleanup counts its 30 days from here.
      */
     lastUsedAt: timestamp("last_used_at"),
+    /**
+     * A keyed hash of the uploader's IP address (never the address itself),
+     * for the hourly upload limit (`rate-limit.ts`); null when unknown
+     * (local development) and on rows from before the limit.
+     */
+    ipHash: text("ip_hash"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
     index("design_file_owner_user_id_idx").on(table.ownerUserId),
     index("design_file_owner_guest_id_idx").on(table.ownerGuestId),
+    index("design_file_ip_hash_created_at_idx").on(
+      table.ipHash,
+      table.createdAt,
+    ),
     // A deleted user's files stay (ordered ones are still needed by staff),
     // ownerless. A file never has two owners.
     check(

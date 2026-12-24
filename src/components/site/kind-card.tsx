@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import type { LabelKindInfo } from "@/lib/label-kinds";
+import { usoHref } from "@/lib/label-uses";
 import { SECONDARY_BUTTON } from "@/components/site/secondary-button";
 import type { PhotoSlot } from "@/lib/photos";
 import { cn } from "@/lib/utils";
@@ -61,13 +62,15 @@ export function KindCard({
         className="flex flex-wrap gap-1.5"
         aria-label={`${info.name}: ideal para`}
       >
-        {info.uses.map(({ label, icon: Icon }) => (
-          <li
-            key={label}
-            className="bg-muted/50 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm"
-          >
-            <Icon className="text-brand-ink size-3.5" aria-hidden />
-            {label}
+        {info.uses.map(({ label, icon: Icon, page }) => (
+          <li key={label}>
+            <Link
+              href={usoHref(page)}
+              className="bg-muted/50 hover:border-brand-ink/40 hover:text-brand-ink inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm transition-colors"
+            >
+              <Icon className="text-brand-ink size-3.5" aria-hidden />
+              {label}
+            </Link>
           </li>
         ))}
       </ul>

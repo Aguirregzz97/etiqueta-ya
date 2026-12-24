@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LabelKindIntro } from "@/components/site/label-kind-intro";
 import { Configurator } from "@/components/configurator/configurator";
 import type { EditSource } from "@/components/configurator/use-edit-line";
+import { digitalPresetFrom } from "@/lib/configurator/preset";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { showInternalCosts } from "@/lib/internal-costs";
 import { labelKind } from "@/lib/label-kinds";
@@ -19,13 +20,12 @@ export const dynamic = "force-dynamic";
 export default async function EtiquetasParaProductosPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    editar?: string | string[];
-    pedido?: string | string[];
-    linea?: string | string[];
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { editar, pedido, linea } = await searchParams;
+  const params = await searchParams;
+  const { editar, pedido, linea } = params;
+  // ?material=&acabado=&forma= (from a use page) picks the starting options.
+  const preset = digitalPresetFrom(params);
   // ?editar=<cart line> edits a cart line; ?pedido=<order>&linea=<n> orders
   // a past order's line again.
   const position =
@@ -50,12 +50,15 @@ export default async function EtiquetasParaProductosPage({
             ? editSource.lineId
             : editSource
               ? `${editSource.orderId}:${editSource.position}`
-              : "new"
+              : // A use page's link applies its options in place
+                // (useConfigurator), keeping the customer's design.
+                "new"
         }
         fx={fx}
         digital={settings.digital}
         showCosts={showCosts}
         editSource={editSource}
+        preset={preset}
         intro={
           <LabelKindIntro kind="digital" compact={editSource !== undefined} />
         }

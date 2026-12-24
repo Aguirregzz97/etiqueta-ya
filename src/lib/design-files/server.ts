@@ -1,5 +1,16 @@
 import "server-only";
-import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { createHmac } from "node:crypto";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getStaff } from "@/lib/admin/staff";
@@ -13,6 +24,7 @@ import {
   isGuestId,
   type Requester,
 } from "./access";
+import { UPLOAD_LIMITS, uploadLimited, type RecentUploads } from "./rate-limit";
 
 export type DesignFileRow = typeof designFile.$inferSelect;
 
@@ -27,6 +39,80 @@ export function designsBlobToken(): string | undefined {
   return process.env.VERCEL_ENV === "production"
     ? process.env.ETIQUETA_YA_DESIGNS_READ_WRITE_TOKEN
     : process.env.ETIQUETA_YA_DESIGNS_STAGING_READ_WRITE_TOKEN;
+}
+
+/** A keyed hash of an IP address: the address itself is never stored. */
+export function hashIp(ip: string): string | null {
+  // Without the key the hash could be reversed by trying every address:
+  // then no address is kept at all (only the owner limit applies).
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) return null;
+  return createHmac("sha256", secret)
+    .update(`design-upload:${ip}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+type DesignFileInsert = typeof designFile.$inferInsert & {
+  id: string;
+  sizeBytes: number;
+};
+
+/**
+ * Creates a prepared upload's row unless it goes over the hourly limits
+ * (`rate-limit.ts`). One batch, a single transaction: it takes a lock for
+ * the address (or, without one, the owner), inserts, then counts the window
+ * including the new row, so requests sent at the same moment queue up and
+ * each sees the ones before it. Over a limit, the row is deleted again.
+ */
+export async function prepareDesignRow(
+  values: DesignFileInsert,
+  now: Date = new Date(),
+): Promise<{ ok: true } | { ok: false; recent: RecentUploads }> {
+  const db = getDb();
+  const since = new Date(now.getTime() - UPLOAD_LIMITS.windowMs);
+  const ipHash = values.ipHash ?? null;
+  const ownerMatch = values.ownerUserId
+    ? eq(designFile.ownerUserId, values.ownerUserId)
+    : values.ownerGuestId
+      ? eq(designFile.ownerGuestId, values.ownerGuestId)
+      : sql`false`;
+  const lockKey = ipHash
+    ? `design-upload:ip:${ipHash}`
+    : `design-upload:owner:${values.ownerUserId ?? values.ownerGuestId}`;
+  const [, , mine, fromIp] = await db.batch([
+    db.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`),
+    db.insert(designFile).values(values),
+    db
+      .select({ files: sql<number>`count(*)::int` })
+      .from(designFile)
+      .where(and(ownerMatch, gt(designFile.createdAt, since))),
+    db
+      .select({
+        files: sql<number>`count(*)::int`,
+        bytes: sql<string>`coalesce(sum(${designFile.sizeBytes}), 0)`,
+      })
+      .from(designFile)
+      .where(
+        and(
+          ipHash ? eq(designFile.ipHash, ipHash) : sql`false`,
+          gt(designFile.createdAt, since),
+        ),
+      ),
+  ]);
+  // What came before this one (the counts include the new row).
+  const recent: RecentUploads = {
+    ownerFiles: Math.max(0, (mine[0]?.files ?? 1) - 1),
+    ip: ipHash
+      ? {
+          files: Math.max(0, (fromIp[0]?.files ?? 1) - 1),
+          bytes: Math.max(0, Number(fromIp[0]?.bytes ?? 0) - values.sizeBytes),
+        }
+      : null,
+  };
+  if (!uploadLimited(recent, values.sizeBytes)) return { ok: true };
+  await db.delete(designFile).where(eq(designFile.id, values.id));
+  return { ok: false, recent };
 }
 
 /** The signed-in user and/or this browser's guest id. */

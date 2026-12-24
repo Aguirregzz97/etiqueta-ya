@@ -57,8 +57,17 @@ for (const theme of ["light", "dark"] as const) {
       await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
     });
 
-    test("home, Tienda, a product and the cart", async ({ page }) => {
-      for (const path of ["/", "/tienda", "/hojas-laser", "/carrito"]) {
+    test("home, use pages, Tienda, a product and the cart", async ({
+      page,
+    }) => {
+      for (const path of [
+        "/",
+        "/etiquetas-para-salsas",
+        "/etiquetas-para-regalos",
+        "/tienda",
+        "/hojas-laser",
+        "/carrito",
+      ]) {
         await open(page, path);
         await expectNoViolations(page, path);
       }

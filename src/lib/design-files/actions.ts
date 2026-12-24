@@ -5,6 +5,7 @@
 // /api/designs/upload, which only allows the pathname of a row prepared here.
 import { head } from "@vercel/blob";
 import { and, eq, isNull } from "drizzle-orm";
+import { headers } from "next/headers";
 import { z } from "zod";
 import {
   DESIGN_CONTENT_TYPES,
@@ -16,11 +17,14 @@ import { getDb } from "@/lib/db";
 import { designFile } from "@/lib/db/schema";
 import type { DesignFormat } from "@/lib/design-file/types";
 import { designFilePathname } from "./access";
+import { clientIp } from "./rate-limit";
 import {
   designsBlobToken,
   ensureGuestId,
   findUsableDesignFile,
   getRequester,
+  hashIp,
+  prepareDesignRow,
 } from "./server";
 
 const formats = Object.keys(DESIGN_CONTENT_TYPES) as [
@@ -38,26 +42,38 @@ const prepareSchema = z.object({
 
 export async function prepareDesignUpload(
   input: unknown,
-): Promise<{ ok: true; id: string; pathname: string } | { ok: false }> {
+): Promise<
+  | { ok: true; id: string; pathname: string }
+  | { ok: false; reason?: "too-many" }
+> {
   const parsed = prepareSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   try {
     const who = await getRequester();
     const ownerGuestId = who.userId ? null : await ensureGuestId();
+    const ip = clientIp(await headers());
+    const ipHash = ip ? hashIp(ip) : null;
     const id = crypto.randomUUID();
     const pathname = designFilePathname(id, parsed.data.format);
-    await getDb()
-      .insert(designFile)
-      .values({
-        id,
-        ownerUserId: who.userId,
-        ownerGuestId,
-        pathname,
-        fileName: parsed.data.fileName,
-        format: parsed.data.format,
-        sizeBytes: parsed.data.sizeBytes,
-        pdfBox: parsed.data.pdfBox === "trim" ? "trim" : null,
+    const prepared = await prepareDesignRow({
+      id,
+      ownerUserId: who.userId,
+      ownerGuestId,
+      pathname,
+      fileName: parsed.data.fileName,
+      format: parsed.data.format,
+      sizeBytes: parsed.data.sizeBytes,
+      pdfBox: parsed.data.pdfBox === "trim" ? "trim" : null,
+      ipHash,
+    });
+    if (!prepared.ok) {
+      console.warn("designs: upload limit reached", {
+        signedIn: Boolean(who.userId),
+        ownerFiles: prepared.recent.ownerFiles,
+        ipFiles: prepared.recent.ip?.files ?? null,
       });
+      return { ok: false, reason: "too-many" };
+    }
     return { ok: true, id, pathname };
   } catch (error) {
     console.error("designs: could not prepare an upload:", error);

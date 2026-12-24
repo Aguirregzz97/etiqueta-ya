@@ -17,9 +17,13 @@ import {
 } from "@/lib/configurator/planilla-tips";
 import { quoteOrder } from "@/lib/configurator/pricing";
 import {
+  digitalPresetQuery,
+  type DigitalPreset,
+} from "@/lib/configurator/preset";
+import {
   configuratorReducer,
   designSizeTarget,
-  initialState,
+  stateWithPreset,
 } from "@/lib/configurator/state";
 import { checkFile } from "@/lib/design-file/check-file";
 import { loadDesign } from "@/lib/design-file/load-design";
@@ -27,8 +31,26 @@ import type { DesignAsset } from "@/lib/design-file/types";
 
 const revoke = revokeDesignAsset;
 
-export function useConfigurator(mxnPerUsd: number, digital: DigitalSettings) {
-  const [state, dispatch] = useReducer(configuratorReducer, initialState);
+export function useConfigurator(
+  mxnPerUsd: number,
+  digital: DigitalSettings,
+  /** Options from a use page's link (?material=&acabado=&forma=). */
+  preset?: DigitalPreset,
+) {
+  const [state, dispatch] = useReducer(
+    configuratorReducer,
+    preset,
+    stateWithPreset,
+  );
+  // Another use page's link while the designer is open: its options apply
+  // over the design in progress. A link without options (the header's)
+  // changes nothing, so navigating never throws the work away.
+  const presetKey = preset ? digitalPresetQuery(preset) : "";
+  const [appliedPreset, setAppliedPreset] = useState(presetKey);
+  if (presetKey !== appliedPreset) {
+    setAppliedPreset(presetKey);
+    if (preset && presetKey) dispatch({ type: "applyPreset", preset });
+  }
   const [file, setFile] = useState<File | null>(null);
   const assetRef = useRef<DesignAsset | null>(null);
 

@@ -32,6 +32,9 @@ export function LabelKindIntro({
       </div>
       {compact ? null : (
         <>
+          {/* Plain labels, not links: they sit above the designer, and
+              leaving would lose a design in progress (the home page's
+              cards link to the use pages). */}
           <ul className="flex flex-wrap gap-1.5" aria-label="Ideal para">
             {k.uses.map(({ label, icon: Icon }) => (
               <li

@@ -15,6 +15,7 @@ import {
   WineIcon,
   type LucideIcon,
 } from "lucide-react";
+import type { UseSlug } from "./label-uses";
 import { PICKUP_PLACE } from "./pickup";
 import type { LabelKind } from "./site";
 
@@ -24,6 +25,8 @@ export type StepArt =
 export interface LabelUse {
   label: string;
   icon: LucideIcon;
+  /** Its "Etiquetas para …" page (src/lib/label-uses.ts). */
+  page: UseSlug;
 }
 
 export interface LabelStep {
@@ -73,12 +76,28 @@ export const LABEL_KINDS: readonly LabelKindInfo[] = [
     promise:
       "En la forma y tamaño exactos de tu producto. En BOPP con laminado resisten agua, aceite, refrigerador y congelador.",
     uses: [
-      { label: "Salsas", icon: SoupIcon },
-      { label: "Alimentos", icon: CookingPotIcon },
-      { label: "Refri y congelador", icon: SnowflakeIcon },
-      { label: "Cosméticos", icon: SparklesIcon },
-      { label: "Velas", icon: FlameIcon },
-      { label: "Botellas y frascos", icon: WineIcon },
+      { label: "Salsas", icon: SoupIcon, page: "etiquetas-para-salsas" },
+      {
+        label: "Alimentos",
+        icon: CookingPotIcon,
+        page: "etiquetas-para-alimentos",
+      },
+      {
+        label: "Refri y congelador",
+        icon: SnowflakeIcon,
+        page: "etiquetas-para-congelador",
+      },
+      {
+        label: "Cosméticos",
+        icon: SparklesIcon,
+        page: "etiquetas-para-cosmeticos",
+      },
+      { label: "Velas", icon: FlameIcon, page: "etiquetas-para-velas" },
+      {
+        label: "Botellas y frascos",
+        icon: WineIcon,
+        page: "etiquetas-para-botellas-y-frascos",
+      },
     ],
     how: "Se imprimen en una hoja grande y una cortadora recorta cada una a tu forma.",
     steps: [
@@ -112,12 +131,24 @@ export const LABEL_KINDS: readonly LabelKindInfo[] = [
     promise:
       "La más económica: hojas tamaño carta ya precortadas, como las que usa la impresora de tu oficina.",
     uses: [
-      { label: "Códigos de barras", icon: BarcodeIcon },
-      { label: "QR", icon: QrCodeIcon },
-      { label: "Regalos “De: / Para:”", icon: GiftIcon },
-      { label: "Oficina y archivo", icon: FolderOpenIcon },
-      { label: "Precios", icon: TagIcon },
-      { label: "Sobres", icon: MailIcon },
+      {
+        label: "Códigos de barras",
+        icon: BarcodeIcon,
+        page: "etiquetas-para-codigos-de-barras",
+      },
+      { label: "QR", icon: QrCodeIcon, page: "etiquetas-con-codigo-qr" },
+      {
+        label: "Regalos “De: / Para:”",
+        icon: GiftIcon,
+        page: "etiquetas-para-regalos",
+      },
+      {
+        label: "Oficina y archivo",
+        icon: FolderOpenIcon,
+        page: "etiquetas-para-oficina",
+      },
+      { label: "Precios", icon: TagIcon, page: "etiquetas-de-precios" },
+      { label: "Sobres", icon: MailIcon, page: "etiquetas-para-sobres" },
     ],
     how: "Hojas tamaño carta ya precortadas, impresas en una impresora láser como la de tu oficina.",
     steps: [

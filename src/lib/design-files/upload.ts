@@ -8,6 +8,16 @@ import { makeArtworkThumbnail } from "./thumbnail";
 
 const MULTIPART_FROM_BYTES = 8 * 1024 * 1024;
 
+/** Too many uploads in the last hour (`rate-limit.ts`). */
+export class UploadLimitError extends Error {}
+
+/** What the designers say when an upload fails. */
+export function uploadErrorMessage(error: unknown): string {
+  return error instanceof UploadLimitError
+    ? "Subiste muchos diseños en poco tiempo. Espera unos minutos e intenta de nuevo."
+    : "No pudimos subir tu diseño. Intenta de nuevo.";
+}
+
 /** Resolves to the new design_file id; throws when any step fails. */
 export async function uploadDesignFile(
   file: File,
@@ -20,7 +30,11 @@ export async function uploadDesignFile(
     sizeBytes: file.size,
     pdfBox: asset.pdfBox ?? "crop",
   });
-  if (!prepared.ok) throw new Error("Could not prepare the upload");
+  if (!prepared.ok) {
+    throw prepared.reason === "too-many"
+      ? new UploadLimitError("Upload limit reached")
+      : new Error("Could not prepare the upload");
+  }
   const [, thumbnail] = await Promise.all([
     upload(prepared.pathname, file, {
       access: "private",

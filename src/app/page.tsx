@@ -11,13 +11,13 @@ import { ShopCard } from "@/components/catalog/shop-card";
 import { CutSheet } from "@/components/site/cut-sheet";
 import { Faq } from "@/components/site/faq";
 import { KindCard } from "@/components/site/kind-card";
-import { KindStepArt } from "@/components/site/kind-step-art";
+import { KindSteps } from "@/components/site/kind-steps";
 import { PhotoFrame } from "@/components/site/photo-frame";
 import { SECONDARY_BUTTON } from "@/components/site/secondary-button";
 import { SheetDiagram } from "@/components/site/sheet-diagram";
 import { buttonVariants } from "@/components/ui/button";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
-import { LABEL_KINDS, faqItems, type LabelKindInfo } from "@/lib/label-kinds";
+import { LABEL_KINDS, faqItems } from "@/lib/label-kinds";
 import { getSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { laserFormats } from "@/lib/laser/formats";
@@ -46,35 +46,6 @@ const TRUST = [
 ];
 
 const section = "mx-auto max-w-7xl px-4 lg:px-8";
-
-/** One kind's three steps, each with its small drawing. */
-function KindSteps({ info }: { info: LabelKindInfo }) {
-  return (
-    <div className="space-y-4">
-      <h3 className="text-xl font-semibold tracking-tight">{info.name}</h3>
-      <ol className="grid gap-3 sm:grid-cols-3">
-        {info.steps.map((step, i) => (
-          // Phones: a compact numbered list; cards with drawings from sm.
-          <li
-            key={step.title}
-            className="sm:bg-card text-sm sm:rounded-xl sm:border sm:p-3"
-          >
-            <KindStepArt art={step.art} className="hidden sm:block" />
-            <p className="font-medium sm:mt-1">
-              <span className="bg-brand text-background mr-1.5 inline-grid size-5 place-items-center rounded-full text-xs">
-                {i + 1}
-              </span>
-              {step.title}
-            </p>
-            <p className="text-muted-foreground mt-0.5 pl-6.5 sm:pl-0">
-              {step.text}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
 
 export const dynamic = "force-dynamic";
 

@@ -19,7 +19,10 @@ import { CART_MESSAGES, useCart } from "@/components/cart/cart-provider";
 import { cn } from "@/lib/utils";
 import { MAX_LINES } from "@/lib/cart/types";
 import type { DesignFileRef } from "@/lib/cart/kinds/digital-label";
-import { uploadDesignFile } from "@/lib/design-files/upload";
+import {
+  uploadDesignFile,
+  uploadErrorMessage,
+} from "@/lib/design-files/upload";
 import type { ExchangeRate } from "@/lib/fx/banxico";
 import { OptionsPanel } from "./options-panel";
 import type { DigitalSettings } from "@/lib/settings/schema";
@@ -53,6 +56,7 @@ import { SheetPreview } from "./sheet-preview";
 import { DESIGN_REVIEW } from "@/lib/label-kinds";
 import { formatLength } from "@/lib/configurator/units";
 import { digitalSampleFacts } from "@/lib/print/sample-facts";
+import type { DigitalPreset } from "@/lib/configurator/preset";
 import { useConfigurator } from "./use-configurator";
 import { useEditLine, type EditSource } from "./use-edit-line";
 
@@ -72,6 +76,8 @@ interface ConfiguratorProps {
   /** Cart line to edit (?editar=), or a past order's line to order again
    *  (?pedido=&linea=). */
   editSource?: EditSource;
+  /** Options to start with (a use page's link, ?material=&acabado=&forma=). */
+  preset?: DigitalPreset;
 }
 
 export function Configurator({
@@ -80,6 +86,7 @@ export function Configurator({
   showCosts = false,
   intro,
   editSource,
+  preset,
 }: ConfiguratorProps) {
   const {
     state,
@@ -90,7 +97,7 @@ export function Configurator({
     lostToMarks,
     file,
     restore,
-  } = useConfigurator(fx.mxnPerUsd, digital);
+  } = useConfigurator(fx.mxnPerUsd, digital, editSource ? undefined : preset);
   // Stable across renders, so the loader runs once per source.
   const sourceKey = editSource
     ? editSource.from === "cart"
@@ -194,11 +201,8 @@ export function Configurator({
           ? { kind: "added" }
           : { kind: "error", message: result.message },
       );
-    } catch {
-      setFeedback({
-        kind: "error",
-        message: "No pudimos subir tu diseño. Intenta de nuevo.",
-      });
+    } catch (error) {
+      setFeedback({ kind: "error", message: uploadErrorMessage(error) });
     } finally {
       setBusyLabel(null);
     }
