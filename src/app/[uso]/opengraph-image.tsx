@@ -1,15 +1,12 @@
 import { notFound } from "next/navigation";
-import { USE_PAGES, findUsePage } from "@/lib/label-uses";
+import { findUsePage } from "@/lib/label-uses";
 import { OG_SIZE, ogCard } from "@/lib/og/card";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
-// Only the use pages' images: any other address is a 404, never a crash.
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return USE_PAGES.map((p) => ({ uso: p.slug }));
-}
+// Drawn on request, with no `dynamicParams = false`: with generateImageMetadata
+// Next prerenders none of these, so that would make every image a 404 in
+// production. `Image` answers 404 to any address that isn't a use page.
 
 export async function generateImageMetadata({
   params,
