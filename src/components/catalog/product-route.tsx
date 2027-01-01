@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { showInternalCosts } from "@/lib/internal-costs";
-import { getSettings } from "@/lib/settings/server";
+import { getPublicSettings } from "@/lib/settings/server";
 import { getProduct, type ProductSlug } from "@/lib/catalog/products";
 import { PhotoFrame } from "@/components/site/photo-frame";
 import { PHOTOS } from "@/lib/photos";
@@ -27,7 +27,7 @@ export async function ProductRoute({
   const params = await searchParams;
   const [fx, { settings }] = await Promise.all([
     getUsdMxnRate(),
-    getSettings(),
+    getPublicSettings(),
   ]);
   const raw = params[getProduct(slug).variantParam];
   const slot = PHOTOS.producto[slug];

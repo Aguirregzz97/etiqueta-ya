@@ -18,7 +18,7 @@ import { SheetDiagram } from "@/components/site/sheet-diagram";
 import { buttonVariants } from "@/components/ui/button";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { LABEL_KINDS, faqItems } from "@/lib/label-kinds";
-import { getSettings } from "@/lib/settings/server";
+import { getPublicSettings } from "@/lib/settings/server";
 import { PRODUCTS } from "@/lib/catalog/products";
 import { laserFormats } from "@/lib/laser/formats";
 import { PHOTOS, isPhoto, showPhotoPlaceholders } from "@/lib/photos";
@@ -52,7 +52,7 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const [fx, { settings }] = await Promise.all([
     getUsdMxnRate(),
-    getSettings(),
+    getPublicSettings(),
   ]);
   const [productos, hoja] = LABEL_KINDS;
   const sheetFormat = laserFormats(settings.laser).find((f) => f.id === "30")!;

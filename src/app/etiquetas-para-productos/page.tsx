@@ -6,15 +6,16 @@ import { digitalPresetFrom } from "@/lib/configurator/preset";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
 import { showInternalCosts } from "@/lib/internal-costs";
 import { labelKind } from "@/lib/label-kinds";
-import { getSettings } from "@/lib/settings/server";
+import { getPublicSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
   title: labelKind("digital").name,
   description: labelKind("digital").promise,
 };
 
-// Rendered per request: the only cache is the fetch in `getUsdMxnRate`, so a
-// Banxico failure is retried on the next request instead of being pinned.
+// Rendered per request: only the data is cached (the fetch in `getUsdMxnRate`
+// and `getPublicSettings`), so a Banxico failure is retried on the next
+// request instead of being pinned.
 export const dynamic = "force-dynamic";
 
 export default async function EtiquetasParaProductosPage({
@@ -38,7 +39,7 @@ export default async function EtiquetasParaProductosPage({
         : undefined;
   const [fx, { settings }] = await Promise.all([
     getUsdMxnRate(),
-    getSettings(),
+    getPublicSettings(),
   ]);
   const showCosts = showInternalCosts();
 

@@ -1,7 +1,10 @@
 "use server";
 
+import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { getStaff, isOwner } from "@/lib/admin/staff";
+import { SETTINGS_TAG } from "./cache-tag";
 import { validateSettings } from "./schema";
 import {
   getSettingsStrict,
@@ -20,6 +23,29 @@ export type SaveSettingsResult =
       errors?: Record<string, string>;
     };
 
+/** Longer than a page takes to read the settings and store them. */
+const CLEAR_AGAIN_MS = 10_000;
+
+/**
+ * Saves, then clears the public pages' cached settings whatever the result:
+ * an error can hide a save that did commit (the retry then says "stale").
+ * Cleared again a little later, since a visit that read the old version just
+ * before the save may store it just after the first clear.
+ */
+async function insertAndClear(
+  args: Parameters<typeof insertSettingsVersion>[0],
+) {
+  try {
+    return await insertSettingsVersion(args);
+  } finally {
+    updateTag(SETTINGS_TAG);
+    after(async () => {
+      await new Promise((resolve) => setTimeout(resolve, CLEAR_AGAIN_MS));
+      updateTag(SETTINGS_TAG);
+    });
+  }
+}
+
 export async function saveSettings(
   input: unknown,
   baseVersion: number | null,
@@ -32,7 +58,7 @@ export async function saveSettings(
   const valid = validateSettings(input);
   if (!valid.ok) return { ok: false, error: "invalid", errors: valid.errors };
   try {
-    const saved = await insertSettingsVersion({
+    const saved = await insertAndClear({
       settings: valid.settings,
       baseVersion,
       userId: staff.userId,
@@ -65,7 +91,7 @@ export async function restoreSettings(
     if (!target.settings) return { ok: false, error: "unrestorable" };
     // Restore brings back prices and layouts; who gets the new-order email
     // stays as it is now (old versions may have no list at all).
-    const saved = await insertSettingsVersion({
+    const saved = await insertAndClear({
       settings: { ...target.settings, avisos: current.avisos },
       baseVersion,
       userId: staff.userId,

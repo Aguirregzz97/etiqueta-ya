@@ -6,7 +6,11 @@ const isOwner = vi.fn();
 const insertSettingsVersion = vi.fn();
 const getSettingsVersion = vi.fn();
 const getSettingsStrict = vi.fn();
+const updateTag = vi.fn();
+const after = vi.fn();
 
+vi.mock("next/cache", () => ({ updateTag: (t: string) => updateTag(t) }));
+vi.mock("next/server", () => ({ after: (f: unknown) => after(f) }));
 vi.mock("@/lib/admin/staff", () => ({
   getStaff: () => getStaff(),
   isOwner: (s: unknown) => isOwner(s),
@@ -70,6 +74,47 @@ describe("saveSettings", () => {
       ok: false,
       error: "stale",
     });
+  });
+});
+
+describe("the public pages' cached settings", () => {
+  it("are cleared by every save and restore, also stale or failed ones", async () => {
+    const attempts = [
+      () => insertSettingsVersion.mockResolvedValue({ ok: true, id: 7 }),
+      () =>
+        insertSettingsVersion.mockResolvedValue({ ok: false, error: "stale" }),
+      // The answer was lost, but the save may have committed.
+      () => insertSettingsVersion.mockRejectedValue(new Error("lost")),
+    ];
+    for (const prepare of attempts) {
+      prepare();
+      updateTag.mockClear();
+      await saveSettings(DEFAULT_SETTINGS, 3);
+      expect(updateTag.mock.calls).toEqual([["settings"]]);
+      await restoreSettings(2, 5);
+      expect(updateTag).toHaveBeenCalledTimes(2);
+    }
+  });
+  it("are cleared again later, for a visit that read the old ones", async () => {
+    vi.useFakeTimers();
+    try {
+      await saveSettings(DEFAULT_SETTINGS, 3);
+      expect(after).toHaveBeenCalledTimes(1);
+      const later = after.mock.calls[0][0]();
+      expect(updateTag).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await later;
+      expect(updateTag.mock.calls).toEqual([["settings"], ["settings"]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("stay when nothing was tried", async () => {
+    await saveSettings({ nope: true }, null);
+    isOwner.mockReturnValue(false);
+    await saveSettings(DEFAULT_SETTINGS, 3);
+    expect(updateTag).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
   });
 });
 

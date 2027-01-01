@@ -7,7 +7,7 @@ import { PageIntro } from "@/components/site/page-intro";
 import { PhotoFrame } from "@/components/site/photo-frame";
 import { PHOTOS } from "@/lib/photos";
 import { getUsdMxnRate } from "@/lib/fx/banxico";
-import { getSettings } from "@/lib/settings/server";
+import { getPublicSettings } from "@/lib/settings/server";
 import { SHOP_GROUPS, allShopSlugs } from "@/lib/catalog/groups";
 import { getProduct } from "@/lib/catalog/products";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ export default async function TiendaPage({
 }) {
   const [fx, { settings }, params] = await Promise.all([
     getUsdMxnRate(),
-    getSettings(),
+    getPublicSettings(),
     searchParams,
   ]);
   const active = SHOP_GROUPS.find((g) => g.id === params.categoria) ?? null;

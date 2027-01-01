@@ -1,8 +1,10 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { getDb } from "@/lib/db";
 import { settingsVersion, user } from "@/lib/db/schema";
+import { SETTINGS_TAG } from "./cache-tag";
 import {
   storedSettings,
   DEFAULT_SETTINGS,
@@ -18,18 +20,54 @@ export interface CurrentSettings {
   storedInvalid?: true;
 }
 
-const readSettings = cache(async (): Promise<CurrentSettings> => {
+interface StoredRow {
+  id: number;
+  data: unknown;
+}
+
+async function newestRow(): Promise<StoredRow | null> {
   const [row] = await getDb()
     .select({ id: settingsVersion.id, data: settingsVersion.data })
     .from(settingsVersion)
     .orderBy(desc(settingsVersion.id))
     .limit(1);
+  return row ?? null;
+}
+
+// The stored row, not the parsed settings: the cache outlives deployments,
+// and each build must fill in the fields it added since.
+const cachedNewestRow = unstable_cache(newestRow, ["settings-newest-row"], {
+  tags: [SETTINGS_TAG],
+  revalidate: 6 * 60 * 60,
+});
+
+function currentFrom(row: StoredRow | null): CurrentSettings {
   if (!row) return { version: null, settings: DEFAULT_SETTINGS };
   const settings = readStoredSettings(row.data);
   return settings
     ? { version: row.id, settings }
     : { version: row.id, settings: DEFAULT_SETTINGS, storedInvalid: true };
-});
+}
+
+const readSettings = cache(async () => currentFrom(await newestRow()));
+
+/** Pages must still render (e.g. builds without DATABASE_URL). */
+async function orDefaults(
+  read: () => Promise<CurrentSettings>,
+): Promise<CurrentSettings> {
+  try {
+    const current = await read();
+    if (current.storedInvalid) {
+      console.error(
+        `settings: version ${current.version} is invalid, using defaults`,
+      );
+    }
+    return current;
+  } catch (error) {
+    console.error("settings: could not read, using defaults:", error);
+    return { version: null, settings: DEFAULT_SETTINGS };
+  }
+}
 
 /**
  * Strict read for money paths (checkout) and the admin page: throws when the
@@ -45,21 +83,22 @@ export async function getSettingsStrict(): Promise<CurrentSettings> {
 }
 
 /** The settings in use: the newest version, or the defaults. Once per request. */
-export const getSettings = cache(async (): Promise<CurrentSettings> => {
-  try {
-    const current = await readSettings();
-    if (current.storedInvalid) {
-      console.error(
-        `settings: version ${current.version} is invalid, using defaults`,
-      );
-    }
-    return current;
-  } catch (error) {
-    // Pages must still render (e.g. builds without DATABASE_URL).
-    console.error("settings: could not read, using defaults:", error);
-    return { version: null, settings: DEFAULT_SETTINGS };
-  }
-});
+export const getSettings = cache(() => orDefaults(readSettings));
+
+/**
+ * The same for the public pages (home, Tienda, designers, cart), from a cache
+ * in production so visits don't query the database: each query keeps Neon
+ * awake, and billed, for 5 minutes. Saving in Ajustes clears it; checkout
+ * reads the database (`getSettingsStrict`). Previews and local development
+ * always read it, since tests change staging's settings with plain SQL.
+ */
+export const getPublicSettings = cache(() =>
+  orDefaults(
+    process.env.VERCEL_ENV === "production"
+      ? async () => currentFrom(await cachedNewestRow())
+      : readSettings,
+  ),
+);
 
 export interface SettingsVersion {
   id: number;

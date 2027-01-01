@@ -6,7 +6,7 @@ import { findLaserFormat } from "@/lib/laser/formats";
 import type { LaserPrint } from "@/lib/laser/pricing";
 import { showInternalCosts } from "@/lib/internal-costs";
 import { labelKind } from "@/lib/label-kinds";
-import { getSettings } from "@/lib/settings/server";
+import { getPublicSettings } from "@/lib/settings/server";
 
 export const metadata: Metadata = {
   title: labelKind("laser").name,
@@ -33,7 +33,7 @@ export default async function EtiquetasEnHojaPage({
       : undefined;
   const [fx, { settings }] = await Promise.all([
     getUsdMxnRate(),
-    getSettings(),
+    getPublicSettings(),
   ]);
   const format = findLaserFormat(one("formato") ?? "");
   // ?impresion= (from a use page): "color" or "bn".
