@@ -8,18 +8,20 @@ export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-/** List USD → sale USD (before IVA), including utilidad and comisión. */
+/**
+ * List USD → sale USD (before IVA), including utilidad and comisión.
+ *
+ * Rounded to 4 decimals: public pages send this price to the browser
+ * (publicSettingsOf), and all its decimals would give away the cost and the
+ * rates. Rounded here, for everyone, so checkout charges what they showed.
+ */
 export function saleUsd(listUsd: number, rates: ProfitRates): number {
-  return listUsd / (1 - rates.utilidad - rates.comision);
+  return (
+    Math.round((listUsd / (1 - rates.utilidad - rates.comision)) * 1e4) / 1e4
+  );
 }
 
-/** List USD → MXN with IVA, rounded to centavos. */
-export function listPriceMxn(
-  listUsd: number,
-  mxnPerUsd: number,
-  rates: ProfitRates,
-): number {
-  return round2(
-    saleUsd(listUsd, rates) * mxnPerUsd * (1 + FX_BUFFER) * (1 + IVA_RATE),
-  );
+/** Sale USD (before IVA) → MXN with IVA, rounded to centavos. */
+export function salePriceMxn(soldUsd: number, mxnPerUsd: number): number {
+  return round2(soldUsd * mxnPerUsd * (1 + FX_BUFFER) * (1 + IVA_RATE));
 }

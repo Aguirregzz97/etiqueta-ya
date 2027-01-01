@@ -56,7 +56,7 @@ export function TiendaCostBreakdown({
   const sale = saleUsd(unitUsd, rates);
   const rate = fx.mxnPerUsd * (1 + FX_BUFFER);
   const pack = (perUnitUsd: number) => perUnitUsd * sheets * rate;
-  // listPriceMxn rounds once, after IVA: show that subtotal and let IVA be
+  // salePriceMxn rounds once, after IVA: show that subtotal and let IVA be
   // the rest, so the rows add up to the price exactly.
   const subtotal = Math.round(pack(sale) * 100) / 100;
   const facts: [string, string][] = [

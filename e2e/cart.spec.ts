@@ -55,6 +55,57 @@ test("different variants are separate lines and survive a reload", async ({
   await expect(page.getByTestId("cart-line")).toHaveCount(2);
 });
 
+test("public pages don't send the browser private settings", async ({
+  request,
+}) => {
+  const read = async (path: string) => {
+    const response = await request.get(path);
+    expect(response.ok(), path).toBe(true);
+    return response.text();
+  };
+  // `pnpm dev` with ENV=local sends the real costs, for "Desglose de costos".
+  const costsShown = (await read("/hojas-laser")).includes(
+    "Desglose de costos",
+  );
+  // Each page, and the priced sections it must send (home and Tienda draw
+  // their prices on the server).
+  const pages: [string, string[]][] = [
+    ["/", []],
+    ["/carrito", ["laser", "hojasLaser"]],
+    ["/tienda", []],
+    ["/hojas-laser", ["hojasLaser"]],
+    ["/etiquetas-en-hoja", ["laser"]],
+    ["/etiquetas-para-productos", []],
+  ];
+  for (const [path, expected] of pages) {
+    const html = await read(path);
+    // Order emails, the sender's address and the invoice keys.
+    for (const field of ["notifyEmails", "originPostalCode", "globalFrom"]) {
+      expect(html.includes(field), `${path} sends ${field}`).toBe(false);
+    }
+    // Laser and blank-sheet margins are already inside the price they send
+    // (the digital section still has its own, for the live price).
+    if (costsShown) continue;
+    const sent = html.replaceAll("\\", "");
+    for (const section of ["laser", "hojasLaser"]) {
+      const found = [
+        ...sent.matchAll(new RegExp(`"${section}":\\{("[^{}]*)`, "g")),
+      ].map(([, fields]) => fields);
+      // None where expected means the data changed shape: update this test.
+      if (expected.includes(section)) {
+        expect(found.length, `${path} sends ${section}`).toBeGreaterThan(0);
+      }
+      for (const fields of found) {
+        for (const rate of ["utilidad", "comision"]) {
+          expect(fields, `${path}: ${section}`).toMatch(
+            new RegExp(`"${rate}":0(?![.\\d])`),
+          );
+        }
+      }
+    }
+  }
+});
+
 test("an empty cart offers the catalog", async ({ page }) => {
   await open(page, "/carrito");
   await expect(page.getByText("Tu carrito está vacío.")).toBeVisible();

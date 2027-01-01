@@ -8,7 +8,7 @@ import {
   type LaserFormatId,
 } from "@/lib/laser/formats";
 import { FX_BUFFER } from "@/lib/configurator/pricing-config";
-import { listPriceMxn, round2, saleUsd } from "@/lib/pricing/list-price";
+import { round2, salePriceMxn, saleUsd } from "@/lib/pricing/list-price";
 import { partsFromGross, type PriceParts } from "@/lib/pricing/parts";
 import type { ProfitRates, TiendaSettings } from "@/lib/settings/schema";
 
@@ -289,14 +289,23 @@ export function sellingUnitOf(
 export function variantCost(
   variant: Variant,
   tienda: TiendaSettings,
-): { usd: number; unitUsd: number; units: number; rates: ProfitRates } | null {
+): {
+  unitUsd: number;
+  units: number;
+  rates: ProfitRates;
+  /** The sale price of all the units, USD before IVA. */
+  soldUsd: number;
+} | null {
   if (variant.priceMxn !== null || !variant.laserFormatId) return null;
   const { sheetUsd, packSheets } = tienda.hojasLaser;
   return {
-    usd: sheetUsd * packSheets,
     unitUsd: sheetUsd,
     units: packSheets,
     rates: tienda.hojasLaser,
+    // The rates per sheet, then the pack: the browser gets the sheet's sale
+    // price (publicSettingsOf), and the other order can round to another
+    // centavo than checkout charges.
+    soldUsd: saleUsd(sheetUsd, tienda.hojasLaser) * packSheets,
   };
 }
 
@@ -311,7 +320,7 @@ export function variantPriceMxn(
 ): number | null {
   if (variant.priceMxn !== null) return variant.priceMxn;
   const cost = variantCost(variant, tienda);
-  return cost ? listPriceMxn(cost.usd, mxnPerUsd, cost.rates) : null;
+  return cost ? salePriceMxn(cost.soldUsd, mxnPerUsd) : null;
 }
 
 /**
@@ -327,11 +336,9 @@ export function variantPriceParts(
   if (total === null) return null;
   const cost = variantCost(variant, tienda);
   if (!cost) return partsFromGross(total);
-  // listPriceMxn rounds once, after IVA: the amount before IVA, rounded,
+  // salePriceMxn rounds once, after IVA: the amount before IVA, rounded,
   // and IVA as the rest.
-  const items = round2(
-    saleUsd(cost.usd, cost.rates) * mxnPerUsd * (1 + FX_BUFFER),
-  );
+  const items = round2(cost.soldUsd * mxnPerUsd * (1 + FX_BUFFER));
   return { items, fixed: 0, shipping: 0, iva: round2(total - items), total };
 }
 

@@ -39,7 +39,8 @@ describe("quoteLaserLabels", () => {
       20,
       laser,
     );
-    const sheets = Math.round((0.39 / 0.92) * 20 * 20 * 1.02 * 100) / 100;
+    // 0.39 ÷ 0.92 (comisión), rounded to 4 decimals.
+    const sheets = Math.round(0.4239 * 20 * 20 * 1.02 * 100) / 100;
     const subtotal = Math.round((sheets + 150) * 100) / 100;
     expect(q.sheets).toBe(20);
     expect(q.fixedMxn).toBe(150);

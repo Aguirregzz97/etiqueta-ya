@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PriceParts } from "@/lib/pricing/parts";
-import type { Settings } from "@/lib/settings/schema";
+import type { PricingSettings } from "@/lib/settings/public";
 import {
   ITEM_KINDS,
   MAX_LINES,
@@ -96,7 +96,7 @@ type ItemLike = Pick<CartItem, "kind" | "config">;
 
 export function describeItem(
   item: ItemLike,
-  settings?: Settings,
+  settings?: PricingSettings,
 ): LineDescription {
   return KINDS[item.kind].describe(item.config, settings);
 }

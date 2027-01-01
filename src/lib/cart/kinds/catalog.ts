@@ -8,7 +8,8 @@ import {
   variantPriceParts,
   type Variant,
 } from "@/lib/catalog/products";
-import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings/schema";
+import type { PricingSettings } from "@/lib/settings/public";
+import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
 import type { KindModule } from "../types";
 
 export interface CatalogConfig {
@@ -29,7 +30,7 @@ const LEGACY_PACK_SHEETS = 250;
 export function stalePack(
   config: CatalogConfig,
   variant: Variant,
-  settings: Settings,
+  settings: PricingSettings,
 ): number | null {
   if (!variant.laserFormatId) return null;
   const pack = config.packSheets ?? LEGACY_PACK_SHEETS;

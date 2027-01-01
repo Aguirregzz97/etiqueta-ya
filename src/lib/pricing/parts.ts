@@ -1,7 +1,7 @@
 // What a price is made of, for the customer: the products themselves, the
 // per-job charge and IVA. The parts always add up to the total, in centavos.
 // For USD-priced Tienda products IVA is the rest of a price rounded once
-// after IVA (listPriceMxn), so it can be a centavo off 16 % of the row above.
+// after IVA (salePriceMxn), so it can be a centavo off 16 % of the row above.
 import { IVA_RATE } from "@/lib/configurator/pricing-config";
 import { round2 } from "./list-price";
 

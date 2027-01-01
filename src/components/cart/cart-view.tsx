@@ -21,7 +21,7 @@ import {
   checkoutLimit,
   type LineProblemReason,
 } from "@/lib/orders/build";
-import type { Settings } from "@/lib/settings/schema";
+import type { PublicSettings } from "@/lib/settings/public";
 import { ContactLinks } from "@/components/site/contact-links";
 import { CartLineImage } from "./cart-line-image";
 import { DeliveryPicker } from "./delivery-picker";
@@ -104,7 +104,7 @@ export function CartView({
   checkoutEnabled,
 }: {
   mxnPerUsd: number;
-  settings: Settings;
+  settings: PublicSettings;
   checkoutEnabled: boolean;
 }) {
   const { items, status, loadError, setQuantity, remove, checkout } = useCart();
@@ -409,7 +409,7 @@ export function CartView({
  * Under the cart total: which custom labels carry the job charge (those
  * below the waiver, when it's on).
  */
-function jobChargeNote(settings: Settings): string {
+function jobChargeNote(settings: PublicSettings): string {
   const d = settings.digital.waiveFixedFromMxn;
   const l = settings.laser.waiveFixedFromMxn;
   if (d === 0 && l === 0) {

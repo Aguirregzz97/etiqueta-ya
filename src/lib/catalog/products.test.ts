@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findLaserFormat } from "@/lib/laser/formats";
 import { DEFAULT_SETTINGS } from "@/lib/settings/schema";
-import { listPriceMxn } from "@/lib/pricing/list-price";
+import { salePriceMxn } from "@/lib/pricing/list-price";
 import {
   PRODUCTS,
   averyHighlight,
@@ -89,7 +89,8 @@ describe("PRODUCTS", () => {
     const sheets = getProduct("hojas-laser");
     const prices = sheets.variants.map((v) => variantPriceMxn(v, 20, tienda));
     expect(new Set(prices).size).toBe(1);
-    expect(prices[0]).toBe(listPriceMxn(0.39 * 100, 20, tienda.hojasLaser));
+    // 0.39 ÷ 0.92 (comisión), rounded to 4 decimals, per sheet.
+    expect(prices[0]).toBe(salePriceMxn(0.4239 * 100, 20));
     const bigger = {
       hojasLaser: { ...tienda.hojasLaser, packSheets: 250 },
     };
@@ -97,7 +98,7 @@ describe("PRODUCTS", () => {
       "Paquete de 250 hojas",
     );
     expect(variantPriceMxn(sheets.variants[0], 20, bigger)).toBe(
-      listPriceMxn(0.39 * 250, 20, tienda.hojasLaser),
+      salePriceMxn(0.4239 * 250, 20),
     );
     const roll = findVariant(getProduct("rollos-termicos"), "4x6");
     expect(sellingUnitOf(roll, tienda)).toBe(roll.sellingUnit);
@@ -106,7 +107,7 @@ describe("PRODUCTS", () => {
   it("prices USD variants at the live rate, fixed MXN variants as is", () => {
     const pack = findVariant(getProduct("hojas-laser"), "1");
     expect(variantPriceMxn(pack, 20, DEFAULT_SETTINGS.tienda)).toBe(
-      listPriceMxn(0.39 * 100, 20, DEFAULT_SETTINGS.tienda.hojasLaser),
+      salePriceMxn(0.4239 * 100, 20),
     );
     const printer = findVariant(getProduct("impresoras"), "compacta");
     expect(variantPriceMxn(printer, 20, DEFAULT_SETTINGS.tienda)).toBeNull();

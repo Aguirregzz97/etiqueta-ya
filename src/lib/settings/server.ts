@@ -4,7 +4,9 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { getDb } from "@/lib/db";
 import { settingsVersion, user } from "@/lib/db/schema";
+import { showInternalCosts } from "@/lib/internal-costs";
 import { SETTINGS_TAG } from "./cache-tag";
+import { publicSettingsOf, type PublicSettings } from "./public";
 import {
   storedSettings,
   DEFAULT_SETTINGS,
@@ -91,13 +93,20 @@ export const getSettings = cache(() => orDefaults(readSettings));
  * awake, and billed, for 5 minutes. Saving in Ajustes clears it; checkout
  * reads the database (`getSettingsStrict`). Previews and local development
  * always read it, since tests change staging's settings with plain SQL.
+ *
+ * Only what those pages may show in the browser (`publicSettingsOf`).
  */
-export const getPublicSettings = cache(() =>
-  orDefaults(
-    process.env.VERCEL_ENV === "production"
-      ? async () => currentFrom(await cachedNewestRow())
-      : readSettings,
-  ),
+export const getPublicSettings = cache(
+  async (): Promise<{ settings: PublicSettings }> => {
+    const { settings } = await orDefaults(
+      process.env.VERCEL_ENV === "production"
+        ? async () => currentFrom(await cachedNewestRow())
+        : readSettings,
+    );
+    return {
+      settings: publicSettingsOf(settings, { showCosts: showInternalCosts() }),
+    };
+  },
 );
 
 export interface SettingsVersion {
